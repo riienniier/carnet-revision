@@ -13,6 +13,11 @@ L'ancien code reste dans le dépôt privé `ScolarIA-App` (branche `master`).
   fonction `prive.peut_voir` pour la sécurité ligne par ligne ; stockage privé `copies/<eleve_id>/…`.
 - IA : **aucun appel depuis l'application** (choix du 16/12/2026 : solution gratuite). Les fiches, tests et analyses de copies sont produits par Claude dans le projet claude.ai « suivi scolaire raphael » et insérés dans la table `docs` via le connecteur Supabase. La fonction serveur `ia` (API Claude) reste déployée mais inutilisée faute de clé `ANTHROPIC_API_KEY`.
 
+## Modules ajoutés le 16/12/2026 (soir) — `dev/src/extras.js`
+- **Dictées** (onglet « Dictées ») : textes dans `docs` coll `dictees` (titre, auteur, oeuvre, annee, niveau 1-5, notions, texte, pieges[{mot,cat,explication}], motsDonnes, contexte). Lecture par la synthèse vocale du navigateur, saisie sur la tablette, correction mot à mot, erreurs classées (accords, pp, homo, conj, usage, accents, ponct, oubli). Profil dans `progres/<eleve>_dictees` (niveau, historique, mots pièges) ; brouillons dans `progres/<eleve>_dd_<id>`. Note aussi enregistrée dans `resultats` (compétence ECR-DICT).
+- **Mes cours** (onglet) : photos du cahier dans le stockage `copies/<eleve>/cours/…`, fiche dans `docs` coll `cours` (matiere, chapitre, titre, remarque, photos, statut a_integrer|integre). Le parent les envoie à Claude (partage Android) ; Claude ajoute `contenu.enClasse[]` (titre, date, resume, points, exemples, attention, questions) à la fiche du chapitre, puis passe le cours en `integre`.
+- **Sujets du brevet** (Réviser → « Sujets du brevet ») : `revisions` de type `annale` (contenu : epreuve, duree, points, source, lienSource, consigne, documents[], methode[], questions[], redactions[{sujet, points, criteres[[texte, pts]], modele}]).
+
 ## Règles
 - L'utilisateur, David, n'est pas développeur : expliquer en français simple, faire valider chaque étape.
 - Mineur : garder les garde-fous (consigne système, pas de chat libre, quota, journal, mention IA). Données minimales, pas de nom de famille, hébergement UE.

@@ -49,9 +49,24 @@ js = rep(js, 'panel.append(gen);', 'if(S.sample)panel.append(gen);')
 js = rep(js, '["ajout","Scanner"],', '')
 js = js.replace("La génération par l'IA n'est pas disponible dans cette vue.", "Les fiches et les tests sont préparés avec Claude par ton parent.")
 
+
+# ===== Modules du 16/12/2026 (soir) : Dictées, Mes cours, Annales =====
+js = rep(js, '["reviser","Réviser"],["programme","Programme"]]', '["reviser","Réviser"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]]')
+js = rep(js, "const ICONS={", "const ICONS={dictee:'<path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/>',cours:'<path d=\"M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/>',")
+js = rep(js, '["dash","copies","reviser","programme","parent"].includes(nv[0])', '["dash","copies","reviser","programme","parent","dictee","cours"].includes(nv[0])')
+js = rep(js, "programme:viewProgramme};", "programme:viewProgramme,dictee:viewDictee,cours:viewCours};")
+js = rep(js, 'const revs=myRevs().filter(r=>r.competence===c.id&&r.type!=="chapitre");', 'const revs=myRevs().filter(r=>r.competence===c.id&&r.type!=="chapitre"&&r.type!=="annale");')
+js = rep(js, "let pending=5;", "let pending=7;")
+js = rep(js, 'sub("progres","progress",true);', 'sub("progres","progress",true);sub("dictees","dictees",true);sub("cours","cours");')
+js = rep(js, 'const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(prog===(k==="prog")),',
+             'const rm=S.revMode==="perso"?"perso":S.revMode==="brevet"?"brevet":"prog";const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["brevet","Sujets du brevet"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(rm===k),')
+js = rep(js, "if(prog)return viewProgrammeComplet(s,modes);", "if(rm===\"brevet\")return viewAnnales(s,modes);if(prog)return viewProgrammeComplet(s,modes);")
+js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));', 'if(f){if((f.contenu?.enClasse||[]).length)panel.append(carteEnClasse(f));panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));')
+
 shim = (ROOT / "web/src/shim.js").read_text(encoding="utf-8")
 over = (ROOT / "web/src/overrides.js").read_text(encoding="utf-8")
-app_js = js + "\n\n" + shim + "\n\n" + over
+extras = (ROOT / "web/src/extras.js").read_text(encoding="utf-8")
+app_js = js + "\n\n" + shim + "\n\n" + extras + "\n\n" + over
 
 extra_css = """
 /* ===== Application : connexion, pied de page ===== */
@@ -64,6 +79,28 @@ input[type=email],input[type=password]{border:0;border-radius:10px;background:va
 .login input{font-size:16px;color:var(--ink)}
 .logo-big{width:64px;height:64px;border-radius:16px;background:var(--tint);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 .ai-note{font-size:.82rem;color:var(--muted)}
+.dict-ta{width:100%;min-height:260px;font-size:19px;line-height:1.7;border:0;border-radius:14px;background:var(--none-soft);padding:14px 16px;color:var(--ink);font-family:inherit;resize:vertical}
+.dict-ctrl{flex-wrap:wrap;gap:8px}
+.head > .seg{flex-direction:row}
+.dict-prog{display:flex;align-items:center;gap:12px}
+.dict-track{flex:1;height:8px;border-radius:4px;background:var(--none-soft);overflow:hidden}
+.dict-fill{height:100%;background:var(--tint);transition:width .3s}
+.dict-ctrl select{min-height:40px;border-radius:10px;border:0;background:var(--none-soft);padding:0 10px;font-size:15px}
+.dict-diff{font-size:18px;line-height:2;background:var(--none-soft);border-radius:14px;padding:14px 16px}
+.dict-diff s.ko,.legend s.ko{color:var(--red,#d70015);text-decoration-thickness:2px}
+.dict-diff b.okw,.legend b.okw{color:var(--green,#248a3d)}
+.dict-diff .miss{border-bottom:2px dotted currentColor}
+.legend{font-size:.85rem;display:flex;gap:6px;flex-wrap:wrap}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs .thumb{position:relative;width:84px;height:110px;border-radius:10px;overflow:hidden;background:var(--none-soft);display:block}
+.thumbs .thumb img{width:100%;height:100%;object-fit:cover}
+.thumbs .rm{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:13px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:1}
+.card label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
+.card label.crit{flex-direction:row;align-items:center;gap:10px;font-weight:400;color:var(--ink);font-size:.95rem}
+.card label.crit .num{margin-left:auto}
+.card input[type=text],.card textarea,.card select{border:0;border-radius:10px;background:var(--none-soft);font-size:16px;min-height:44px;padding:8px 12px;color:var(--ink);font-family:inherit}
+.blk.doc .doc-txt p{margin:.3em 0;line-height:1.6}
+.enclasse{border-left:4px solid var(--tint)}
 .foot{margin-top:28px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-top:.5px solid var(--rule-strong);padding-top:12px}
 """
 
