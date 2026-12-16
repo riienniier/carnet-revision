@@ -1,0 +1,867 @@
+/* ========== Référentiel : programme de français, cycle 4 (programme 2020, en vigueur en 3e jusqu'en 2027-2028) ========== */
+const PROGRAMME_URL="https://www.education.gouv.fr/sites/default/files/document/Annexe%201%20%E2%80%93%20Programme%20de%20fran%C3%A7ais%20pour%20le%20cycle%204-480713.pdf";
+const COMPETENCES=[
+ {id:"LIRE-REP",dom:"Lire",label:"Repérer et relever dans un texte",attendu:"Repérer des informations, des indices et des procédés dans un texte et les relever avec précision.",kw:"relever des indices champ lexical"},
+ {id:"LIRE-COMP",dom:"Lire",label:"Comprendre le sens d'un texte",attendu:"Comprendre un texte littéraire, y compris l'implicite, et en proposer une lecture cohérente.",kw:"comprendre un texte implicite"},
+ {id:"LIRE-INT",dom:"Lire",label:"Interpréter et justifier",attendu:"Élaborer une interprétation en s'appuyant sur des citations précises et en expliquant l'effet produit.",kw:"justifier citation effet produit analyse"},
+ {id:"LIRE-IMG",dom:"Lire",label:"Lire une image",attendu:"Analyser une image et la mettre en relation avec un texte.",kw:"analyser une image"},
+ {id:"CULT",dom:"Culture littéraire",label:"Culture littéraire et notions de cours",attendu:"Connaître les genres, mouvements, auteurs et notions étudiés et les situer dans leur contexte.",kw:"genres littéraires mouvements"},
+ {id:"LANG-CLASSE",dom:"Langue",label:"Classes et fonctions des mots",attendu:"Identifier la classe grammaticale et la fonction des mots et groupes de mots.",kw:"classe grammaticale fonction"},
+ {id:"LANG-PHRASE",dom:"Langue",label:"Phrase complexe",attendu:"Analyser la phrase complexe : propositions, subordonnées, conjonctions et pronoms relatifs.",kw:"proposition subordonnée relative conjonctive"},
+ {id:"LANG-VERBE",dom:"Langue",label:"Conjugaison, temps et modes",attendu:"Maîtriser les formes verbales et la valeur des temps et des modes.",kw:"futur antérieur conditionnel valeur des temps"},
+ {id:"LANG-ACCORD",dom:"Langue",label:"Accords et orthographe grammaticale",attendu:"Réaliser les accords dans le groupe nominal, entre sujet et verbe, et du participe passé.",kw:"accord participe passé adjectif"},
+ {id:"LANG-LEX",dom:"Langue",label:"Lexique et formation des mots",attendu:"Analyser la formation des mots (radical, préfixe, suffixe) et enrichir son vocabulaire.",kw:"formation des mots dérivation suffixe"},
+ {id:"ECR-REEC",dom:"Écrire",label:"Réécriture",attendu:"Transformer un texte (personne, temps, nombre) en faisant toutes les modifications nécessaires.",kw:"réécriture brevet"},
+ {id:"ECR-DICT",dom:"Écrire",label:"Dictée et orthographe",attendu:"Écrire sous la dictée un texte en respectant l'orthographe lexicale et grammaticale.",kw:"dictée brevet"},
+ {id:"ECR-REDAC",dom:"Écrire",label:"Rédaction",attendu:"Rédiger un texte organisé (imagination ou réflexion) en respectant la consigne et la langue.",kw:"rédaction sujet d'imagination réflexion"},
+ {id:"METH",dom:"Méthode",label:"Méthode et consignes",attendu:"Comprendre les consignes, traiter toutes les questions et rédiger des réponses complètes.",kw:"méthode répondre aux questions brevet"}
+];
+COMPETENCES.forEach(c=>c.mat="Français");
+const MATIERES=["Français","Mathématiques","Physique-chimie","SVT","Technologie","Histoire-géographie-EMC","Anglais","Italien"];
+const PFX={"Mathématiques":"MATH","Physique-chimie":"PC","SVT":"SVT","Technologie":"TECH","Histoire-géographie-EMC":"HG","Anglais":"ANG","Italien":"ITA"};
+const GEN_SCI=[
+ {k:"CONN",dom:"Connaissances",label:"Connaître le cours",attendu:"Restituer les notions, définitions, formules, propriétés, dates et repères du chapitre.",kw:"cours"},
+ {k:"APPL",dom:"Méthodes",label:"Appliquer une méthode, calculer",attendu:"Mettre en œuvre une méthode ou un calcul vu en cours, sans erreur et avec les bonnes unités.",kw:"exercices méthode"},
+ {k:"RAIS",dom:"Raisonner",label:"Raisonner et justifier",attendu:"Construire un raisonnement logique et justifier chaque étape ou affirmation.",kw:"raisonner justifier"},
+ {k:"DOC",dom:"Documents",label:"Exploiter un document",attendu:"Prélever et interpréter des informations dans un texte, un graphique, une carte, un schéma ou une expérience.",kw:"analyse de document"},
+ {k:"REPR",dom:"Représenter",label:"Représenter",attendu:"Produire un schéma, une figure, un croquis, un graphique ou un tableau juste et soigné.",kw:"schéma croquis graphique"},
+ {k:"REDAC",dom:"Communiquer",label:"Rédiger une réponse",attendu:"Rédiger une réponse claire et complète, avec le vocabulaire de la matière et une langue correcte.",kw:"rédiger une réponse développement construit"},
+ {k:"METH",dom:"Méthode",label:"Méthode et consignes",attendu:"Comprendre les consignes, traiter toutes les questions et gérer son temps.",kw:"méthode brevet"}];
+const GEN_LV=[
+ {k:"CE",dom:"Comprendre",label:"Compréhension écrite",attendu:"Comprendre un texte et en relever les informations essentielles et implicites.",kw:"compréhension écrite"},
+ {k:"CO",dom:"Comprendre",label:"Compréhension orale",attendu:"Comprendre un document audio ou vidéo et en restituer l'essentiel.",kw:"compréhension orale"},
+ {k:"EE",dom:"S'exprimer",label:"Expression écrite",attendu:"Rédiger un texte organisé et correct dans la langue.",kw:"expression écrite"},
+ {k:"EO",dom:"S'exprimer",label:"Expression orale",attendu:"S'exprimer à l'oral de façon claire et suivie.",kw:"expression orale"},
+ {k:"GRAM",dom:"Langue",label:"Grammaire et conjugaison",attendu:"Utiliser correctement les temps, les structures et les accords étudiés.",kw:"grammaire conjugaison"},
+ {k:"LEX",dom:"Langue",label:"Vocabulaire",attendu:"Connaître et utiliser le vocabulaire des thèmes étudiés.",kw:"vocabulaire"},
+ {k:"CULT",dom:"Culture",label:"Culture et civilisation",attendu:"Connaître les repères culturels des pays de la langue étudiée.",kw:"civilisation"},
+ {k:"METH",dom:"Méthode",label:"Méthode et consignes",attendu:"Comprendre les consignes, traiter toutes les questions et gérer son temps.",kw:"méthode"}];
+for(const m of MATIERES.slice(1))for(const g of (m==="Anglais"||m==="Italien"?GEN_LV:GEN_SCI))COMPETENCES.push({id:PFX[m]+"-"+g.k,dom:g.dom,label:g.label,attendu:g.attendu,kw:m+" "+g.kw,mat:m});
+function comps(){return COMPETENCES.filter(c=>c.mat===S.matiere);}
+function methIdFor(m){return m==="Français"?"METH":PFX[m]+"-METH";}
+function methId(){return methIdFor(S.matiere);}
+function progUrl(){return S.matiere==="Français"?PROGRAMME_URL:"https://www.google.com/search?q="+encodeURIComponent("programme "+S.matiere+" cycle 4 eduscol");}
+const COMP=Object.fromEntries(COMPETENCES.map(c=>[c.id,c]));
+const ENTREES={
+ "5e":["Le voyage et l'aventure : pourquoi aller vers l'inconnu ?","Avec autrui : familles, amis, réseaux","Imaginer des univers nouveaux","Héros / héroïnes et héroïsmes","L'être humain est-il maître de la nature ?"],
+ "4e":["Dire l'amour","Individu et société : confrontations de valeurs ?","La fiction pour interroger le réel","Informer, s'informer, déformer ?","La ville, lieu de tous les possibles ?"],
+ "3e":["Se raconter, se représenter","Dénoncer les travers de la société","Visions poétiques du monde","Agir dans la cité : individu et pouvoir","Progrès et rêves scientifiques"]
+};
+const CLASSES=["5e","4e","3e"];
+const ERREURS=["aucune","contresens","justification absente","citation manquante","analyse superficielle","confusion de notion","imprécision","conjugaison","accord","orthographe","question non traitée","consigne mal comprise","erreur de calcul","unité ou signe oublié","notion non apprise","erreur de raisonnement","schéma incorrect","vocabulaire"];
+const LEVELS=[{label:"Non acquis",c:"c0",m:"m0"},{label:"Fragile",c:"c1",m:"m1"},{label:"En cours",c:"c2",m:"m2"},{label:"Acquis",c:"c3",m:"m3"}];
+function levelOf(avg){if(avg==null)return null;return avg<.75?0:avg<1.5?1:avg<2.25?2:3;}
+
+/* ========== État ========== */
+const S={progress:[],db:null,assets:null,sample:null,limits:null,students:[],evals:[],revs:[],results:[],studentId:null,view:"dash",param:null,ready:false,dbMissing:false,draft:null};
+try{S.studentId=localStorage.getItem("cr.student");S.matiere=localStorage.getItem("cr.matiere");S.revMode=localStorage.getItem("cr.revmode");const nv=JSON.parse(localStorage.getItem("cr.nav")||"null");if(Array.isArray(nv)&&["dash","copies","reviser","programme","parent"].includes(nv[0])){S.view=nv[0];S.param=nv[1]??null;}}catch(e){}
+if(!MATIERES.includes(S.matiere))S.matiere="Français";
+
+/* ========== Utilitaires DOM ========== */
+function h(tag,attrs,...kids){const el=document.createElement(tag);if(attrs)for(const[k,v]of Object.entries(attrs)){if(v==null||v===false)continue;if(k==="class")el.className=v;else if(k.startsWith("on"))el.addEventListener(k.slice(2),v);else if(k==="text")el.textContent=v;else el.setAttribute(k,v===true?"":v);}for(const k of kids.flat()){if(k==null||k===false)continue;el.append(k instanceof Node?k:document.createTextNode(String(k)));}return el;}
+const fmt=n=>n==null||isNaN(n)?"—":(Math.round(n*10)/10).toString().replace(".",",");
+const on20=e=>e.note!=null&&e.noteSur?e.note/e.noteSur*20:null;
+function chip(lv){return lv==null?h("span",{class:"chip cn"},"Non évalué"):h("span",{class:"chip "+LEVELS[lv].c},LEVELS[lv].label);}
+function meter(lv){const m=h("div",{class:"meter "+(lv==null?"":LEVELS[lv].m),"aria-hidden":"true"});for(let i=0;i<4;i++)m.append(h("i"));return m;}
+function dateFr(d){if(!d)return"date inconnue";const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});}
+function student(){return S.students.find(s=>s.id===S.studentId)||null;}
+function myEvals(){return S.evals.filter(e=>e.eleveId===S.studentId&&(e.matiere||"Français")===S.matiere).sort((a,b)=>String(b.date||b.createdAt||"").localeCompare(String(a.date||a.createdAt||"")));}
+function myRevs(){return S.revs.filter(r=>r.eleveId===S.studentId&&(r.matiere||COMP[r.competence]?.mat)===S.matiere).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));}
+function myResults(){return S.results.filter(r=>r.eleveId===S.studentId&&COMP[r.competence]?.mat===S.matiere);}
+
+/* ========== Analyse : niveaux par compétence ========== */
+function competenceStats(){
+  const st={};comps().forEach(c=>st[c.id]={sum:0,n:0,lost:0,questions:[],quiz:[]});
+  for(const e of myEvals())for(const q of e.questions||[]){
+    const s=st[q.competence];if(!s)continue;
+    if(typeof q.maitrise==="number"){s.sum+=q.maitrise;s.n++;}
+    if(q.bareme!=null&&q.points!=null)s.lost+=Math.max(0,q.bareme-q.points);
+    s.questions.push({...q,evalId:e.id,evalTitre:e.titre});
+    {const M=methId();if(q.typeErreur==="question non traitée"&&q.competence!==M&&st[M]){st[M].n++;st[M].questions.push({...q,evalId:e.id,evalTitre:e.titre});}}
+  }
+  for(const r of myResults()){const s=st[r.competence];if(!s||!r.total)continue;s.sum+=r.score/r.total*3;s.n++;s.quiz.push(r);}
+  for(const id in st){const s=st[id];s.avg=s.n?s.sum/s.n:null;s.level=levelOf(s.avg);}
+  return st;
+}
+function priorities(st){
+  return comps().filter(c=>st[c.id].level!=null&&st[c.id].level<3)
+    .sort((a,b)=>(st[a.id].avg-st[b.id].avg)||(st[b.id].lost-st[a.id].lost)||(st[b.id].n-st[a.id].n)).slice(0,3);
+}
+function errorCounts(){const m={};for(const e of myEvals())for(const q of e.questions||[]){const t=q.typeErreur;if(t&&t!=="aucune")m[t]=(m[t]||0)+1;}return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
+
+/* ========== Navigation ========== */
+const TABS=[["dash","Accueil"],["copies","Copies"],["reviser","Réviser"],["programme","Programme"]];
+const ICONS={parent:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',copies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',ajout:'<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><circle cx="12" cy="12" r="3.5"/>',reviser:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/>',programme:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
+function icon(n){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.8");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");s.innerHTML=ICONS[n]||"";return s;}
+function go(view,param=null){S.view=view;S.param=param;try{localStorage.setItem("cr.nav",JSON.stringify([view,param]))}catch(_){}render();window.scrollTo(0,0);}
+function renderChrome(){
+  const tabs=document.getElementById("tabs");if(tabs.parentElement!==document.body)document.body.append(tabs);tabs.replaceChildren(...(S.role==="parent"?TABS.concat([["parent","Parent"]]):TABS).map(([k,l])=>h("button",{class:"tab",type:"button","aria-current":String(S.view===k||(k==="copies"&&S.view==="copie")),onclick:()=>go(k)},icon(k),h("span",null,l))));
+  const who=document.getElementById("who");who.replaceChildren();
+  if(S.students.length){
+    const sel=h("select",{id:"studentSel","aria-label":"Élève",onchange:e=>{if(e.target.value==="__new"){go("eleve");return;}S.studentId=e.target.value;try{localStorage.setItem("cr.student",S.studentId)}catch(_){}render();}},
+      S.students.map(s=>h("option",{value:s.id,selected:s.id===S.studentId},`${s.prenom} · ${s.classe}`)),S.role==="parent"?h("option",{value:"__new"},"+ Ajouter un élève"):null);
+    const mat=h("select",{id:"matSel","aria-label":"Matière",onchange:e=>{S.matiere=e.target.value;try{localStorage.setItem("cr.matiere",S.matiere)}catch(_){}go(S.view==="copie"?"copies":S.view);}},MATIERES.map(m=>h("option",{value:m,selected:m===S.matiere},m)));
+    who.append(mat,sel);
+  }
+  document.getElementById("addBtn").hidden=!S.students.length||!S.db;
+}
+document.getElementById("addBtn").addEventListener("click",()=>{S.draft=null;go("ajout");});
+
+function render(){
+  renderChrome();
+  const v=document.getElementById("view");
+  if(!S.ready){return;}
+  if(!S.db){v.replaceChildren(h("div",{class:"empty"},h("h3",null,"Connexion impossible"),h("p",null,"Vérifie la connexion internet puis rouvre l'application.")));return;}
+  if(S.view==="parent"&&S.role==="parent"&&S.students.length){v.replaceChildren(...viewParent(),footer());return;}
+  if(!S.students.length||S.view==="eleve"){v.replaceChildren(viewStudentForm());return;}
+  if(!student()){S.studentId=S.students[0].id;}
+  const map={dash:viewDash,copies:viewCopies,copie:viewCopie,ajout:viewAjout,reviser:viewReviser,programme:viewProgramme};
+  v.replaceChildren(...[].concat((map[S.view]||viewDash)()),footer());
+}
+
+/* ========== Élève ========== */
+function viewStudentForm(){
+  const first=!S.students.length;
+  const prenom=h("input",{type:"text",id:"stPrenom",placeholder:"Prénom",required:true});
+  const classe=h("select",{id:"stClasse"},h("option",{value:"6e",disabled:true},"6e (cycle 3, bientôt)"),CLASSES.map(c=>h("option",{value:c,selected:c==="3e"},c)));
+  const msg=h("p",{class:"muted"});
+  const form=h("form",{class:"card",style:"max-width:520px",onsubmit:async e=>{e.preventDefault();const p=prenom.value.trim();if(!p){msg.textContent="Indiquez un prénom.";return;}
+    try{const ref=await S.db.collection("eleves").add({prenom:p,classe:classe.value,createdAt:new Date().toISOString()});S.studentId=ref.id;try{localStorage.setItem("cr.student",ref.id)}catch(_){}go("dash");}catch(err){msg.textContent="Enregistrement impossible ("+(err.code||"erreur")+"). Réessayez.";}}},
+    h("h2",null,first?"Commençons par l'élève":"Ajouter un élève"),
+    h("p",{class:"muted"},"La classe détermine le programme de référence utilisé pour juger les acquis et proposer les révisions."),
+    h("div",{class:"form-row"},h("label",null,"Prénom",prenom),h("label",null,"Classe",classe)),
+    h("div",{class:"form-row"},h("button",{class:"btn primary",type:"submit"},"Enregistrer"),!first&&h("button",{class:"btn",type:"button",onclick:()=>go("dash")},"Annuler")),msg);
+  return form;
+}
+
+/* ========== Tableau de bord ========== */
+function viewDash(){
+  const st=competenceStats(),ev=myEvals(),s=student(),prio=priorities(st),errs=errorCounts();
+  const out=[];
+  out.push(h("section",null,h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},`${s.classe} · ${S.matiere} · programme du cycle 4`),h("h2",null,`Où en est ${s.prenom}`)))));
+  if(!ev.length){out.push(h("div",{class:"empty"},h("h3",null,"Aucune copie pour l'instant"),h("p",null,"Ajoutez une première évaluation corrigée : photo ou PDF, sujet et copie. L'analyse remplit ce tableau de bord."),h("button",{class:"btn primary",type:"button",onclick:()=>go("ajout")},"+ Ajouter une copie")));return out;}
+  const notes=ev.map(on20).filter(x=>x!=null);const avg=notes.length?notes.reduce((a,b)=>a+b,0)/notes.length:null;
+  const evaluated=comps().filter(c=>st[c.id].level!=null);
+  const acquired=evaluated.filter(c=>st[c.id].level>=2).length;
+  const entreesDone=new Set(ev.map(e=>e.entree).filter(Boolean));
+  out.push(h("div",{class:"grid g4"},
+    h("div",{class:"card stat"},h("span",{class:"eyebrow"},"Copies analysées"),h("span",{class:"big"},ev.length)),
+    h("div",{class:"card stat"},h("span",{class:"eyebrow"},"Moyenne"),h("span",{class:"big"},fmt(avg),h("small",null," / 20"))),
+    h("div",{class:"card stat"},h("span",{class:"eyebrow"},"Compétences en cours ou acquises"),h("span",{class:"big"},acquired,h("small",null,` / ${evaluated.length} évaluées`))),
+    S.matiere==="Français"?h("div",{class:"card stat"},h("span",{class:"eyebrow"},"Programme couvert"),h("span",{class:"big"},entreesDone.size,h("small",null,` / ${(ENTREES[s.classe]||[]).length} entrées`))):h("div",{class:"card stat"},h("span",{class:"eyebrow"},"Chapitres évalués"),h("span",{class:"big"},new Set(ev.map(e=>e.chapitre).filter(Boolean)).size))
+  ));
+  // Priorités
+  const pr=h("section",null,h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},"Axes d'amélioration"),h("h2",null,"Les priorités du moment"))));
+  if(prio.length){pr.append(h("div",{class:"grid g3"},prio.map((c,i)=>{const x=st[c.id];return h("div",{class:"card prio"},h("span",{class:"n"},i+1),h("h3",null,c.label),h("p",{class:"muted"},`${x.n} observation${x.n>1?"s":""}${x.lost?` · ${fmt(x.lost)} pts perdus`:""}`),h("div",{style:"display:flex;gap:8px;align-items:center;flex-wrap:wrap"},chip(x.level),h("button",{class:"link",type:"button",onclick:()=>go("reviser",c.id)},"Réviser →")));})));}
+  else pr.append(h("p",{class:"muted"},"Aucune compétence en difficulté sur les copies analysées."));
+  out.push(pr);
+  // Compétences + erreurs
+  const compCard=h("div",{class:"card"},h("h3",null,"Profil par compétence"),h("div",{class:"comp-list"},comps().filter(c=>st[c.id].n).sort((a,b)=>st[a.id].avg-st[b.id].avg).map(c=>{const x=st[c.id];return h("div",{class:"comp-row"},h("button",{class:"row-btn",type:"button",onclick:()=>go("reviser",c.id)},c.label),chip(x.level),meter(x.level));})),
+    h("p",{class:"muted",style:"font-size:.85rem"},"Niveau calculé à partir de chaque question des copies et des tests de révision réussis."));
+  const errCard=h("div",{class:"card"},h("h3",null,"Erreurs les plus fréquentes"));
+  if(errs.length){const mx=errs[0][1];errCard.append(h("div",{class:"bars"},errs.slice(0,7).map(([t,n])=>h("div",{class:"bar-row"},h("span",null,t),h("div",{class:"bar-track"},h("div",{class:"bar-fill",style:`width:${n/mx*100}%`})),h("span",{class:"num muted"},n)))));}
+  else errCard.append(h("p",{class:"muted"},"Pas d'erreur relevée."));
+  errCard.append(sparkCard(ev));
+  out.push(h("div",{class:"grid g2"},compCard,errCard));
+  // Dernières copies
+  out.push(h("section",null,h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},"Archive"),h("h2",null,"Dernières copies")),h("button",{class:"link",type:"button",onclick:()=>go("copies")},"Toutes les copies →")),h("div",{class:"grid g2"},ev.slice(0,4).map(evalItem))));
+  return out;
+}
+function sparkCard(ev){
+  const pts=ev.slice().reverse().map(on20).filter(x=>x!=null);
+  const wrap=h("div",{style:"display:flex;flex-direction:column;gap:6px;margin-top:6px"},h("h4",null,"Évolution des notes (sur 20)"));
+  if(pts.length<2){wrap.append(h("p",{class:"muted",style:"font-size:.88rem"},"La courbe apparaît à partir de deux copies notées."));return wrap;}
+  const W=320,H=90,px=28,py=12,x=i=>px+i*(W-px-10)/(pts.length-1),y=v=>H-py-(v/20)*(H-2*py);
+  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("class","spark");svg.setAttribute("role","img");svg.setAttribute("aria-label","Notes : "+pts.map(fmt).join(", "));
+  const mk=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);svg.append(e);return e;};
+  [0,10,20].forEach(v=>{mk("line",{x1:px,x2:W-6,y1:y(v),y2:y(v),stroke:"var(--rule)","stroke-width":1});const t=mk("text",{x:px-6,y:y(v)+4,"text-anchor":"end","font-size":10,fill:"var(--muted)"});t.textContent=v;});
+  mk("polyline",{points:pts.map((v,i)=>`${x(i)},${y(v)}`).join(" "),fill:"none",stroke:"var(--blue)","stroke-width":2});
+  pts.forEach((v,i)=>{mk("circle",{cx:x(i),cy:y(v),r:i===pts.length-1?4.5:3,fill:i===pts.length-1?"var(--blue)":"var(--surface)",stroke:"var(--blue)","stroke-width":2});});
+  const t=mk("text",{x:x(pts.length-1)-8,y:y(pts[pts.length-1])-9,"text-anchor":"end","font-size":11,"font-weight":700,fill:"var(--ink)"});t.textContent=fmt(pts[pts.length-1]);
+  wrap.append(svg);return wrap;
+}
+function evalItem(e){
+  return h("button",{class:"eval-item",type:"button",onclick:()=>go("copie",e.id)},
+    h("div",{style:"display:flex;flex-direction:column;gap:3px;min-width:0"},h("span",{class:"eyebrow"},[e.matiere||"Français",e.entree].filter(Boolean).join(" · ")),h("h3",null,e.titre||"Évaluation"),h("span",{class:"muted",style:"font-size:.88rem"},`${dateFr(e.date)} · ${(e.questions||[]).length} questions`)),
+    h("span",{class:"score"},e.note!=null?`${fmt(e.note)}/${e.noteSur||"?"}`:"—"));
+}
+
+/* ========== Copies (archive) ========== */
+function viewCopies(){
+  const ev=myEvals();const s=student();
+  const filter=h("select",{id:"fEntree","aria-label":"Filtrer par entrée du programme",onchange:()=>paint()},h("option",{value:""},"Toutes les entrées"),(ENTREES[s.classe]||[]).map(x=>h("option",{value:x},x)),h("option",{value:"__none"},"Sans entrée"));
+  const list=h("div",{class:"grid g2"});
+  function paint(){const f=filter.value;const items=ev.filter(e=>!f||(f==="__none"?!e.entree:e.entree===f));list.replaceChildren(...(items.length?items.map(evalItem):[h("p",{class:"muted"},"Aucune copie pour ce filtre.")]));}
+  paint();
+  return [h("section",null,h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},`${ev.length} copie${ev.length>1?"s":""} archivée${ev.length>1?"s":""}`),h("h2",null,"Copies de "+s.prenom)),filter),ev.length?list:h("div",{class:"empty"},h("p",null,"Aucune copie archivée."),h("button",{class:"btn primary",type:"button",onclick:()=>go("ajout")},"+ Ajouter une copie")))];
+}
+function viewCopie(){
+  const e=S.evals.find(x=>x.id===S.param);if(!e)return viewCopies();
+  const out=[];
+  out.push(h("button",{class:"link",type:"button",onclick:()=>go("copies")},"← Toutes les copies"));
+  out.push(h("section",null,h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},[e.matiere||"Français",e.entree,dateFr(e.date)].filter(Boolean).join(" · ")),h("h2",null,e.titre||"Évaluation")),h("span",{class:"pen",style:"font-size:2.2rem"},e.note!=null?`${fmt(e.note)}/${e.noteSur||"?"}`:"")),
+    e.appreciation&&h("p",{class:"pen"},"« "+e.appreciation+" »"),
+    e.synthese&&h("p",null,e.synthese)));
+  if((e.forces||[]).length||(e.faiblesses||[]).length)out.push(h("div",{class:"grid g2"},
+    h("div",{class:"card"},h("h3",null,"Points forts"),h("ul",{style:"margin:0;padding-left:18px"},(e.forces||[]).map(x=>h("li",null,x)))),
+    h("div",{class:"card"},h("h3",null,"Points faibles"),h("ul",{style:"margin:0;padding-left:18px"},(e.faiblesses||[]).map(x=>h("li",null,x))))));
+  out.push(h("section",null,h("h3",null,"Question par question"),h("div",{class:"tbl"},h("table",null,
+    h("thead",null,h("tr",null,["Q.","Compétence","Note","Réponse de l'élève","Annotation","Erreur"].map(t=>h("th",null,t)))),
+    h("tbody",null,(e.questions||[]).map(q=>h("tr",null,h("td",null,q.num||""),h("td",null,h("div",{style:"display:flex;flex-direction:column;gap:4px"},h("button",{class:"link",type:"button",onclick:()=>go("reviser",q.competence)},COMP[q.competence]?.label||q.competence),q.intitule&&h("span",{class:"muted",style:"font-size:.84rem"},q.intitule))),
+      h("td",{class:"n"},q.points!=null?fmt(q.points)+(q.bareme!=null?" / "+fmt(q.bareme):""):"—",h("div",null,chip(q.maitrise))),
+      h("td",null,q.reponse||""),h("td",null,q.commentaire?h("span",{class:"pen"},q.commentaire):""),h("td",null,q.typeErreur&&q.typeErreur!=="aucune"?q.typeErreur:""))))))));
+  if((e.pages||[]).length)out.push(h("section",null,h("h3",null,"Pages scannées"),h("div",{class:"pages"},e.pages.map((id,i)=>h("a",{href:blobUrl(id),target:"_blank",rel:"noopener"},h("span",{class:"pnum"},i+1),h("img",{src:blobUrl(id),alt:`Page ${i+1}`,loading:"lazy"}))))));
+  const del=h("div");
+  del.append(h("button",{class:"btn danger small",type:"button",onclick:()=>{del.replaceChildren(h("div",{class:"confirm"},h("span",null,"Supprimer cette copie et son analyse ?"),h("button",{class:"btn danger small",type:"button",onclick:async()=>{try{await S.db.doc("evaluations/"+e.id).delete();if(S.assets)for(const id of e.pages||[])await S.assets.delete(id).catch(()=>{});go("copies");}catch(err){del.append(h("p",{class:"muted"},"Suppression impossible ("+(err.code||"erreur")+")."));}}},"Supprimer"),h("button",{class:"btn small",type:"button",onclick:()=>render()},"Annuler")));}},"Supprimer la copie"));
+  out.push(del);
+  return out;
+}
+
+/* ========== Ajout d'une copie ========== */
+const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",PDFW="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("script"));document.head.append(s);});}
+async function pdfjs(){if(window.pdfjsLib)return window.pdfjsLib;await loadScript(PDFW);await loadScript(PDFJS);window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW;return window.pdfjsLib;}
+function canvasBlob(c){return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("image")),"image/jpeg",.85));}
+async function pagesFromFile(file){
+  if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){
+    const lib=await pdfjs();const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
+    for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i);const v1=p.getViewport({scale:1});const vp=p.getViewport({scale:Math.min(2.5,1700/v1.width)});const c=document.createElement("canvas");c.width=Math.round(vp.width);c.height=Math.round(vp.height);await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;out.push(await canvasBlob(c));}
+    return out;
+  }
+  const bmp=await createImageBitmap(file,{imageOrientation:"from-image"});const k=Math.min(1,2000/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return [await canvasBlob(c)];
+}
+function viewAjout(){
+  const s=student();
+  if(!S.draft)S.draft={pages:[],result:null,matiere:S.matiere};
+  const d=S.draft;const out=[];
+  out.push(h("section",null,h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},`Nouvelle copie · ${s.prenom} · ${s.classe}`),h("h2",null,d.result?"Vérifiez l'analyse avant d'enregistrer":"Ajouter une évaluation corrigée")))));
+  if(d.result){out.push(...reviewDraft());return out;}
+  const status=h("div");
+  const fileIn=h("input",{type:"file",id:"fileIn",accept:"image/jpeg,image/png,image/webp,application/pdf",multiple:true,hidden:true,onchange:e=>{addFiles([...e.target.files]);e.target.value="";}});
+  const camIn=h("input",{type:"file",id:"camIn",accept:"image/*",capture:"environment",hidden:true,onchange:e=>{addFiles([...e.target.files]);e.target.value="";}});
+  const camBtn=h("button",{class:"btn primary big",type:"button",id:"camBtn",onclick:()=>camIn.click()},"Prendre la 1re page en photo");
+  const drop=h("div",{class:"drop",ondragover:e=>{e.preventDefault();drop.classList.add("over");},ondragleave:()=>drop.classList.remove("over"),ondrop:e=>{e.preventDefault();drop.classList.remove("over");addFiles([...e.dataTransfer.files]);}},
+    h("h3",null,"Scanner la copie"),h("p",{class:"muted"},"Photographie chaque page avec le téléphone, bien à plat et éclairée : le sujet, la copie et les annotations du professeur. Plusieurs devoirs à la suite sont séparés automatiquement."),
+    camBtn,
+    h("button",{class:"link",type:"button",onclick:()=>fileIn.click()},"ou importer des photos ou un PDF déjà enregistrés"),fileIn,camIn);
+  const thumbs=h("div",{class:"pages"});
+  function paintThumbs(){camBtn.textContent=d.pages.length?`Photographier la page ${d.pages.length+1}`:"Prendre la 1re page en photo";thumbs.replaceChildren(...d.pages.map((p,i)=>h("div",{class:"thumb"},h("span",{class:"pnum"},i+1),h("img",{src:p.url,alt:`Page ${i+1}`}),h("button",{class:"rm",type:"button","aria-label":`Retirer la page ${i+1}`,onclick:()=>{URL.revokeObjectURL(p.url);d.pages.splice(i,1);paintThumbs();paintBtn();}},"×"))));}
+  async function addFiles(files){status.replaceChildren(h("div",{class:"progress"},h("div",{class:"spin"}),h("span",null,"Préparation des pages…")));
+    try{for(const f of files){for(const b of await pagesFromFile(f))d.pages.push({blob:b,url:URL.createObjectURL(b)});}status.replaceChildren();}
+    catch(err){status.replaceChildren(h("p",{class:"notice err"},"Un fichier n'a pas pu être lu. Utilisez des photos JPEG ou PNG, ou un PDF."));}
+    paintThumbs();paintBtn();}
+  const btnWrap=h("div",{class:"form-row"});
+  const matiere=h("select",{id:"matiere",onchange:e=>d.matiere=e.target.value},MATIERES.map(m=>h("option",{value:m,selected:m===d.matiere},m)));
+  function paintBtn(){const max=S.limits?.images?.maxCount;btnWrap.replaceChildren(
+    h("label",null,"Matière",matiere),
+    h("div",{style:"display:flex;align-items:end;gap:10px;flex-wrap:wrap"},h("button",{class:"btn primary",type:"button",disabled:!d.pages.length||(max&&d.pages.length>max),onclick:analyse},`Analyser ${d.pages.length} page${d.pages.length>1?"s":""}`),max&&d.pages.length>max?h("span",{class:"muted"},`Maximum ${max} pages par analyse : retirez-en ou analysez en plusieurs fois.`):null));}
+  let ctl=null;
+  async function analyse(){
+    if(!S.sample){status.replaceChildren(h("p",{class:"notice err"},"L'analyse par l'IA n'est pas disponible dans cette vue."));return;}
+    ctl=new AbortController();const t0=Date.now();const lab=h("span",null,"Lecture de la copie par l'IA… 0 s");const timer=setInterval(()=>lab.textContent=`Lecture de la copie par l'IA… ${Math.round((Date.now()-t0)/1000)} s`,1000);
+    status.replaceChildren(h("div",{class:"notice"},h("div",{class:"progress"},h("div",{class:"spin"}),lab,h("button",{class:"btn small",type:"button",onclick:()=>ctl.abort()},"Arrêter")),h("p",{class:"muted",style:"font-size:.85rem;margin-top:6px"},"Comptez une à trois minutes selon le nombre de pages.")));
+    try{
+      const res=await S.sample.json(analysisPrompt(s,d.matiere,d.pages.length),{images:d.pages.map(p=>p.blob),modelTier:"complex",signal:ctl.signal});
+      const evs=Array.isArray(res?.evaluations)?res.evaluations:[];
+      if(!evs.length)throw{code:"empty"};
+      d.result=evs.map(e=>normalizeEval(e,d.matiere));go("ajout");
+    }catch(err){
+      const msg={cancelled:"Analyse arrêtée.",not_granted:"L'utilisation de Claude n'a pas été autorisée pour cette page.",rate_limited:"Trop de demandes pour le moment. Réessayez dans quelques minutes.",image_rejected:"Une image a été refusée (format ou taille). Essayez une autre photo.",invalid_json:"L'analyse n'a pas pu être lue. Relancez-la.",empty:"Aucune évaluation reconnue sur ces pages. Vérifiez qu'elles montrent bien la copie corrigée.",images_unavailable:"L'envoi d'images n'est pas disponible dans cette vue."}[err?.code]||"L'analyse a échoué. Relancez-la.";
+      status.replaceChildren(h("p",{class:"notice err"},msg));
+    }finally{clearInterval(timer);}
+  }
+  paintThumbs();paintBtn();
+  out.push(h("div",{class:"card"},drop,thumbs,btnWrap,status));
+  out.push(h("p",{class:"muted",style:"font-size:.88rem"},"Les pages sont lues par l'IA (Claude, d'Anthropic). Vous vérifiez et corrigez le résultat avant qu'il soit ajouté aux statistiques."));
+  return out;
+}
+function analysisPrompt(s,matiere,n){
+  const entrees=matiere==="Français"?(ENTREES[s.classe]||[]):[];
+  return `Tu es un professeur de ${matiere.toLowerCase()} expérimenté. Tu analyses ${n} photo(s) d'évaluations corrigées d'un élève de ${s.classe} (programme de ${matiere} du cycle 4). Les images sont numérotées de 1 à ${n} dans l'ordre. Ce sont des photos prises au téléphone : elles peuvent être de travers, mal éclairées ou un peu floues, lis-les avec attention.
+Elles peuvent contenir : le sujet imprimé, la copie manuscrite de l'élève, la note et les annotations du professeur (souvent à l'encre rouge ou verte). Elles peuvent contenir PLUSIEURS évaluations différentes : sépare-les et indique les pages de chacune.
+
+Référentiel de compétences (utilise UNIQUEMENT ces identifiants) :
+${COMPETENCES.filter(c=>c.mat===matiere).map(c=>`- ${c.id} : ${c.label} — ${c.attendu}`).join("\n")}
+
+Entrées du programme de ${s.classe} (pour "entree", ou null si aucune ne correspond) :
+${entrees.map(e=>"- "+e).join("\n")}
+
+Types d'erreur autorisés : ${ERREURS.join(", ")}.
+
+Pour chaque question du sujet traitée ou attendue : numéro, intitulé court, compétence, notion précise, points obtenus, barème (null s'il n'est écrit nulle part), résumé fidèle de la réponse de l'élève (200 caractères max), annotation du professeur recopiée mot pour mot (null si aucune ou illisible), type d'erreur principal, et maîtrise : 3 = juste et complète, 2 = globalement juste mais incomplète ou imprécise, 1 = partiellement juste ou erreur importante, 0 = fausse ou non traitée.
+Une question présente dans le sujet mais non traitée par l'élève : inclus-la avec points 0 et typeErreur "question non traitée", sauf si le professeur l'a barrée dans le sujet (alors ignore-la).
+N'invente rien : si un élément est illisible ou absent, mets null. La note globale est celle écrite par le professeur.
+
+Réponds UNIQUEMENT avec ce JSON :
+{"evaluations":[{"pages":[1,2],"titre":"titre court de l'évaluation","matiere":"${matiere}","entree":"une entrée de la liste ou null","chapitre":"œuvre ou notion étudiée","date":"AAAA-MM-JJ ou null","note":11,"noteSur":30,"appreciation":"appréciation générale du professeur ou null","synthese":"2 à 3 phrases sur ce que la copie révèle","forces":["..."],"faiblesses":["..."],"questions":[{"num":"2a","intitule":"...","competence":"LIRE-INT","notion":"...","points":3,"bareme":null,"reponse":"...","commentaire":"...","typeErreur":"analyse superficielle","maitrise":2}]}]}`;
+}
+function num(v){if(v==null||v==="")return null;const n=Number(String(v).replace(",","."));return isNaN(n)?null:n;}
+function normalizeEval(e,mat){mat=mat||"Français";
+  const qs=(Array.isArray(e.questions)?e.questions:[]).map(q=>({num:String(q.num??""),intitule:String(q.intitule??""),competence:COMP[q.competence]&&COMP[q.competence].mat===mat?q.competence:methIdFor(mat),notion:String(q.notion??""),points:num(q.points),bareme:num(q.bareme),reponse:String(q.reponse??""),commentaire:q.commentaire?String(q.commentaire):"",typeErreur:ERREURS.includes(q.typeErreur)?q.typeErreur:"imprécision",maitrise:Math.max(0,Math.min(3,Math.round(num(q.maitrise)??1)))}));
+  return {pages:(Array.isArray(e.pages)?e.pages:[]).map(Number).filter(n=>n>0),titre:String(e.titre||"Évaluation"),matiere:mat,entree:e.entree||"",chapitre:String(e.chapitre||""),date:e.date||"",note:num(e.note),noteSur:num(e.noteSur),appreciation:e.appreciation?String(e.appreciation):"",synthese:String(e.synthese||""),forces:(e.forces||[]).map(String),faiblesses:(e.faiblesses||[]).map(String),questions:qs};
+}
+function reviewDraft(){
+  const d=S.draft,s=student();const out=[];
+  d.result.forEach((e,ei)=>{
+    const bind=(k,el,conv=v=>v)=>{el.addEventListener("input",()=>e[k]=conv(el.value));return el;};
+    const card=h("div",{class:"card"},
+      h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},`Évaluation ${ei+1} sur ${d.result.length} · pages ${e.pages.join(", ")||"?"}`),h("h3",null,e.titre))),
+      h("div",{class:"form-row"},
+        h("label",null,"Titre",bind("titre",h("input",{type:"text",id:`t${ei}`,value:e.titre}))),
+        h("label",null,"Date",bind("date",h("input",{type:"date",id:`d${ei}`,value:/^\d{4}-\d{2}-\d{2}$/.test(e.date)?e.date:""}))),
+        h("label",{style:"flex:0 1 90px"},"Note",bind("note",h("input",{type:"number",step:"0.25",id:`n${ei}`,value:e.note??""}),num)),
+        h("label",{style:"flex:0 1 90px"},"Sur",bind("noteSur",h("input",{type:"number",step:"1",id:`ns${ei}`,value:e.noteSur??""}),num)),
+        h("label",null,"Entrée du programme",bind("entree",h("select",{id:`e${ei}`},h("option",{value:""},"—"),(ENTREES[s.classe]||[]).map(x=>h("option",{value:x,selected:x===e.entree},x)))))),
+      h("label",{class:"form-row"},h("span",{class:"eyebrow"},"Synthèse"),bind("synthese",h("textarea",{rows:2,id:`sy${ei}`},e.synthese))),
+      e.appreciation&&h("p",{class:"pen"},"« "+e.appreciation+" »"),
+      h("div",{class:"tbl qedit"},h("table",null,h("thead",null,h("tr",null,["Q.","Compétence","Points","Barème","Maîtrise","Erreur","Annotation"].map(t=>h("th",null,t)))),
+        h("tbody",null,e.questions.map((q,qi)=>{const qb=(k,el,conv=v=>v)=>{el.addEventListener("input",()=>q[k]=conv(el.value));el.addEventListener("change",()=>q[k]=conv(el.value));return el;};
+          return h("tr",null,h("td",null,q.num,h("div",{class:"muted",style:"font-size:.8rem;max-width:14rem"},q.intitule)),
+            h("td",null,qb("competence",h("select",{id:`q${ei}_${qi}c`},COMPETENCES.filter(c=>c.mat===d.matiere).map(c=>h("option",{value:c.id,selected:c.id===q.competence},c.label))))),
+            h("td",null,qb("points",h("input",{type:"number",step:"0.25",id:`q${ei}_${qi}p`,value:q.points??""}),num)),
+            h("td",null,qb("bareme",h("input",{type:"number",step:"0.5",id:`q${ei}_${qi}b`,value:q.bareme??""}),num)),
+            h("td",null,qb("maitrise",h("select",{id:`q${ei}_${qi}m`},LEVELS.map((l,i)=>h("option",{value:i,selected:i===q.maitrise},l.label))),v=>Number(v))),
+            h("td",null,qb("typeErreur",h("select",{id:`q${ei}_${qi}e`},ERREURS.map(x=>h("option",{value:x,selected:x===q.typeErreur},x))))),
+            h("td",null,q.commentaire?h("span",{class:"pen"},q.commentaire):""));}))))
+    );
+    out.push(card);
+  });
+  const status=h("div");
+  out.push(h("div",{class:"form-row"},h("button",{class:"btn primary",type:"button",onclick:save},"Enregistrer dans le carnet"),h("button",{class:"btn",type:"button",onclick:()=>{d.result=null;go("ajout");}},"Revenir aux pages")),status);
+  async function save(){
+    status.replaceChildren(h("div",{class:"progress"},h("div",{class:"spin"}),h("span",null,"Enregistrement des pages et de l'analyse…")));
+    try{
+      const ids=[];
+      for(const p of d.pages){if(S.assets){const r=await S.assets.upload(p.blob,{type:"image/jpeg"});ids.push(r.id);}else ids.push(null);}
+      let last=null;
+      for(const e of d.result){
+        const pages=(e.pages.length?e.pages:d.pages.map((_,i)=>i+1)).map(i=>ids[i-1]).filter(Boolean);
+        const {pages:_,...rest}=e;
+        last=await S.db.collection("evaluations").add({...rest,pages,eleveId:S.studentId,createdAt:new Date().toISOString()});
+      }
+      d.pages.forEach(p=>URL.revokeObjectURL(p.url));S.draft=null;
+      d.result.length===1&&last?go("copie",last.id):go("copies");
+    }catch(err){status.replaceChildren(h("p",{class:"notice err"},"Enregistrement impossible ("+(err.code||"erreur")+"). Réessayez."));}
+  }
+  return out;
+}
+
+/* ========== Réviser ========== */
+function resourceLinks(c,s){
+  const q=encodeURIComponent;const kw=c.kw+" "+s.classe;
+  return [
+    ["Lumni (vidéos et cours)","https://www.google.com/search?q="+q("site:lumni.fr "+kw)],
+    ["Le Livre Scolaire (manuel gratuit)","https://www.google.com/search?q="+q("site:lelivrescolaire.fr "+kw)],
+    ["Annales du brevet corrigées","https://www.google.com/search?q="+q("annales brevet "+c.mat+" corrigé "+c.kw)],
+    ["Programme officiel du cycle 4",progUrl()]
+  ];
+}
+function viewReviser(){
+  const st=competenceStats(),s=student();
+  if(S.param&&COMP[S.param])S.revMode="perso";
+  const prog=S.revMode!=="perso";
+  const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(prog===(k==="prog")),onclick:()=>{S.revMode=k;try{localStorage.setItem("cr.revmode",k)}catch(_){}go("reviser");}},l)));
+  if(prog)return viewProgrammeComplet(s,modes);
+  const order=comps().slice().sort((a,b)=>{const la=st[a.id].avg,lb=st[b.id].avg;if(la==null&&lb==null)return 0;if(la==null)return 1;if(lb==null)return -1;return la-lb;});
+  const cur=COMP[S.param]||order[0];
+  const side=h("div",{class:"side"},order.map(c=>h("button",{type:"button","aria-current":String(c.id===cur.id),onclick:()=>go("reviser",c.id)},h("span",null,c.label),chip(st[c.id].level))));
+  return [h("section",null,h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},"Contenus de révision"),h("h2",null,"Réviser, compétence par compétence")),modes)),h("div",{class:"split"},side,compPanel(cur,st[cur.id],s))];
+}
+function compPanel(c,x,s){
+  const panel=h("div",{style:"display:flex;flex-direction:column;gap:14px;min-width:0"});
+  panel.append(h("div",{class:"card"},h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},`${c.dom} · attendu de fin de cycle 4`),h("h3",null,c.label)),chip(x.level)),h("p",{class:"muted"},c.attendu),meter(x.level)));
+  const errs=x.questions.filter(q=>q.maitrise<3);
+  if(errs.length)panel.append(h("div",{class:"card"},h("h3",null,`Ce que montrent les copies (${errs.length})`),h("div",{class:"tbl"},h("table",null,h("tbody",null,errs.slice(0,8).map(q=>h("tr",null,h("td",null,h("div",{class:"muted",style:"font-size:.8rem"},q.evalTitre+" · "+q.num),q.intitule||q.notion),h("td",null,q.commentaire?h("span",{class:"pen"},q.commentaire):h("span",{class:"muted"},q.typeErreur)))))))));
+  // Génération
+  const status=h("div");
+  const gen=h("div",{class:"card"},h("h3",null,"Générer du contenu adapté"),h("p",{class:"muted"},"La fiche et le test sont construits sur le programme de "+s.classe+" et sur les erreurs réelles de "+s.prenom+"."),
+    h("div",{class:"form-row"},h("button",{class:"btn primary",type:"button",onclick:()=>generate("fiche")},"Créer une fiche de révision"),h("button",{class:"btn",type:"button",onclick:()=>generate("quiz")},"Créer un test de 6 questions")),status);
+  if(!S.sample)gen.append(h("p",{class:"notice"},"Les fiches et les tests sont préparés avec Claude par ton parent."));
+  if(S.sample)panel.append(gen);
+  async function generate(kind){
+    if(!S.sample)return;const ctl=new AbortController();
+    status.replaceChildren(h("div",{class:"progress"},h("div",{class:"spin"}),h("span",null,kind==="fiche"?"Rédaction de la fiche…":"Préparation du test…"),h("button",{class:"btn small",type:"button",onclick:()=>ctl.abort()},"Arrêter")));
+    try{
+      const data=await S.sample.json(genPrompt(kind,c,x,s),{modelTier:"default",signal:ctl.signal,cache:false});
+      if(kind==="quiz"&&!(Array.isArray(data?.questions)&&data.questions.length))throw{code:"invalid_json"};
+      const ref=await S.db.collection("revisions").add({eleveId:S.studentId,competence:c.id,type:kind,titre:String(data.titre||(kind==="fiche"?"Fiche":"Test")),contenu:data,createdAt:new Date().toISOString()});
+      status.replaceChildren();openRev=ref.id;render();
+    }catch(err){status.replaceChildren(h("p",{class:"notice err"},err?.code==="cancelled"?"Génération arrêtée.":err?.code==="rate_limited"?"Trop de demandes pour le moment. Réessayez plus tard.":"La génération a échoué. Relancez-la."));}
+  }
+  // Révisions existantes
+  const revs=myRevs().filter(r=>r.competence===c.id&&r.type!=="chapitre");
+  const lst=h("div",{class:"card"},h("h3",null,"Fiches et tests enregistrés"));
+  if(!revs.length)lst.append(h("p",{class:"muted"},"Rien pour l'instant. Créez une fiche ou un test ci-dessus."));
+  revs.forEach(r=>{const res=myResults().filter(z=>z.revisionId===r.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+    const body=h("div");const openIt=openRev===r.id;
+    const row=h("div",{style:"display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:10px"},
+      h("div",{style:"display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"},h("button",{class:"row-btn",type:"button","aria-expanded":String(openIt),onclick:()=>{openRev=openRev===r.id?null:r.id;render();}},(r.type==="fiche"?"Fiche · ":"Test · ")+r.titre),
+        h("span",{class:"muted",style:"font-size:.85rem"},dateFr(r.createdAt)+(res?` · dernier score ${res.score}/${res.total}`:""))),body);
+    if(openIt)body.append(r.type==="fiche"?renderFiche(r.contenu):renderQuiz(r));
+    lst.append(row);});
+  panel.append(lst);
+  panel.append(h("div",{class:"card"},h("h3",null,"Ressources externes"),h("div",{class:"links"},resourceLinks(c,s).map(([l,u])=>h("a",{class:"btn small",href:u,target:"_blank",rel:"noopener"},l+" ↗")))));
+  return panel;
+}
+let openRev=null;
+
+/* ========== Programme complet de 3e (fiches indépendantes des cours) ========== */
+const CHAPITRES={
+ "Français":[["F1","Classes et fonctions des mots","LANG-CLASSE"],["F2","La phrase complexe : propositions et subordonnées","LANG-PHRASE"],["F3","Modes, temps et voix ; valeur des temps","LANG-VERBE"],["F4","Accords, participe passé et homophones","LANG-ACCORD"],["F5","Formation des mots et lexique","LANG-LEX"],["F6","Figures de style, versification et registres","LIRE-INT"],["F7","Récit, points de vue et discours rapporté","LIRE-COMP"],["F8","Lire le sens profond d'un texte : implicite et interprétation","LIRE-INT"],["F9","L'argumentation","ECR-REDAC"],["F10","Se raconter, se représenter","CULT"],["F11","Dénoncer les travers de la société","CULT"],["F12","Visions poétiques du monde","CULT"],["F13","Agir dans la cité : individu et pouvoir","CULT"],["F14","Progrès et rêves scientifiques","CULT"],["F15","Réécriture et dictée","ECR-REEC"],["F16","Rédaction : sujet d'imagination et sujet de réflexion","ECR-REDAC"]],
+ "Mathématiques":[["M1","Nombres : relatifs, fractions et priorités"],["M2","Puissances, notation scientifique et racines carrées"],["M3","Arithmétique : diviseurs, nombres premiers, décomposition"],["M4","Calcul littéral : développer, factoriser, identités remarquables","MATH-APPL"],["M5","Équations et équation produit nul","MATH-APPL"],["M6","Proportionnalité, pourcentages et vitesses","MATH-APPL"],["M7","Statistiques","MATH-DOC"],["M8","Probabilités","MATH-RAIS"],["M9","Notion de fonction"],["M10","Fonctions linéaires et affines"],["M11","Théorème de Pythagore et sa réciproque","MATH-RAIS"],["M12","Théorème de Thalès et triangles semblables","MATH-RAIS"],["M13","Trigonométrie","MATH-APPL"],["M14","Transformations : translation, rotation, homothétie","MATH-REPR"],["M15","Agrandissement, réduction, aires et volumes","MATH-APPL"],["M16","Sections de solides et repérage sur la sphère","MATH-REPR"],["M17","Algorithmique et programmation (Scratch)","MATH-RAIS"],["M18","Démontrer et rédiger une preuve","MATH-RAIS"]],
+ "Physique-chimie":[["P1","Atomes, ions et éléments chimiques"],["P2","pH, solutions acides et basiques"],["P3","Transformations chimiques et équations de réaction"],["P4","L'Univers et le système solaire"],["P5","Mouvements et vitesse","PC-APPL"],["P6","Actions mécaniques et forces","PC-REPR"],["P7","Poids, masse et gravitation universelle","PC-APPL"],["P8","L'énergie : formes, conversions, conservation"],["P9","Électricité : lois, puissance et énergie","PC-APPL"],["P10","Signaux : lumière et son"]],
+ "SVT":[["S1","Chromosomes, ADN et gènes"],["S2","Hérédité : méiose, fécondation, diversité génétique","SVT-RAIS"],["S3","Évolution et biodiversité","SVT-RAIS"],["S4","Microbes, système immunitaire et vaccination"],["S5","Système nerveux et comportements responsables"],["S6","Nutrition, digestion et microbiote"],["S7","Reproduction humaine"],["S8","Météo, climat et changement climatique","SVT-DOC"],["S9","Écosystèmes, ressources et activités humaines","SVT-DOC"],["S10","Risques naturels : séismes et volcans","SVT-DOC"]],
+ "Technologie":[["T1","Besoin, fonction d'usage et cahier des charges"],["T2","Matériaux et cycle de vie"],["T3","Chaînes d'énergie et d'information","TECH-REPR"],["T4","Sources d'énergie et centrales"],["T5","Programmation et algorithmes","TECH-RAIS"],["T6","Réseaux et objets connectés"],["T7","Modélisation, simulation et prototypage","TECH-REPR"]],
+ "Histoire-géographie-EMC":[["H1","La Première Guerre mondiale, une guerre totale"],["H2","Démocraties fragilisées et régimes totalitaires (1918-1939)"],["H3","La Seconde Guerre mondiale, guerre d'anéantissement"],["H4","La France défaite : Vichy, collaboration et Résistance"],["H5","Indépendances et décolonisation"],["H6","La guerre froide"],["H7","Construction européenne et monde depuis 1989"],["H8","La République de 1944 à 1986 : refonder, femmes et société"],["G1","Les aires urbaines","HG-DOC"],["G2","Les espaces productifs","HG-DOC"],["G3","Les espaces de faible densité","HG-DOC"],["G4","Aménager le territoire","HG-REPR"],["G5","Les territoires ultramarins"],["G6","La France et l'Union européenne"],["E1","EMC : citoyenneté, droits et devoirs"],["E2","EMC : la défense et l'engagement"],["E3","EMC : laïcité et valeurs de la République"],["R1","Méthode : le développement construit","HG-REDAC"]],
+ "Anglais":[["A1","Prétérit et present perfect","ANG-GRAM"],["A2","Futur, conditionnel et hypothèses (if)","ANG-GRAM"],["A3","Les modaux : can, must, should, might","ANG-GRAM"],["A4","Passif et discours indirect","ANG-GRAM"],["A5","Comparatifs, superlatifs et relatives","ANG-GRAM"],["A6","Villes du monde anglophone","ANG-CULT"],["A7","Cinéma, arts et médias","ANG-CULT"],["A8","Libertés et droits civiques","ANG-CULT"],["A9","Environnement et défis du monde","ANG-LEX"],["A10","Réussir l'expression écrite","ANG-EE"]],
+ "Italien":[["I1","Présent des verbes réguliers et irréguliers","ITA-GRAM"],["I2","Articles et prépositions articulées","ITA-GRAM"],["I3","Passato prossimo et accords","ITA-GRAM"],["I4","Imperfetto et futuro","ITA-GRAM"],["I5","Pronoms et possessifs","ITA-GRAM"],["I6","Vie quotidienne et école","ITA-LEX"],["I7","Villes et régions d'Italie","ITA-CULT"],["I8","Art et patrimoine italiens","ITA-CULT"],["I9","Cuisine, fêtes et traditions","ITA-CULT"]]
+};
+function chapList(){const lv=S.matiere==="Anglais"||S.matiere==="Italien";return (CHAPITRES[S.matiere]||[]).map(([id,titre,comp])=>({id:S.matiere+":"+id,titre,comp:comp&&COMP[comp]?comp:(S.matiere==="Français"?"CULT":PFX[S.matiere]+(lv?"-GRAM":"-CONN"))}));}
+function viewProgrammeComplet(s,modes){
+  const chs=chapList(),revs=myRevs().filter(r=>r.type==="chapitre"),res=myResults();
+  const ficheOf=id=>revs.find(r=>r.chapitre===id);
+  const cur=chs.find(c=>c.id===S.param)||chs[0];
+  const tag=c=>{const f=ficheOf(c.id);if(!f)return h("span",{class:"chip cn"},"À venir");const sc=res.filter(z=>z.revisionId===f.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];return sc?chip(levelOf(sc.score/sc.total*3)):h("span",{class:"chip c2"},"Fiche prête");};
+  const done=chs.filter(c=>ficheOf(c.id)).length;
+  const head=h("section",null,h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},`${S.matiere} · programme officiel de 3e · toute l'année`),h("h2",null,"Le programme, chapitre par chapitre")),modes),
+    h("p",{class:"muted"},`Fiches indépendantes des cours du collège : rappel de 4e, cours complet de 3e, approfondissement au niveau des collèges les plus exigeants, pont vers la seconde et test. ${done} fiche${done>1?"s":""} sur ${chs.length} créée${done>1?"s":""}.`));
+  if(!cur)return [head,h("p",{class:"muted"},"Pas encore de chapitres pour cette matière.")];
+  const side=h("div",{class:"side"},chs.map(c=>h("button",{type:"button","aria-current":String(c.id===cur.id),onclick:()=>go("reviser",c.id)},h("span",null,c.titre),tag(c))));
+  return [head,h("div",{class:"split"},side,chapPanel(cur,ficheOf(cur.id),s))];
+}
+function chapPanel(c,f,s){
+  const panel=h("div",{style:"display:flex;flex-direction:column;gap:14px;min-width:0"});
+  const status=h("div");
+  async function gen(){
+    if(!S.sample){status.replaceChildren(h("p",{class:"notice err"},"Les fiches et les tests sont préparés avec Claude par ton parent."));return;}
+    const ctl=new AbortController();
+    status.replaceChildren(h("div",{class:"progress"},h("div",{class:"spin"}),h("span",null,"Rédaction de la fiche… une à deux minutes"),h("button",{class:"btn small",type:"button",onclick:()=>ctl.abort()},"Arrêter")));
+    try{
+      const data=await S.sample.json(chapPrompt(c,s),{modelTier:"complex",signal:ctl.signal,cache:false});
+      if(!data||!Array.isArray(data.sections)||!data.sections.length)throw{code:"invalid_json"};
+      await S.db.collection("revisions").add({eleveId:S.studentId,matiere:S.matiere,competence:c.comp,chapitre:c.id,type:"chapitre",titre:String(data.titre||c.titre),contenu:data,createdAt:new Date().toISOString()});
+      status.replaceChildren();render();
+    }catch(err){status.replaceChildren(h("p",{class:"notice err"},err?.code==="cancelled"?"Génération arrêtée.":err?.code==="rate_limited"?"Trop de demandes pour le moment. Réessayez plus tard.":"La génération a échoué. Relancez-la."));}
+  }
+  panel.append(h("div",{class:"card"},h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},`${S.matiere} · 3e`+(f?" · "+dateFr(f.createdAt):"")),h("h3",null,c.titre)),null),
+    f?null:h("p",{class:"muted"},"Rappel des notions de 4e, cours complet de 3e avec une image pour comprendre chaque partie, approfondissement avec un défi, pont vers la seconde et test de 10 questions."),
+    f?null:h("p",{class:"notice"},"Cette fiche n'est pas encore prête. Elle sera ajoutée avec Claude par ton parent."),status));
+  if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));if((f.contenu?.questions||[]).length)panel.append(h("div",{class:"card"},h("h3",null,"Test du chapitre"),renderQuiz(f)));}
+  return panel;
+}
+function rt(s){return String(s??"").split("**").map((p,i)=>i%2?h("b",null,p):p);}
+function renderChapitre(f){
+  f=f||{};if(!f.accroche&&!Array.isArray(f.essentiel))return renderChapitreV1(f);
+  const box=(cls,title,...kids)=>h("div",{class:"blk "+cls},h("span",{class:"eyebrow"},title),...kids);
+  const ul=a=>h("ul",{class:"ul"},(a||[]).map(p=>h("li",null,rt(p))));
+  return h("div",{class:"fiche"},
+    f.accroche&&h("p",{class:"hook"},rt(f.accroche)),
+    f.rappel4e&&box("b4","Rappel de 4e",f.rappel4e.intro&&h("p",null,rt(f.rappel4e.intro)),ul(f.rappel4e.points)),
+    (f.essentiel||[]).length?h("div",{class:"key3"},h("span",{class:"eyebrow"},`L'essentiel en ${f.essentiel.length} idées`),h("ol",null,f.essentiel.map(p=>h("li",null,rt(p))))):null,
+    (f.sections||[]).map((x,i)=>h("div",{class:"sec-card"},h("h4",null,h("span",{class:"secn"},i+1),h("span",null,rt(x.titre))),x.idee&&h("p",{class:"idee"},rt(x.idee)),x.texte&&h("p",null,rt(x.texte)),(x.points||[]).length?ul(x.points):null,x.visuel?renderVisuel(x.visuel):null,x.exemple&&h("p",{class:"ex"},h("b",null,"Exemple : "),rt(x.exemple)),x.image&&h("p",{class:"img"},h("b",null,"Image pour comprendre : "),rt(x.image)),x.piege&&h("p",{class:"piege"},h("b",null,"Piège : "),rt(x.piege)))),
+    f.memo&&box("memo","Astuce pour retenir",h("p",null,rt(f.memo))),
+    (f.vocabulaire||[]).length?box("voc","Les mots à connaître · touche une carte pour voir la définition",h("div",{class:"flips"},f.vocabulaire.map(v=>{const b=h("button",{type:"button",class:"flip","aria-pressed":"false"},h("b",null,v.mot||""),h("span",null,rt(v.def)));b.addEventListener("click",()=>b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true")));return b;}))):null,
+    f.approfondir&&box("plus","Pour aller plus loin",h("h4",null,rt(f.approfondir.titre)),f.approfondir.texte&&h("p",null,rt(f.approfondir.texte)),(f.approfondir.points||[]).length?ul(f.approfondir.points):null,f.approfondir.defi&&h("details",{class:"ex"},h("summary",{style:"cursor:pointer"},h("b",null,"Défi : "),rt(f.approfondir.defi.question)),h("p",{style:"margin-top:6px"},h("b",null,"Corrigé : "),rt(f.approfondir.defi.corrige)))),
+    f.seconde&&box("sec","Et au lycée ?",h("h4",null,rt(f.seconde.titre)),h("p",null,rt(f.seconde.texte))),
+    (f.aRetenir||[]).length?box("ret","À retenir",ul(f.aRetenir)):null);
+}
+function renderChapitreV1(f){
+  f=f||{};const box=(cls,title,...kids)=>h("div",{class:"blk "+cls},h("span",{class:"eyebrow"},title),...kids);
+  return h("div",{class:"fiche"},
+    f.rappel4e&&box("b4","Rappel de 4e",f.rappel4e.intro&&h("p",null,f.rappel4e.intro),h("ul",{class:"ul"},(f.rappel4e.points||[]).map(p=>h("li",null,p)))),
+    f.essentiel&&h("p",{class:"lead"},f.essentiel),
+    (f.sections||[]).map(x=>h("div",{class:"rule-card"},h("h4",null,x.titre||""),h("p",null,x.texte||""),x.exemple&&h("p",{class:"ex"},x.exemple),x.image&&h("p",{class:"img"},h("b",null,"Image pour comprendre : "),x.image))),
+    (f.vocabulaire||[]).length?box("voc","Vocabulaire",h("dl",{class:"dl"},f.vocabulaire.flatMap(v=>[h("dt",null,v.mot||""),h("dd",null,v.def||"")]))):null,
+    f.approfondir&&box("plus","Pour aller plus loin",h("h4",null,f.approfondir.titre||""),h("p",null,f.approfondir.texte||""),f.approfondir.defi&&h("details",{class:"ex"},h("summary",{style:"cursor:pointer"},h("b",null,"Défi : "),f.approfondir.defi.question||""),h("p",{style:"margin-top:6px"},h("b",null,"Corrigé : "),f.approfondir.defi.corrige||""))),
+    f.seconde&&box("sec","Pont vers la seconde",h("h4",null,f.seconde.titre||""),h("p",null,f.seconde.texte||"")),
+    (f.aRetenir||[]).length?box("ret","À retenir",h("ul",{class:"ul"},f.aRetenir.map(p=>h("li",null,p)))):null);
+}
+function chapPrompt(c,s){
+  const lv=S.matiere==="Anglais"||S.matiere==="Italien";
+  return `Tu es professeur de ${S.matiere} en 3e dans un collège parmi les plus exigeants de France (niveau des classes de collège d'Henri-IV, Louis-le-Grand ou Stanislas) et tu prépares aussi tes élèves au lycée.
+Élève : ${s.prenom}, 3e, collège public, brevet en fin d'année. Points forts : sciences, histoire-géographie. Points faibles : rédaction, orthographe, compréhension fine des textes.
+Chapitre : « ${c.titre} », programme officiel de ${S.matiere} de 3e (cycle 4).
+Rédige une fiche de cours complète, indépendante de ses cours, en t'adressant à lui (tutoiement), dans un français simple et exact${lv?", avec les exemples dans la langue étudiée suivis de leur traduction":""}.
+STYLE, le plus important : ${s.prenom} a 14 ans et la lecture n'est pas son point fort. Écris comme un bon prof qui parle à un ado, pas comme un manuel.
+- Phrases courtes : 15 mots maximum, une seule idée par phrase. Pas de subordonnées en cascade.
+- Mots simples. Chaque mot technique est expliqué en quelques mots la première fois.
+- Ton direct et vivant, jamais enfantin.
+- Des puces plutôt que des paragraphes. Jamais plus de 2 phrases d'affilée.
+- Mets en gras avec **double astérisque** un ou deux mots-clés par partie, pas plus.
+- Ouvre la fiche par une accroche : une question ou une scène de la vie d'un ado de 14 ans (sport, jeux vidéo, réseaux, musique, copains) qui montre à quoi sert le chapitre.
+- Exemples et images tirés de son quotidien. Une astuce mémotechnique pour retenir l'essentiel.
+CONTENU :
+- Commence par un rappel des notions de 4e (et de 5e si besoin) indispensables pour ce chapitre.
+- Couvre tout ce que le programme de 3e attend sur ce chapitre.
+- Pour chaque partie : un exemple concret et une image pour comprendre, c'est-à-dire une métaphore prise hors de la matière (nature, sport, vie en société).
+- Approfondissement : ce que les collèges les plus exigeants traitent en plus (une notion, un raisonnement, un document ou une œuvre), avec un défi de niveau concours pour collégiens et son corrigé détaillé.
+- Visuels : ajoute un visuel aux parties qui s'y prêtent, au moins 2 par fiche en maths, sciences, technologie et histoire-géographie, 1 en français et en langues s'il aide vraiment. Frise pour une chronologie, courbe pour une fonction ou une évolution, barres pour comparer des valeurs, étapes pour un processus ou une chaîne, tableau pour comparer, figure SVG pour la géométrie ou un schéma. Données réelles et exactes uniquement ; un exemple inventé est annoncé comme tel dans son titre. Figure SVG : viewBox='0 0 400 260', traits stroke='currentColor', remplissages clairs, textes font-size='14', ni image, ni lien, ni script.
+- Pont vers la seconde : ce que ce chapitre devient au lycée et pourquoi il compte.
+- Termine par un test de 10 questions de difficulté progressive, la dernière au niveau de l'approfondissement : 5 à choix multiple (4 options, une seule juste), 2 vrai ou faux, 2 phrases à compléter (réponse d'un à trois mots, orthographe exacte), 1 remise en ordre (étapes, dates ou mots d'une phrase) si le chapitre s'y prête, sinon un choix multiple de plus.
+Vérifie l'exactitude de chaque fait, date, formule et règle. N'invente ni citation ni chiffre.
+Réponds UNIQUEMENT avec ce JSON :
+{"titre":"titre court","accroche":"2 phrases maximum","rappel4e":{"intro":"une phrase courte","points":["3 à 5 puces courtes"]},"essentiel":["idée clé 1, 12 mots maximum","idée clé 2","idée clé 3"],"sections":[{"titre":"titre court et parlant","idee":"l'idée en une phrase","points":["2 à 4 puces courtes"],"exemple":"...","image":"...","piege":"erreur fréquente à éviter, ou null","visuel":null}],"memo":"une astuce mémotechnique","vocabulaire":[{"mot":"...","def":"définition en 12 mots maximum"}],"approfondir":{"titre":"...","points":["2 à 4 puces courtes"],"defi":{"question":"...","corrige":"corrigé pas à pas, phrases courtes"}},"seconde":{"titre":"...","texte":"2 phrases courtes"},"aRetenir":["..."],"questions":[{"type":"qcm","q":"...","options":["...","...","...","..."],"answer":0,"explication":"1 à 2 phrases courtes"},{"type":"vf","q":"une affirmation","answer":true,"explication":"..."},{"type":"trou","q":"phrase avec ___ à compléter","answer":["réponse","variante acceptée"],"explication":"..."},{"type":"ordre","q":"consigne","items":["élément 1 dans le bon ordre","élément 2","élément 3","élément 4"],"explication":"..."}]}
+Formats possibles pour "visuel" : {"type":"frise","titre":"...","items":[{"date":"1914","label":"..."}]} ou {"type":"courbe","titre":"...","x":"nom de l'axe horizontal","y":"nom de l'axe vertical","points":[[0,1],[1,3]]} ou {"type":"barres","titre":"...","unite":"...","donnees":[{"label":"...","valeur":12}]} ou {"type":"etapes","titre":"...","items":["...","..."]} ou {"type":"tableau","titre":"...","entetes":["..."],"lignes":[["..."]]} ou {"type":"figure","titre":"...","svg":"<svg viewBox='0 0 400 260' xmlns='http://www.w3.org/2000/svg'>...</svg>"}
+3 à 6 sections, 4 à 8 mots de vocabulaire, 4 à 6 points à retenir, exactement 10 questions.`;
+}
+function genPrompt(kind,c,x,s){
+  const errs=x.questions.filter(q=>q.maitrise<3).slice(0,12).map(q=>`- [${q.evalTitre}, ${q.num}] ${q.intitule||q.notion} | réponse : ${q.reponse||"?"} | annotation du prof : ${q.commentaire||"aucune"} | erreur : ${q.typeErreur}`).join("\n")||"(aucune erreur relevée : fais une révision générale de la compétence)";
+  const base=`Tu es professeur de ${c.mat} au collège. Élève : ${s.prenom}, classe de ${s.classe}, programme de ${c.mat} du cycle 4. Explique avec des exemples et des métaphores prises hors de la matière (nature, sport, vie en société).
+Compétence travaillée : ${c.label} — attendu : ${c.attendu}
+Erreurs réelles relevées dans ses copies :
+${errs}
+Reste strictement au niveau et au programme de ${s.classe}. Écris en français simple, en t'adressant à l'élève (tutoiement). Appuie-toi sur ses erreurs précises.`;
+  if(kind==="fiche")return base+`
+Rédige une fiche de révision courte. Réponds UNIQUEMENT avec ce JSON :
+{"titre":"...","objectif":"une phrase","rappel":"le point de cours essentiel en 3-4 phrases","regles":[{"titre":"...","texte":"...","exemple":"..."}],"erreurs":[{"constat":"ce que tu as écrit ou fait","correction":"ce qu'il fallait écrire ou faire"}],"methode":["étape 1","étape 2","étape 3"],"exercice":{"consigne":"un exercice court","corrige":"le corrigé"}}
+3 à 4 règles, 2 à 3 erreurs tirées de ses copies.`;
+  return base+`
+Crée un test de 6 questions à choix multiple (4 options, une seule juste), de difficulté progressive, qui vérifient précisément les points où il s'est trompé. Réponds UNIQUEMENT avec ce JSON :
+{"titre":"...","questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"explication":"pourquoi c'est la bonne réponse"}]}`;
+}
+function renderFiche(f){
+  f=f||{};return h("div",{class:"fiche"},
+    f.objectif&&h("p",null,h("b",null,"Objectif : "),f.objectif),
+    f.rappel&&h("p",null,f.rappel),
+    (f.regles||[]).map(r=>h("div",{class:"rule-card"},h("h4",null,r.titre||""),h("p",null,r.texte||""),r.exemple&&h("p",{class:"ex"},r.exemple))),
+    (f.erreurs||[]).length?h("div",{style:"display:flex;flex-direction:column;gap:8px"},h("h4",null,"Tes erreurs, corrigées"),(f.erreurs||[]).map(e=>h("div",{class:"duo"},h("div",{class:"his"},h("span",{class:"eyebrow"},"Dans ta copie"),h("p",null,e.constat||"")),h("div",{class:"exp"},h("span",{class:"eyebrow"},"Ce qu'il fallait"),h("p",null,e.correction||""))))):null,
+    (f.methode||[]).length?h("div",null,h("h4",null,"La méthode"),h("ol",{style:"margin:6px 0 0;padding-left:20px"},f.methode.map(m=>h("li",null,m)))):null,
+    f.exercice&&h("details",{class:"ex"},h("summary",{style:"cursor:pointer"},h("b",null,"Exercice : "),f.exercice.consigne||""),h("p",{style:"margin-top:6px"},h("b",null,"Corrigé : "),f.exercice.corrige||"")));
+}
+function renderVisuel(v){
+  if(!v||typeof v!=="object")return null;
+  const wrap=h("figure",{class:"vis"},v.titre?h("figcaption",null,String(v.titre)):null);
+  try{
+    if(v.type==="frise")wrap.append(h("div",{class:"frise"},(v.items||[]).map(it=>h("div",{class:"fr-it"},h("span",{class:"fr-d"},String(it.date??"")),h("span",{class:"fr-l"},rt(it.label))))));
+    else if(v.type==="barres"){const d=(v.donnees||[]).filter(x=>isFinite(Number(x.valeur)));if(!d.length)return null;const mx=Math.max(...d.map(x=>Math.abs(Number(x.valeur))),1e-9);wrap.append(h("div",{class:"bars"},d.map(x=>h("div",{class:"bar-row"},h("span",null,String(x.label??"")),h("div",{class:"bar-track"},h("div",{class:"bar-fill vb",style:`width:${Math.abs(Number(x.valeur))/mx*100}%`})),h("span",{class:"num"},fmt(Number(x.valeur))+(v.unite?" "+v.unite:""))))));}
+    else if(v.type==="courbe")wrap.append(lineChart(v));
+    else if(v.type==="etapes")wrap.append(h("div",{class:"steps"},(v.items||[]).flatMap((t,i,a)=>[h("div",{class:"step"},rt(t)),i<a.length-1?h("span",{class:"arr","aria-hidden":"true"},"→"):null])));
+    else if(v.type==="tableau")wrap.append(h("div",{class:"tbl"},h("table",null,h("thead",null,h("tr",null,(v.entetes||[]).map(t=>h("th",null,String(t))))),h("tbody",null,(v.lignes||[]).map(l=>h("tr",null,(l||[]).map(c=>h("td",null,rt(c)))))))));
+    else if(v.type==="figure"){const s=safeSvg(v.svg);if(!s)return null;wrap.append(s);}
+    else return null;
+  }catch(e){return null;}
+  return wrap;
+}
+function safeSvg(src){try{const doc=new DOMParser().parseFromString(String(src||""),"image/svg+xml");const svg=doc.documentElement;if(!svg||svg.nodeName.toLowerCase()!=="svg"||doc.querySelector("parsererror"))return null;svg.querySelectorAll("script,foreignObject,iframe,image,use,a,style,animate,set").forEach(n=>n.remove());for(const el of [svg,...svg.querySelectorAll("*")])for(const at of [...el.attributes]){const n=at.name.toLowerCase();if(n.startsWith("on")||n.includes("href")||/url\(|javascript:/i.test(at.value))el.removeAttribute(at.name);}svg.removeAttribute("width");svg.removeAttribute("height");svg.setAttribute("class","fig");svg.setAttribute("role","img");return document.importNode(svg,true);}catch(e){return null;}}
+function lineChart(v){
+  const pts=(v.points||[]).map(p=>[Number(p?.[0]),Number(p?.[1])]).filter(p=>isFinite(p[0])&&isFinite(p[1]));
+  const ns="http://www.w3.org/2000/svg",W=400,H=240,L=46,B=34,T=22,R=12;const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("class","fig");svg.setAttribute("role","img");
+  if(pts.length<2)return svg;
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const x0=Math.min(...xs),x1=Math.max(...xs);let y0=Math.min(0,...ys),y1=Math.max(0,...ys);if(y1===y0)y1=y0+1;
+  const X=x=>L+(x-x0)/((x1-x0)||1)*(W-L-R),Y=y=>H-B-(y-y0)/(y1-y0)*(H-B-T);
+  const mk=(t,a,txt)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.append(e);return e;};
+  mk("line",{x1:L,y1:Y(0),x2:W-R,y2:Y(0),stroke:"var(--rule-strong)"});mk("line",{x1:L,y1:T,x2:L,y2:H-B,stroke:"var(--rule-strong)"});
+  [y0,(y0+y1)/2,y1].forEach(t=>mk("text",{x:L-6,y:Y(t)+4,"text-anchor":"end","font-size":11,fill:"var(--muted)"},fmt(t)));
+  [x0,(x0+x1)/2,x1].forEach(t=>mk("text",{x:X(t),y:H-B+16,"text-anchor":"middle","font-size":11,fill:"var(--muted)"},fmt(t)));
+  mk("polyline",{points:pts.map(p=>X(p[0])+","+Y(p[1])).join(" "),fill:"none",stroke:"var(--blue)","stroke-width":2.5,"stroke-linejoin":"round"});
+  pts.forEach(p=>mk("circle",{cx:X(p[0]),cy:Y(p[1]),r:3.5,fill:"var(--blue)"}));
+  if(v.x)mk("text",{x:W-R,y:H-4,"text-anchor":"end","font-size":12,fill:"var(--ink)"},String(v.x));
+  if(v.y)mk("text",{x:L,y:12,"font-size":12,fill:"var(--ink)"},String(v.y));
+  return svg;
+}
+function normTxt(s){return String(s??"").toLowerCase().replace(/[’']/g,"'").replace(/\s+/g," ").trim().replace(/[.!?]$/,"");}
+function hashStr(s){let x=7;for(const c of String(s))x=(x*31+c.charCodeAt(0))|0;return x;}
+function renderQuiz(r){
+  const qs=(r.contenu?.questions||[]).map(q=>({...q,type:q.type||"qcm"})).filter(q=>q.q&&(q.type==="vf"||(q.type==="trou"&&q.answer!=null)||(q.type==="ordre"&&Array.isArray(q.items)&&q.items.length>1)||(q.type==="qcm"&&Array.isArray(q.options))));
+  if(!qs.length)return h("p",{class:"muted"},"Pas de questions.");
+  const pid=S.studentId+"_"+r.id,lk="cr.p."+pid;
+  const saved=S.progress.find(p=>p.id===pid);
+  let ans={},finished=false,chain=Promise.resolve();
+  if(saved){ans={...(saved.answers||{})};finished=!!saved.done;}
+  try{const b=JSON.parse(localStorage.getItem(lk)||"null");if(b&&(!saved||String(b.updatedAt)>String(saved.updatedAt||""))){ans={...(b.answers||{})};finished=!!b.done;}}catch(_){}
+  const st=h("p",{class:"save muted"},Object.keys(ans).length&&!finished?"Tu reprends là où tu t'étais arrêté.":"");
+  const score=h("div",{class:"qscore"}),root=h("div",{class:"qwrap"});
+  function persist(){const data={eleveId:S.studentId,revisionId:r.id,answers:ans,done:finished,updatedAt:new Date().toISOString()};try{localStorage.setItem(lk,JSON.stringify(data))}catch(_){}
+    if(!S.db)return;chain=chain.then(()=>S.db.doc("progres/"+pid).set(data)).then(()=>{if(!finished)st.textContent="Enregistré automatiquement";}).catch(()=>{st.textContent="Hors connexion : tes réponses sont gardées sur cet appareil.";});}
+  function paintScore(){const n=Object.keys(ans).length,ok=Object.values(ans).filter(a=>a&&a.ok).length;score.replaceChildren(h("div",{class:"bar-track"},h("div",{class:"bar-fill ok",style:`width:${n/qs.length*100}%`})),h("span",{class:"num"},`${n}/${qs.length} · ${ok} juste${ok>1?"s":""}`));}
+  async function complete(){finished=true;persist();const ok=Object.values(ans).filter(a=>a&&a.ok).length;st.textContent=`Test terminé : ${ok}/${qs.length}. Score enregistré.`;try{await S.db.collection("resultats").add({eleveId:S.studentId,competence:r.competence,revisionId:r.id,score:ok,total:qs.length,date:new Date().toISOString()});}catch(_){st.textContent=`Test terminé : ${ok}/${qs.length}.`;}}
+  function answer(i,v,ok){if(ans[i])return;ans[i]={v,ok};persist();paintScore();if(Object.keys(ans).length===qs.length&&!finished)complete();build();}
+  function fb(q,ok,extra){return h("p",{class:"fb "+(ok?"ok":"ko")},h("b",null,ok?"Juste. ":"Pas tout à fait. "),extra?extra+" ":null,rt(q.explication||""));}
+  function build(){root.replaceChildren(...qs.map((q,i)=>{const a=ans[i];const box=h("div",{class:"q"});const lab={qcm:"Choix multiple",vf:"Vrai ou faux",trou:"Complète",ordre:"Remets dans l'ordre"}[q.type];
+    box.append(h("span",{class:"qtype"},`${i+1} / ${qs.length} · ${lab}`),h("b",null,rt(q.q)));
+    if(q.type==="qcm"||q.type==="vf"){const opts=q.type==="vf"?["Vrai","Faux"]:q.options.map(String);const good=q.type==="vf"?([true,"true","vrai","Vrai"].includes(q.answer)?0:1):Number(q.answer);
+      const o=h("div",{class:"opts"});opts.forEach((t,j)=>{const b=h("button",{type:"button",id:`${r.id}_${i}_${j}`},t);if(a){b.disabled=true;if(j===good)b.classList.add("right");else if(j===a.v)b.classList.add("wrong");}else b.addEventListener("click",()=>answer(i,j,j===good));o.append(b);});box.append(o);
+      if(a)box.append(fb(q,a.ok,a.ok?null:`Réponse : ${opts[good]}.`));}
+    else if(q.type==="trou"){const acc=(Array.isArray(q.answer)?q.answer:[q.answer]).map(String);const inp=h("input",{type:"text",id:`${r.id}_${i}_t`,autocomplete:"off",autocapitalize:"off",spellcheck:"false","aria-label":"Ta réponse"});const ok1=()=>{const v=inp.value.trim();if(v)answer(i,v,acc.some(x=>normTxt(x)===normTxt(v)));};inp.addEventListener("keydown",e=>{if(e.key==="Enter")ok1();});
+      if(a){inp.value=a.v;inp.disabled=true;}box.append(h("div",{class:"trou"},inp,a?null:h("button",{class:"btn primary",type:"button",onclick:ok1},"Valider")));if(a)box.append(fb(q,a.ok,a.ok?null:`Réponse attendue : ${acc[0]}.`));}
+    else{const items=q.items.map(String);const mix=items.map((t,k)=>[hashStr(t+i),k]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);const pick=a?[...a.v]:[];const seq=h("div",{class:"seq"}),pool=h("div",{class:"ord"});
+      const paint=()=>{seq.replaceChildren(...pick.map((k,n)=>h("span",null,`${n+1}. `,items[k])));pool.replaceChildren(...mix.map(k=>{const b=h("button",{type:"button",disabled:!!(a||pick.includes(k))},items[k]);if(!a)b.addEventListener("click",()=>{pick.push(k);if(pick.length===items.length)answer(i,pick,pick.every((x,n)=>x===n));else paint();});return b;}));};paint();
+      box.append(h("p",{class:"muted",style:"font-size:.88rem"},"Touche les étiquettes dans le bon ordre."),pool,seq);if(!a)box.append(h("button",{class:"link",type:"button",onclick:()=>{pick.length=0;paint();}},"Effacer"));else box.append(fb(q,a.ok,a.ok?null:"Bon ordre : "+items.join(" → ")+"."));}
+    return box;}));}
+  const reset=h("button",{class:"btn small",type:"button",onclick:()=>{ans={};finished=false;persist();st.textContent="";paintScore();build();}},"Recommencer le test");
+  paintScore();build();
+  return h("div",null,score,st,root,h("div",{style:"margin-top:10px"},reset));
+}
+function renderQuizV1(r){
+  const qs=(r.contenu?.questions||[]).filter(q=>Array.isArray(q.options));const ans={};
+  const score=h("p",{class:"muted"});const wrap=h("div");
+  const saveBtn=h("button",{class:"btn primary small",type:"button",disabled:true,onclick:async()=>{saveBtn.disabled=true;const ok=Object.values(ans).filter(Boolean).length;
+    try{await S.db.collection("resultats").add({eleveId:S.studentId,competence:r.competence,revisionId:r.id,score:ok,total:qs.length,date:new Date().toISOString()});score.textContent=`Score enregistré : ${ok}/${qs.length}. Le niveau de la compétence est mis à jour.`;}
+    catch(err){saveBtn.disabled=false;score.textContent="Enregistrement impossible. Réessayez.";}}},"Enregistrer le score");
+  qs.forEach((q,i)=>{const fb=h("p",{class:"muted",hidden:true});const opts=h("div",{class:"opts"});
+    q.options.forEach((o,j)=>opts.append(h("button",{type:"button",id:`${r.id}_${i}_${j}`,onclick:()=>{ans[i]=j===Number(q.answer);[...opts.children].forEach((b,k)=>{b.disabled=true;if(k===Number(q.answer))b.classList.add("right");else if(k===j)b.classList.add("wrong");});fb.hidden=false;fb.textContent=(ans[i]?"Juste. ":"Pas tout à fait. ")+(q.explication||"");
+      const done=Object.keys(ans).length;score.textContent=`${Object.values(ans).filter(Boolean).length} / ${done} répondue${done>1?"s":""} sur ${qs.length}`;saveBtn.disabled=done<qs.length;}},String(o))));
+    wrap.append(h("div",{class:"q"},h("b",null,`${i+1}. ${q.q||""}`),opts,fb));});
+  return h("div",null,wrap,h("div",{style:"display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px"},saveBtn,score));
+}
+
+/* ========== Programme ========== */
+function viewProgramme(){
+  const s=student(),st=competenceStats(),ev=myEvals();
+  const fr=S.matiere==="Français";
+  const entrees=fr?(ENTREES[s.classe]||[]):[...new Set(ev.map(e=>e.chapitre).filter(Boolean))];
+  const byEntree=e=>ev.filter(x=>fr?x.entree===e:x.chapitre===e);
+  const doms=[...new Set(comps().map(c=>c.dom))];
+  return [
+    h("section",null,h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},`Référentiel · ${S.matiere} · ${s.classe} · cycle 4`),h("h2",null,"Le programme, et ce qui a été évalué")),h("a",{class:"btn small",href:progUrl(),target:"_blank",rel:"noopener"},"Programme officiel ↗")),
+      h("p",{class:"muted"},fr?"Programme de français du cycle 4 (2020), en vigueur en 3e jusqu'en 2027-2028. Les copies sont rattachées à ces entrées et à ces compétences.":`Programme de ${S.matiere} du cycle 4. Les copies sont rattachées aux chapitres évalués et à ces compétences.`)),
+    h("div",{class:"grid g2"},
+      h("div",{class:"card"},h("h3",null,fr?`Entrées du programme de ${s.classe}`:"Chapitres évalués"),h("div",null,entrees.map((e,i)=>{const n=byEntree(e).length;return h("div",{class:"entree"},h("div",null,h("span",null,e),fr&&s.classe==="3e"&&i===4?h("div",{class:"muted",style:"font-size:.8rem"},"Entrée complémentaire"):null),n?h("span",{class:"chip c3"},`${n} copie${n>1?"s":""}`):h("span",{class:"chip cn"},"Pas encore évaluée"));}))),
+      h("div",{class:"card"},h("h3",null,"Compétences"),doms.map(d=>h("div",{style:"display:flex;flex-direction:column"},h("span",{class:"eyebrow",style:"margin-top:8px"},d),comps().filter(c=>c.dom===d).map(c=>h("div",{class:"entree"},h("button",{class:"row-btn",type:"button",onclick:()=>go("reviser",c.id)},c.label),chip(st[c.id].level)))))))
+  ];
+}
+
+/* ========== Démarrage ========== */
+async function boot(){
+  const c=window.claude;
+  if(!c?.use){S.ready=true;render();return;}
+  const [db,assets,sample]=await Promise.all([c.use("db"),c.use("assets"),c.use("sample")]);
+  S.db=db;S.assets=assets;S.sample=sample;
+  if(sample)S.limits=await sample.limits().catch(()=>null);
+  if(!db){S.ready=true;render();return;}
+  let pending=5;const done=()=>{if(--pending===0){S.ready=true;}if(S.ready)render();};
+  const sub=(col,key,quiet)=>{let first=true;db.collection(col).onSnapshot(snap=>{S[key]=snap.docs.map(d=>({id:d.id,...d.data()}));if(first){first=false;done();}else if(!quiet&&S.ready&&S.view!=="ajout")render();},err=>{if(first){first=false;done();}});};
+  sub("eleves","students");sub("evaluations","evals");sub("revisions","revs");sub("resultats","results",true);sub("progres","progress",true);
+}
+
+
+/* ===== Connexion à Supabase : remplace les services de l'artifact Claude ===== */
+const SB_URL = "https://smbwbvixscqlqabrlkgj.supabase.co";
+const SB_KEY = "sb_publishable_xe6BhmBZOFgviChBj_xBpw_AaJBVKbw";
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "carnet-auth" } });
+const AUTH = { user: null };
+const PRIX = { "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] }; // $ par million de jetons (entrée, sortie)
+
+function uuid() { return crypto.randomUUID(); }
+const LISTENERS = {};
+function emit(coll) { (LISTENERS[coll] || []).forEach(fn => fn()); }
+async function loadColl(coll) {
+  if (coll === "eleves") {
+    const { data, error } = await sb.from("eleves").select("id,prenom,classe,parent_id").order("created_at");
+    if (error) throw error;
+    return data.map(r => ({ id: r.id, prenom: r.prenom, classe: r.classe, parentId: r.parent_id }));
+  }
+  const { data, error } = await sb.from("docs").select("id,data").eq("coll", coll).order("created_at").limit(5000);
+  if (error) throw error;
+  return data.map(r => ({ ...r.data, id: r.id }));
+}
+const err = e => ({ code: e?.code || "erreur" });
+const dbShim = {
+  collection(coll) {
+    return {
+      async add(obj) {
+        if (coll === "eleves") throw { code: "parent_only" };
+        const id = uuid();
+        const { error } = await sb.from("docs").insert({ coll, id, eleve_id: obj.eleveId, data: obj });
+        if (error) throw err(error);
+        emit(coll); return { id };
+      },
+      onSnapshot(ok, ko) {
+        const run = () => loadColl(coll)
+          .then(docs => ok({ docs: docs.map(d => ({ id: d.id, data: () => { const { id, ...r } = d; return r; } })) }))
+          .catch(e => ko && ko(e));
+        (LISTENERS[coll] = LISTENERS[coll] || []).push(run); run();
+      }
+    };
+  },
+  doc(path) {
+    const [coll, id] = path.split("/");
+    return {
+      async set(obj) {
+        const { error } = await sb.from("docs").upsert({ coll, id, eleve_id: obj.eleveId, data: obj, updated_at: new Date().toISOString() });
+        if (error) throw err(error);
+        if (coll !== "progres") emit(coll);
+      },
+      async delete() {
+        const { error } = await sb.from("docs").delete().eq("coll", coll).eq("id", id);
+        if (error) throw err(error);
+        emit(coll);
+      }
+    };
+  }
+};
+const assetsShim = {
+  async upload(blob) {
+    const path = `${S.studentId}/${uuid()}.jpg`;
+    const { error } = await sb.storage.from("copies").upload(path, blob, { contentType: "image/jpeg" });
+    if (error) throw { code: "upload" };
+    return { id: path };
+  },
+  async delete(id) { await sb.storage.from("copies").remove([id]); }
+};
+const BLOBS = {};
+function blobUrl(id) {
+  if (!id) return "";
+  if (BLOBS[id]) return BLOBS[id];
+  if (BLOBS[id] === undefined) {
+    BLOBS[id] = null;
+    sb.storage.from("copies").createSignedUrl(id, 3600).then(({ data }) => { if (data) { BLOBS[id] = data.signedUrl; render(); } });
+  }
+  return "";
+}
+async function b64(blob) {
+  const buf = new Uint8Array(await blob.arrayBuffer()); let s = "";
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function appelFonction(nom, corps, signal) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw { code: "not_granted" };
+  let r;
+  try {
+    r = await fetch(`${SB_URL}/functions/v1/${nom}`, {
+      method: "POST", signal,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token, apikey: SB_KEY },
+      body: JSON.stringify(corps)
+    });
+  } catch (e) { throw { code: e?.name === "AbortError" ? "cancelled" : "reseau" }; }
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  if (!r.ok) throw { code: j.code || "erreur", message: j.erreur };
+  return j;
+}
+const sampleShim = {
+  async limits() { return { images: { maxCount: 12 } }; },
+  async json(prompt, opts = {}) {
+    const images = opts.images ? await Promise.all(opts.images.map(b64)) : [];
+    const nature = opts.images ? "analyse de copie" : (opts.modelTier === "complex" ? "fiche" : "fiche ou test ciblé");
+    const j = await appelFonction("ia", { prompt, images, tier: opts.modelTier === "complex" ? "complex" : "default", eleveId: S.studentId, nature }, opts.signal);
+    return j.data;
+  }
+};
+// Pas d'appel direct à l'IA depuis l'application : le contenu est préparé avec Claude par le parent.
+window.claude = { use: async n => ({ db: dbShim, assets: assetsShim }[n] || null) };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.ready) Object.keys(LISTENERS).forEach(emit); });
+
+/* ===== Écran de connexion ===== */
+function showLogin(msg) {
+  document.body.classList.add("logged-out");
+  const email = h("input", { type: "email", id: "lgEmail", autocomplete: "username", placeholder: "Adresse e-mail", required: true });
+  const mdp = h("input", { type: "password", id: "lgMdp", autocomplete: "current-password", placeholder: "Mot de passe", required: true });
+  const info = h("p", { class: "muted" }, msg || "");
+  const btn = h("button", { class: "btn primary big", type: "submit" }, "Se connecter");
+  const form = h("form", { class: "card login", onsubmit: async e => {
+    e.preventDefault(); btn.disabled = true; info.textContent = "Connexion…";
+    const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: mdp.value });
+    if (error) { btn.disabled = false; info.textContent = "E-mail ou mot de passe incorrect."; return; }
+    location.reload();
+  } },
+    h("span", { class: "logo-big", "aria-hidden": "true" }),
+    h("h2", null, "Carnet de révision"),
+    h("p", { class: "muted" }, "Connecte-toi pour retrouver tes fiches, tes tests et tes progrès."),
+    h("label", null, "E-mail", email), h("label", null, "Mot de passe", mdp), btn, info,
+    h("p", { class: "ai-note" }, "Les fiches, les tests et les analyses de copies sont rédigés par une intelligence artificielle (Claude, d'Anthropic), pas par un professeur. Ils peuvent contenir des erreurs."));
+  document.getElementById("view").replaceChildren(form);
+}
+
+async function demarrer() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { showLogin(); return; }
+  AUTH.user = session.user;
+  const { data: moi } = await sb.from("eleves").select("id").eq("id", session.user.id).maybeSingle();
+  S.role = moi ? "eleve" : "parent";
+  if (S.role === "eleve") S.studentId = session.user.id;
+  document.body.classList.add("role-" + S.role);
+  sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") location.reload(); });
+  boot();
+}
+
+/* ===== Pied de page : transparence sur l'IA ===== */
+function footer() {
+  return h("footer", { class: "foot" },
+    h("p", { class: "ai-note" }, "Contenus rédigés par une intelligence artificielle (Claude, d'Anthropic) : ils peuvent contenir des erreurs. En cas de doute, demande à ton professeur."),
+    h("button", { class: "link", type: "button", onclick: () => sb.auth.signOut() }, "Se déconnecter"));
+}
+
+/* ===== Espace parent ===== */
+function viewParent() {
+  const out = [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Réservé au parent"), h("h2", null, "Espace parent"))))];
+  // Comptes
+  const comptes = h("div", { class: "card" }, h("h3", null, "Comptes élèves"));
+  S.students.forEach(s => {
+    const msg = h("span", { class: "muted" });
+    const pw = h("input", { type: "password", autocomplete: "new-password", placeholder: "Nouveau mot de passe (8 caractères min.)", "aria-label": `Nouveau mot de passe de ${s.prenom}` });
+    comptes.append(h("div", { class: "entree" }, h("div", null, h("b", null, s.prenom), h("span", { class: "muted" }, " · " + s.classe)),
+      h("details", null, h("summary", { class: "link" }, "Changer son mot de passe"),
+        h("div", { class: "form-row" }, pw, h("button", { class: "btn small", type: "button", onclick: async () => {
+          msg.textContent = "…";
+          try { await appelFonction("creer-eleve", { action: "mdp", eleveId: s.id, motDePasse: pw.value }); msg.textContent = "Mot de passe changé."; pw.value = ""; }
+          catch (e) { msg.textContent = e.message || "Changement impossible."; }
+        } }, "Enregistrer"), msg))));
+  });
+  comptes.append(h("button", { class: "btn", type: "button", onclick: () => go("eleve") }, "+ Ajouter un élève"));
+  out.push(comptes);
+  // Contenu disponible
+  const MAT = ["Français","Mathématiques","Physique-chimie","SVT","Technologie","Histoire-géographie-EMC","Anglais","Italien"];
+  const chap = S.revs.filter(r => r.type === "chapitre");
+  out.push(h("div", { class: "card" }, h("h3", null, "Contenu disponible"),
+    h("p", { class: "muted" }, "Les fiches et les analyses sont préparées avec Claude dans ton projet « suivi scolaire raphael », puis déposées ici automatiquement."),
+    h("div", { class: "tbl" }, h("table", null, h("thead", null, h("tr", null, ["Matière", "Fiches du programme", "Copies analysées", "Tests faits"].map(t => h("th", null, t)))),
+      h("tbody", null, MAT.map(m => h("tr", null, h("td", null, m),
+        h("td", { class: "n" }, String(chap.filter(r => r.matiere === m).length)),
+        h("td", { class: "n" }, String(S.evals.filter(e => (e.matiere || "Français") === m).length)),
+        h("td", { class: "n" }, String(S.results.filter(r => (COMP[r.competence] || {}).mat === m).length)))))))));
+  out.push(h("div", { class: "card" }, h("h3", null, "Faire analyser une copie"), h("ol", { class: "ul" },
+    h("li", null, "Photographie toutes les pages de la copie corrigée (sujet, réponses, annotations)."),
+    h("li", null, "Envoie les photos à Claude dans le projet « suivi scolaire raphael » en écrivant : « analyse cette copie et ajoute-la à l'application »."),
+    h("li", null, "Le tableau de bord et une fiche ciblée sur ses erreurs apparaissent ici quelques minutes après."))));
+  // Cadre
+  out.push(h("div", { class: "card" }, h("h3", null, "Sécurité et confidentialité"), h("ul", { class: "ul" },
+    h("li", null, "L'élève n'est jamais en contact direct avec une IA : les contenus sont préparés par le parent avec Claude, puis déposés dans l'application."),
+    h("li", null, "Les données et les photos de copies sont stockées en France (Supabase, région Paris). Seuls l'élève et son parent y ont accès."),
+    h("li", null, "L'élève voit sur chaque écran que les contenus sont produits par une IA."))));
+  out.push(h("button", { class: "btn", type: "button", onclick: () => sb.auth.signOut() }, "Se déconnecter"));
+  return out;
+}
+
+
+/* ===== Création du compte élève par le parent (remplace la version de l'artifact) ===== */
+function viewStudentForm() {
+  if (S.role !== "parent") return h("div", { class: "empty" }, h("h3", null, "Compte en cours de préparation"), h("p", null, "Demande à ton parent de terminer la création de ton compte."));
+  const first = !S.students.length;
+  const prenom = h("input", { type: "text", id: "stPrenom", placeholder: "Prénom", required: true, autocomplete: "off" });
+  const classe = h("select", { id: "stClasse" }, ["5e", "4e", "3e"].map(c => h("option", { value: c, selected: c === "3e" }, c)));
+  const email = h("input", { type: "email", id: "stEmail", placeholder: "Son adresse e-mail", required: true, autocomplete: "off" });
+  const mdp = h("input", { type: "password", id: "stMdp", placeholder: "8 caractères minimum", required: true, autocomplete: "new-password" });
+  const msg = h("p", { class: "muted" });
+  const btn = h("button", { class: "btn primary", type: "submit" }, "Créer son compte");
+  return h("form", { class: "card", style: "max-width:560px", onsubmit: async e => {
+    e.preventDefault(); btn.disabled = true; msg.textContent = "Création du compte…";
+    try {
+      const r = await appelFonction("creer-eleve", { prenom: prenom.value.trim(), classe: classe.value, email: email.value.trim(), motDePasse: mdp.value });
+      S.studentId = r.id; try { localStorage.setItem("cr.student", r.id) } catch (_) {}
+      emit("eleves"); go("dash");
+    } catch (err) { btn.disabled = false; msg.textContent = err.message || "Création impossible. Réessaie."; }
+  } },
+    h("h2", null, first ? "Créons le compte de l'élève" : "Ajouter un élève"),
+    h("p", { class: "muted" }, "Il se connectera sur sa tablette avec cet e-mail et ce mot de passe. La classe détermine le programme de référence."),
+    h("div", { class: "form-row" }, h("label", null, "Prénom", prenom), h("label", null, "Classe", classe)),
+    h("div", { class: "form-row" }, h("label", null, "E-mail", email), h("label", null, "Mot de passe", mdp)),
+    h("div", { class: "form-row" }, btn, !first && h("button", { class: "btn", type: "button", onclick: () => go("parent") }, "Annuler")), msg);
+}
+
+/* ===== Ajouter une copie : passe par Claude (pas d'IA dans l'application) ===== */
+function viewAjout() {
+  const s = student();
+  return [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, `Nouvelle copie · ${s.prenom}`), h("h2", null, "Faire analyser une copie")))),
+    h("div", { class: "card" }, h("ol", { class: "ul" },
+      h("li", null, "Photographie toutes les pages de la copie corrigée : le sujet, les réponses et les annotations du professeur."),
+      h("li", null, "Donne les photos à ton parent : il les envoie à Claude, qui analyse la copie."),
+      h("li", null, "L'analyse apparaît dans « Copies » et ton tableau de bord se met à jour, avec une fiche et un test sur tes erreurs.")),
+      h("div", null, h("button", { class: "btn", type: "button", onclick: () => go("copies") }, "Voir mes copies")))];
+}
+
+/* ===== Service worker (application installable, ouverture hors connexion) ===== */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+demarrer();

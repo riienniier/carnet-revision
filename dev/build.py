@@ -1,0 +1,110 @@
+"""Construit l'application web à partir du prototype (artifact) + les fichiers de src/."""
+import re, pathlib, json
+
+ROOT = pathlib.Path(__file__).parent
+proto = (ROOT / "proto.html").read_text(encoding="utf-8")
+lines = proto.split("\n")
+
+# --- CSS : style inline de la 1re ligne + bloc <style> principal
+first_css = re.search(r"<style>(.*?)</style>", lines[0], re.S).group(1)
+start = next(i for i, l in enumerate(lines) if l.strip() == "<style>")
+end = next(i for i in range(start, len(lines)) if lines[i].strip() == "</style>")
+css = first_css + "\n" + "\n".join(lines[start + 1:end])
+
+# --- Script principal
+s0 = next(i for i, l in enumerate(lines) if l.strip() == "<script>")
+s1 = max(i for i, l in enumerate(lines) if l.strip() == "</script>")
+js = "\n".join(lines[s0 + 1:s1])
+
+def rep(src, old, new, count=1):
+    n = src.count(old)
+    assert n == count, f"{n} occurrences pour: {old[:80]}"
+    return src.replace(old, new)
+
+# Démarrage différé jusqu'à la connexion
+js = rep(js, "(async function boot(){", "async function boot(){")
+js = js[: js.rstrip().rfind("})();")] + "}\n"
+# Onglet Parent et icône
+js = rep(js, "const ICONS={", "const ICONS={parent:'<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 4-6 8-6s8 2 8 6\"/>',")
+js = rep(js, "tabs.replaceChildren(...TABS.map(", "tabs.replaceChildren(...(S.role===\"parent\"?TABS.concat([[\"parent\",\"Parent\"]]):TABS).map(")
+js = rep(js, '["dash","copies","reviser","programme"].includes(nv[0])', '["dash","copies","reviser","programme","parent"].includes(nv[0])')
+# Ajouter un élève : réservé au parent
+js = rep(js, 'h("option",{value:"__new"},"+ Ajouter un élève")', 'S.role==="parent"?h("option",{value:"__new"},"+ Ajouter un élève"):null')
+# Vue parent + pied de page
+js = rep(js, "  if(!S.students.length||S.view===\"eleve\"){", "  if(S.view===\"parent\"&&S.role===\"parent\"&&S.students.length){v.replaceChildren(...viewParent(),footer());return;}\n  if(!S.students.length||S.view===\"eleve\"){")
+js = rep(js, "v.replaceChildren(...[].concat((map[S.view]||viewDash)()));", "v.replaceChildren(...[].concat((map[S.view]||viewDash)()),footer());")
+# Message si la base ne répond pas
+js = re.sub(r'if\(!S\.db\)\{v\.replaceChildren\(h\("div",\{class:"empty"\},h\("h3",null,"Le carnet s\'ouvre dans Claude"\).*?return;\}',
+            lambda m: 'if(!S.db){v.replaceChildren(h("div",{class:"empty"},h("h3",null,"Connexion impossible"),h("p",null,"Vérifie la connexion internet puis rouvre l\'application.")));return;}', js, count=1, flags=re.S)
+assert "Le carnet s'ouvre dans Claude" not in js
+# Photos des copies : liens signés Supabase
+js = rep(js, '"/_blob/"+id', "blobUrl(id)", count=2)
+js = js.replace("Les pages sont lues par Claude avec votre compte.", "Les pages sont lues par l'IA (Claude, d'Anthropic).")
+
+# Mode sans API : le contenu est déposé par Claude (projet claude.ai) via Supabase
+js = rep(js, 'f?h("button",{class:"btn small",type:"button",onclick:gen},"Nouvelle version"):null', 'null')
+js = rep(js, 'f?null:h("div",null,h("button",{class:"btn primary",type:"button",onclick:gen},"Créer la fiche"))', 'f?null:h("p",{class:"notice"},"Cette fiche n\'est pas encore prête. Elle sera ajoutée avec Claude par ton parent.")')
+js = rep(js, 'h("span",{class:"chip cn"},"À créer")', 'h("span",{class:"chip cn"},"À venir")')
+js = rep(js, 'panel.append(gen);', 'if(S.sample)panel.append(gen);')
+js = rep(js, '["ajout","Scanner"],', '')
+js = js.replace("La génération par l'IA n'est pas disponible dans cette vue.", "Les fiches et les tests sont préparés avec Claude par ton parent.")
+
+shim = (ROOT / "web/src/shim.js").read_text(encoding="utf-8")
+over = (ROOT / "web/src/overrides.js").read_text(encoding="utf-8")
+app_js = js + "\n\n" + shim + "\n\n" + over
+
+extra_css = """
+/* ===== Application : connexion, pied de page ===== */
+#addBtn{display:none}
+.side button{flex:none}
+body.logged-out .appbar,body.logged-out nav.tabs{display:none}
+.login{max-width:420px;margin:8vh auto 0;align-items:stretch;text-align:left;gap:14px}
+.login label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
+.login input{font-size:16px;color:var(--ink)}
+.logo-big{width:64px;height:64px;border-radius:16px;background:var(--tint);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.ai-note{font-size:.82rem;color:var(--muted)}
+.foot{margin-top:28px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-top:.5px solid var(--rule-strong);padding-top:12px}
+"""
+
+head = """<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Révisions">
+<title>Carnet de révision</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=Caveat:wght@500;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar-in">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><h1>Carnet de révision</h1></div>
+    <div class="who" id="who"></div>
+    <button class="btn primary" id="addBtn" type="button">Scanner une copie</button>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</header>
+<main id="view">
+  <div class="empty"><div class="spin" aria-hidden="true"></div><p>Chargement du carnet…</p></div>
+</main>
+<script src="vendor/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+"""
+out = ROOT / "web/dist"
+out.mkdir(parents=True, exist_ok=True)
+(out / "index.html").write_text(head, encoding="utf-8")
+(out / "app.css").write_text(css + "\n" + extra_css, encoding="utf-8")
+(out / "app.js").write_text(app_js, encoding="utf-8")
+print("ok", len(app_js), len(css))
