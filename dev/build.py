@@ -77,6 +77,8 @@ body.logged-out .appbar,body.logged-out nav.tabs{display:none}
 .login label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted)}
 input[type=email],input[type=password]{border:0;border-radius:10px;background:var(--none-soft);font-size:16px;min-height:44px;padding:8px 12px;color:var(--ink);min-width:0}
 .login input{font-size:16px;color:var(--ink)}
+.login-ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.82rem}
+.login-ou::before,.login-ou::after{content:"";flex:1;height:1px;background:var(--line,#e5e5ea)}
 .logo-big{width:64px;height:64px;border-radius:16px;background:var(--tint);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 .ai-note{font-size:.82rem;color:var(--muted)}
 .dict-ta{width:100%;min-height:260px;font-size:19px;line-height:1.7;border:0;border-radius:14px;background:var(--none-soft);padding:14px 16px;color:var(--ink);font-family:inherit;resize:vertical}

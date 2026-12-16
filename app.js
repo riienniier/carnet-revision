@@ -758,7 +758,19 @@ function showLogin(msg) {
     h("span", { class: "logo-big", "aria-hidden": "true" }),
     h("h2", null, "Carnet de révision"),
     h("p", { class: "muted" }, "Connecte-toi pour retrouver tes fiches, tes tests et tes progrès."),
-    h("label", null, "E-mail", email), h("label", null, "Mot de passe", mdp), btn, info,
+    h("label", null, "E-mail", email), h("label", null, "Mot de passe", mdp), btn,
+    h("div", { class: "login-ou" }, h("span", null, "ou, sans mot de passe")),
+    h("button", { class: "btn big", type: "button", onclick: async e => {
+      const b = e.currentTarget, adr = email.value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adr)) { info.textContent = "Écris d'abord ton adresse e-mail ci-dessus."; email.focus(); return; }
+      b.disabled = true; info.textContent = "Envoi du lien…";
+      const { error } = await sb.auth.signInWithOtp({ email: adr, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+      b.disabled = false;
+      info.textContent = error
+        ? (/rate|seconds/i.test(error.message || "") ? "Trop de demandes : attends quelques minutes puis réessaie." : "Impossible d'envoyer le lien. Vérifie l'adresse e-mail.")
+        : "C'est envoyé ! Ouvre l'e-mail « Magic Link » reçu sur cette adresse, sur cette tablette, et touche le lien : tu seras connecté. Pense à regarder dans les courriers indésirables.";
+    } }, "Recevoir un lien de connexion par e-mail"),
+    info,
     h("p", { class: "ai-note" }, "Les fiches, les tests et les analyses de copies sont rédigés par une intelligence artificielle (Claude, d'Anthropic), pas par un professeur. Ils peuvent contenir des erreurs."));
   document.getElementById("view").replaceChildren(form);
 }
