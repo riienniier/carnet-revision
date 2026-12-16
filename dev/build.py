@@ -61,7 +61,7 @@ js = rep(js, 'sub("progres","progress",true);', 'sub("progres","progress",true);
 js = rep(js, 'const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(prog===(k==="prog")),',
              'const rm=S.revMode==="perso"?"perso":S.revMode==="brevet"?"brevet":"prog";const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["brevet","Sujets du brevet"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(rm===k),')
 js = rep(js, "if(prog)return viewProgrammeComplet(s,modes);", "if(rm===\"brevet\")return viewAnnales(s,modes);if(prog)return viewProgrammeComplet(s,modes);")
-js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));', 'if(f){if((f.contenu?.enClasse||[]).length)panel.append(carteEnClasse(f));panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));')
+js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));', 'if(f){if((f.contenu?.enClasse||[]).length)panel.append(carteEnClasse(f));if((f.contenu?.videos||[]).length||S.role===\"parent\")panel.append(carteVideos(f));panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));')
 
 shim = (ROOT / "web/src/shim.js").read_text(encoding="utf-8")
 over = (ROOT / "web/src/overrides.js").read_text(encoding="utf-8")
@@ -101,6 +101,9 @@ input[type=email],input[type=password]{border:0;border-radius:10px;background:va
 .card input[type=text],.card textarea,.card select{border:0;border-radius:10px;background:var(--none-soft);font-size:16px;min-height:44px;padding:8px 12px;color:var(--ink);font-family:inherit}
 .blk.doc .doc-txt p{margin:.3em 0;line-height:1.6}
 .enclasse{border-left:4px solid var(--tint)}
+.video{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.video-cadre{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
+.video-cadre iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .foot{margin-top:28px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-top:.5px solid var(--rule-strong);padding-top:12px}
 """
 

@@ -457,12 +457,12 @@ function carteEnClasse(f) {
    3. ANNALES DU BREVET
    ===================================================================== */
 const SOURCES_BREVET = {
-  "Français": [["Sujets officiels du DNB (éduscol)", "https://eduscol.education.fr/711/diplome-national-du-brevet"], ["Annales du brevet de français corrigées (Lumni)", "https://www.lumni.fr/college/troisieme/francais"]],
-  "Mathématiques": [["Annales APMEP : tous les sujets du brevet corrigés depuis 2000", "https://www.apmep.fr/-Brevet-"], ["Lumni : mathématiques en 3e", "https://www.lumni.fr/college/troisieme/mathematiques"]],
-  "Physique-chimie": [["Annales APMEP (sciences) et sujets officiels sur éduscol", "https://eduscol.education.fr/711/diplome-national-du-brevet"], ["Lumni : physique-chimie en 3e", "https://www.lumni.fr/college/troisieme/physique-chimie"]],
-  "SVT": [["Sujets officiels du DNB (éduscol)", "https://eduscol.education.fr/711/diplome-national-du-brevet"], ["Lumni : SVT en 3e", "https://www.lumni.fr/college/troisieme/svt"]],
-  "Technologie": [["Sujets officiels du DNB (éduscol)", "https://eduscol.education.fr/711/diplome-national-du-brevet"], ["Lumni : technologie en 3e", "https://www.lumni.fr/college/troisieme/technologie"]],
-  "Histoire-géographie-EMC": [["Sujets officiels du DNB (éduscol)", "https://eduscol.education.fr/711/diplome-national-du-brevet"], ["Lumni : histoire-géographie en 3e", "https://www.lumni.fr/college/troisieme/histoire-geographie"]]
+  "Français": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
+  "Mathématiques": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales de maths du brevet corrigées (Groupe Réussite)", "https://www.groupe-reussite.fr/ressources/annales-brevet-maths/"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"]],
+  "Physique-chimie": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
+  "SVT": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
+  "Technologie": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
+  "Histoire-géographie-EMC": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]]
 };
 function mesAnnales() { return S.revs.filter(r => r.eleveId === sid() && r.type === "annale" && r.matiere === S.matiere).sort((a, b) => String(b.contenu?.annee || "").localeCompare(String(a.contenu?.annee || "")) || String(a.titre).localeCompare(String(b.titre))); }
 function viewAnnales(s, modes) {
@@ -529,3 +529,62 @@ viewParent = function () {
   out.splice(1, 0, ...cartes);
   return out;
 };
+
+/* =====================================================================
+   5. Vidéos de cours sur les fiches (17/12/2026)
+   contenu.videos = [{ titre, url, source, auteur }]
+   YouTube : lecteur intégré sans cookies et sans suggestions d'autres chaînes.
+   Lumni : lecteur intégré tenté (si Lumni l'autorise), toujours avec le lien.
+   ===================================================================== */
+function infoVideo(url) {
+  let u; try { u = new URL(url); } catch (_) { return null; }
+  if (u.protocol !== "https:") return null;
+  const hote = u.hostname.replace(/^www\.|^m\./, "");
+  let yt = null;
+  if (hote === "youtu.be") yt = u.pathname.slice(1).split("/")[0];
+  else if (/(^|\.)youtube(-nocookie)?\.com$/.test(hote)) yt = u.searchParams.get("v") || (u.pathname.match(/\/(embed|shorts|live)\/([\w-]{6,})/) || [])[2];
+  if (yt && /^[\w-]{6,20}$/.test(yt)) {
+    const t = parseInt(u.searchParams.get("t") || u.searchParams.get("start") || "0", 10) || 0;
+    return { type: "youtube", embed: `https://www.youtube-nocookie.com/embed/${yt}?rel=0&modestbranding=1${t ? "&start=" + t : ""}`, lien: `https://www.youtube.com/watch?v=${yt}${t ? "&t=" + t : ""}` };
+  }
+  if (/(^|\.)lumni\.fr$/.test(hote) || /(^|\.)france\.tv$/.test(hote) || /(^|\.)francetv\.fr$/.test(hote)) return { type: "lumni", embed: u.href, lien: u.href };
+  return { type: "lien", embed: null, lien: u.href };
+}
+function lecteurVideo(v) {
+  const inf = infoVideo(v.url); if (!inf) return null;
+  const nomSite = inf.type === "youtube" ? "YouTube" : inf.type === "lumni" ? "Lumni" : new URL(inf.lien).hostname.replace(/^www\./, "");
+  const cadre = inf.embed ? h("div", { class: "video-cadre" }, h("iframe", { src: inf.embed, title: v.titre || "Vidéo", loading: "lazy", allow: "encrypted-media; picture-in-picture; fullscreen", allowfullscreen: true, referrerpolicy: "strict-origin-when-cross-origin" })) : null;
+  return h("div", { class: "video" },
+    h("b", null, v.titre || "Vidéo"),
+    (v.auteur || v.source) ? h("span", { class: "muted", style: "font-size:.85rem" }, [v.auteur, v.source].filter(Boolean).join(" · ")) : null,
+    cadre,
+    h("span", { style: "font-size:.85rem" }, lienExt(inf.lien, inf.type === "lien" ? "Ouvrir la vidéo" : `Ouvrir sur ${nomSite}`), cadre && inf.type === "lumni" ? h("span", { class: "muted" }, " (si la vidéo ne s'affiche pas ci-dessus)") : null));
+}
+function carteVideos(f) {
+  const vids = f.contenu?.videos || [];
+  const box = h("div", { class: "card" }, h("span", { class: "eyebrow" }, vids.length > 1 ? "Vidéos pour comprendre" : "Vidéo pour comprendre"));
+  vids.forEach((v, i) => {
+    const l = lecteurVideo(v); if (!l) return;
+    if (S.role === "parent") l.append(h("button", { class: "link", type: "button", style: "align-self:flex-start;font-size:.85rem", onclick: async () => {
+      const nv = vids.filter((_, k) => k !== i);
+      await S.db.doc("revisions/" + f.id).set({ ...stripId(f), contenu: { ...f.contenu, videos: nv } }); emit("revisions");
+    } }, "Retirer cette vidéo"));
+    box.append(l);
+  });
+  if (S.role === "parent") {
+    const titre = h("input", { type: "text", placeholder: "Titre (facultatif)", "aria-label": "Titre de la vidéo", autocomplete: "off" });
+    const lien = h("input", { type: "text", placeholder: "Lien de la vidéo (Lumni, YouTube…) ou code d'intégration", "aria-label": "Lien de la vidéo", autocomplete: "off" });
+    const msg = h("span", { class: "muted" });
+    box.append(h("details", null, h("summary", { class: "link" }, "Ajouter une vidéo à cette fiche"),
+      h("p", { class: "muted", style: "font-size:.88rem" }, "Colle l'adresse de la vidéo, ou le code « Intégrer » proposé par le site. Raphaël la verra en haut de la fiche."),
+      h("label", null, "Lien", lien), h("label", null, "Titre", titre),
+      h("div", { class: "form-row" }, h("button", { class: "btn small primary", type: "button", onclick: async () => {
+        let url = lien.value.trim(); const m = url.match(/src=["']([^"']+)["']/i); if (m) url = m[1];
+        if (url.startsWith("//")) url = "https:" + url;
+        if (!infoVideo(url)) { msg.textContent = "Ce lien n'est pas valide (il doit commencer par https://)."; return; }
+        const nv = [...vids, { titre: titre.value.trim() || "Vidéo", url, source: "Ajoutée par le parent" }];
+        await S.db.doc("revisions/" + f.id).set({ ...stripId(f), contenu: { ...f.contenu, videos: nv } }); emit("revisions");
+      } }, "Ajouter"), msg)));
+  }
+  return box;
+}
