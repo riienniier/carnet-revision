@@ -1211,7 +1211,7 @@ function mesCours() { return (S.cours || []).filter(c => c.eleveId === sid() && 
 function chapitresDe(m) { return (CHAPITRES[m] || []).map(([id, t]) => [m + ":" + id, id + " · " + t]); }
 function viewCours() {
   const photos = [];
-  const matSel = h("select", { "aria-label": "Matière" }, MATIERES.map(m => h("option", { value: m, selected: m === S.matiere }, m)));
+  const matSel = selectMatiereAuto();
   const chapSel = h("select", { "aria-label": "Chapitre" });
   const majChap = () => chapSel.replaceChildren(h("option", { value: "" }, "Je ne sais pas / autre"), ...chapitresDe(matSel.value).map(([v, l]) => h("option", { value: v }, l)));
   matSel.addEventListener("change", majChap); majChap();
@@ -1236,7 +1236,7 @@ function viewCours() {
         if (error) throw error; chemins.push(path);
       }
       S.coursMsgAt = Date.now(); S.coursMsg = "Envoyé ! Ton parent le transmet à Claude, puis la fiche du chapitre s'enrichit de ce que vous avez vu en classe.";
-      await S.db.collection("cours").add({ eleveId: sid(), matiere: matSel.value, chapitre: chapSel.value || null, titre: titre.value.trim() || "Cours du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim(), photos: chemins, statut: "a_integrer", createdAt: new Date().toISOString() });
+      await S.db.collection("cours").add({ eleveId: sid(), ...matiereEnvoyee(matSel), chapitre: chapSel.value || null, titre: titre.value.trim() || "Cours du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim(), photos: chemins, statut: "a_integrer", createdAt: new Date().toISOString() });
       photos.forEach(p => URL.revokeObjectURL(p.url)); photos.length = 0; titre.value = ""; note.value = ""; peint();
       msg.textContent = "Envoyé ! Ton parent le transmet à Claude, puis la fiche du chapitre s'enrichit de ce que vous avez vu en classe.";
     } catch (e) { msg.textContent = "L'envoi a échoué. Vérifie la connexion et réessaie."; envoyer.disabled = false; }
@@ -1245,7 +1245,7 @@ function viewCours() {
   return [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Toutes les matières"), h("h2", null, "Mes cours")))),
     h("div", { class: "card" }, h("h3", null, "Ajouter un cours"),
       h("p", { class: "muted" }, "Photographie les pages de ton cahier : les fiches du chapitre s'adaptent à ce que ton professeur a fait en classe."),
-      h("div", { class: "form-row" }, h("label", null, "Matière", matSel), h("label", null, "Chapitre", chapSel)),
+      h("div", { class: "form-row" }, h("label", null, "Matière", matSel), h("label", null, "Chapitre", chapSel)), aideAuto(matSel, "le cours"),
       h("label", null, "Titre", titre), h("label", null, "Remarque", note),
       h("div", { class: "form-row" }, h("button", { class: "btn", type: "button", onclick: () => camIn.click() }, "📷 Prendre une photo"), h("button", { class: "btn", type: "button", onclick: () => galIn.click() }, "Choisir dans la galerie"), camIn, galIn),
       galerie, h("div", null, envoyer), msg),
@@ -1270,7 +1270,7 @@ function actionsParentCours(c) {
       try {
         const files = [];
         for (let i = 0; i < (c.photos || []).length; i++) { const { data, error } = await sb.storage.from("copies").download(c.photos[i]); if (error) throw error; files.push(new File([data], `${c.genre === "copie" ? "copie" : "cours"}-${c.matiere}-${i + 1}.jpg`.replace(/[^\w.-]+/g, "-"), { type: "image/jpeg" })); }
-        const texte = c.genre === "copie" ? `Copie corrigée de ${c.matiere} : « ${c.titre} », envoyée le ${dateFr(c.createdAt)}.${c.remarque ? " " + c.remarque + "." : ""} Analyse cette copie et ajoute-la à l'application (id ${c.id}).` : `Cours de ${c.matiere}${c.chapitre ? " (" + c.chapitre + ")" : ""} : « ${c.titre} », envoyé le ${dateFr(c.createdAt)}.${c.remarque ? " Remarque : " + c.remarque : ""} Intègre ce cours dans l'application (id ${c.id}).`;
+        const texte = c.genre === "copie" ? `Copie corrigée de ${c.matiere === MAT_AUTO ? "matière à détecter" : c.matiere} : « ${c.titre} », envoyée le ${dateFr(c.createdAt)}.${c.remarque ? " " + c.remarque + "." : ""} Analyse cette copie et ajoute-la à l'application (id ${c.id}).` : `Cours de ${c.matiere}${c.chapitre ? " (" + c.chapitre + ")" : ""} : « ${c.titre} », envoyé le ${dateFr(c.createdAt)}.${c.remarque ? " Remarque : " + c.remarque : ""} Intègre ce cours dans l'application (id ${c.id}).`;
         if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: texte, title: c.genre === "copie" ? "Copie à analyser" : "Cours à intégrer" }); msg.textContent = "Partagé. Choisis l'application Claude, puis le projet « suivi scolaire raphael »."; }
         else { files.forEach(f => { const a = h("a", { href: URL.createObjectURL(f), download: f.name }); document.body.append(a); a.click(); a.remove(); }); try { await navigator.clipboard.writeText(texte); } catch (_) {} msg.textContent = "Photos téléchargées et message copié : colle-le dans le projet Claude avec les photos."; }
       } catch (e) { msg.textContent = e?.name === "AbortError" ? "" : "Partage impossible. Réessaie."; }
@@ -1429,6 +1429,22 @@ function carteVideos(f) {
       } }, "Ajouter"), msg)));
   }
   return box;
+}
+
+
+/* ---------- Matière détectée automatiquement (17/12/2026) ----------
+   Aucune IA dans l'application : le choix « Détection automatique » enregistre
+   matiere « À détecter » ; Claude lit l'en-tête et le contenu des pages au moment
+   de l'analyse et corrige la matière (même si une matière a été choisie à la main). */
+const MAT_AUTO = "À détecter";
+function selectMatiereAuto() {
+  return h("select", { "aria-label": "Matière" }, h("option", { value: "__auto", selected: true }, "🔍 Détection automatique"), MATIERES.map(m => h("option", { value: m }, m)));
+}
+function matiereEnvoyee(sel) { return sel.value === "__auto" ? { matiere: MAT_AUTO, matiereAuto: true } : { matiere: sel.value }; }
+function aideAuto(sel, quoi) {
+  const p = h("p", { class: "muted", style: "font-size:.85rem;margin:-4px 0 0" });
+  const maj = () => p.textContent = sel.value === "__auto" ? `La matière sera reconnue en lisant ${quoi} (en-tête, titre, contenu) au moment de l'analyse.` : `La matière choisie sera quand même vérifiée sur ${quoi} au moment de l'analyse.`;
+  sel.addEventListener("change", maj); maj(); return p;
 }
 
 
@@ -1771,7 +1787,7 @@ function viewStudentForm() {
 function mesCopiesEnAttente() { return (S.cours || []).filter(c => c.genre === "copie" && c.eleveId === sid()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
 function viewAjout() {
   const s = student(), pages = [];
-  const matSel = h("select", { "aria-label": "Matière" }, MATIERES.map(m => h("option", { value: m, selected: m === S.matiere }, m)));
+  const matSel = selectMatiereAuto();
   const titre = h("input", { type: "text", placeholder: "Ex. : contrôle sur Pythagore du 15 janvier", "aria-label": "Titre de l'évaluation", autocomplete: "off" });
   const note = h("input", { type: "text", placeholder: "Ex. : 13/20 (facultatif)", "aria-label": "Note obtenue", autocomplete: "off" });
   const galerie = h("div", { class: "thumbs" });
@@ -1809,7 +1825,7 @@ function viewAjout() {
         const { error } = await sb.storage.from("copies").upload(path, pages[i].blob, { contentType: "image/jpeg" });
         if (error) throw error; chemins.push(path);
       }
-      await S.db.collection("cours").add({ eleveId: sid(), genre: "copie", matiere: matSel.value, chapitre: null, titre: titre.value.trim() || "Évaluation du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim() ? "Note : " + note.value.trim() : "", photos: chemins, statut: "a_analyser", createdAt: new Date().toISOString() });
+      await S.db.collection("cours").add({ eleveId: sid(), genre: "copie", ...matiereEnvoyee(matSel), chapitre: null, titre: titre.value.trim() || "Évaluation du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim() ? "Note : " + note.value.trim() : "", photos: chemins, statut: "a_analyser", createdAt: new Date().toISOString() });
       pages.forEach(p => URL.revokeObjectURL(p.url)); pages.length = 0; titre.value = ""; note.value = "";
       S.copieMsgAt = Date.now(); S.copieMsg = "Envoyé ! Ton parent la transmet à Claude ; l'analyse apparaîtra ensuite dans « Copies », avec une fiche et un test sur tes erreurs.";
       msg.textContent = S.copieMsg; peint(); emit("cours");
@@ -1818,7 +1834,7 @@ function viewAjout() {
   peint();
   const attente = mesCopiesEnAttente();
   return [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, `Nouvelle copie · ${s.prenom}`), h("h2", null, "Ajouter une copie corrigée")))),
-    h("div", { class: "card" }, h("div", { class: "form-row" }, h("label", null, "Matière", matSel), h("label", null, "Note (facultatif)", note)), h("label", null, "Titre", titre), drop, galerie, h("div", null, envoyer), msg),
+    h("div", { class: "card" }, h("div", { class: "form-row" }, h("label", null, "Matière", matSel), h("label", null, "Note (facultatif)", note)), aideAuto(matSel, "la copie"), h("label", null, "Titre", titre), drop, galerie, h("div", null, envoyer), msg),
     h("p", { class: "muted", style: "font-size:.88rem" }, "L'application n'analyse pas elle-même : ton parent envoie la copie à Claude, puis relit l'analyse avant qu'elle compte dans les statistiques."),
     attente.length ? h("section", null, h("div", { class: "head" }, h("h2", null, "Copies envoyées")), h("div", { class: "grid g2" }, attente.map(c => carteCours(c, false)))) : null,
     h("div", null, h("button", { class: "btn", type: "button", onclick: () => go("copies") }, "Voir mes copies analysées"))].filter(Boolean);

@@ -27,7 +27,7 @@ function viewStudentForm() {
 function mesCopiesEnAttente() { return (S.cours || []).filter(c => c.genre === "copie" && c.eleveId === sid()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
 function viewAjout() {
   const s = student(), pages = [];
-  const matSel = h("select", { "aria-label": "Matière" }, MATIERES.map(m => h("option", { value: m, selected: m === S.matiere }, m)));
+  const matSel = selectMatiereAuto();
   const titre = h("input", { type: "text", placeholder: "Ex. : contrôle sur Pythagore du 15 janvier", "aria-label": "Titre de l'évaluation", autocomplete: "off" });
   const note = h("input", { type: "text", placeholder: "Ex. : 13/20 (facultatif)", "aria-label": "Note obtenue", autocomplete: "off" });
   const galerie = h("div", { class: "thumbs" });
@@ -65,7 +65,7 @@ function viewAjout() {
         const { error } = await sb.storage.from("copies").upload(path, pages[i].blob, { contentType: "image/jpeg" });
         if (error) throw error; chemins.push(path);
       }
-      await S.db.collection("cours").add({ eleveId: sid(), genre: "copie", matiere: matSel.value, chapitre: null, titre: titre.value.trim() || "Évaluation du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim() ? "Note : " + note.value.trim() : "", photos: chemins, statut: "a_analyser", createdAt: new Date().toISOString() });
+      await S.db.collection("cours").add({ eleveId: sid(), genre: "copie", ...matiereEnvoyee(matSel), chapitre: null, titre: titre.value.trim() || "Évaluation du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim() ? "Note : " + note.value.trim() : "", photos: chemins, statut: "a_analyser", createdAt: new Date().toISOString() });
       pages.forEach(p => URL.revokeObjectURL(p.url)); pages.length = 0; titre.value = ""; note.value = "";
       S.copieMsgAt = Date.now(); S.copieMsg = "Envoyé ! Ton parent la transmet à Claude ; l'analyse apparaîtra ensuite dans « Copies », avec une fiche et un test sur tes erreurs.";
       msg.textContent = S.copieMsg; peint(); emit("cours");
@@ -74,7 +74,7 @@ function viewAjout() {
   peint();
   const attente = mesCopiesEnAttente();
   return [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, `Nouvelle copie · ${s.prenom}`), h("h2", null, "Ajouter une copie corrigée")))),
-    h("div", { class: "card" }, h("div", { class: "form-row" }, h("label", null, "Matière", matSel), h("label", null, "Note (facultatif)", note)), h("label", null, "Titre", titre), drop, galerie, h("div", null, envoyer), msg),
+    h("div", { class: "card" }, h("div", { class: "form-row" }, h("label", null, "Matière", matSel), h("label", null, "Note (facultatif)", note)), aideAuto(matSel, "la copie"), h("label", null, "Titre", titre), drop, galerie, h("div", null, envoyer), msg),
     h("p", { class: "muted", style: "font-size:.88rem" }, "L'application n'analyse pas elle-même : ton parent envoie la copie à Claude, puis relit l'analyse avant qu'elle compte dans les statistiques."),
     attente.length ? h("section", null, h("div", { class: "head" }, h("h2", null, "Copies envoyées")), h("div", { class: "grid g2" }, attente.map(c => carteCours(c, false)))) : null,
     h("div", null, h("button", { class: "btn", type: "button", onclick: () => go("copies") }, "Voir mes copies analysées"))].filter(Boolean);

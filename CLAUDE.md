@@ -28,6 +28,8 @@ L'ancien code reste dans le dépôt privé `ScolarIA-App` (branche `master`).
 
 - **Accueil « Toutes les matières »** (17/12/2026, `overrides.js` : `viewDashTout`, option `__tout` du menu matière, visible seulement sur l'Accueil, mémorisée dans `cr.tout`) : moyenne générale (moyenne des matières), moyenne par matière (touchable), priorités et erreurs toutes matières, savoir-faire communs (même compétence dans plusieurs matières), dernières copies.
 
+- **Détection automatique de la matière** (17/12/2026, `extras.js` : `selectMatiereAuto`, `matiereEnvoyee`, `aideAuto`) : dans « Ajouter une copie » et « Mes cours », le choix par défaut « 🔍 Détection automatique » enregistre `matiere:"À détecter"`, `matiereAuto:true`. Claude lit la matière sur la page au moment de l'analyse (toujours, même si une matière a été choisie) et corrige la fiche `cours` avant d'analyser.
+
 ## Règles
 - L'utilisateur, David, n'est pas développeur : expliquer en français simple, faire valider chaque étape.
 - Mineur : garder les garde-fous (consigne système, pas de chat libre, quota, journal, mention IA). Données minimales, pas de nom de famille, hébergement UE.
