@@ -369,7 +369,7 @@ async function compresser(file) {
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("image")), "image/jpeg", 0.82));
 }
-function mesCours() { return (S.cours || []).filter(c => c.eleveId === sid()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
+function mesCours() { return (S.cours || []).filter(c => c.eleveId === sid() && c.genre !== "copie").sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
 function chapitresDe(m) { return (CHAPITRES[m] || []).map(([id, t]) => [m + ":" + id, id + " · " + t]); }
 function viewCours() {
   const photos = [];
@@ -420,7 +420,7 @@ function carteCours(c, parent) {
     ch ? h("span", { class: "muted" }, ch[0] + " · " + ch[1]) : h("span", { class: "muted" }, "Chapitre non précisé"),
     c.remarque ? h("p", { class: "muted", style: "font-size:.88rem" }, "« " + c.remarque + " »") : null,
     h("div", { class: "thumbs" }, (c.photos || []).slice(0, 6).map((p, i) => { const u = blobUrl(p); return u ? h("a", { class: "thumb", href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: `Page ${i + 1}` })) : h("div", { class: "thumb" }); })),
-    c.statut === "integre" ? h("span", { class: "chip c3" }, "Intégré aux fiches" + (c.integreLe ? " le " + dateFr(c.integreLe) : "")) : h("span", { class: "chip c1" }, "En attente d'intégration"),
+    c.statut === "integre" ? h("span", { class: "chip c3" }, (c.genre === "copie" ? "Analysée" : "Intégré aux fiches") + (c.integreLe ? " le " + dateFr(c.integreLe) : "")) : h("span", { class: "chip c1" }, c.genre === "copie" ? "En attente d'analyse" : "En attente d'intégration"),
     c.statut === "integre" && c.chapitre ? h("button", { class: "link", type: "button", onclick: () => { S.matiere = c.matiere; S.revMode = "prog"; go("reviser", c.chapitre); } }, "Voir la fiche du chapitre →") : null,
     parent ? actionsParentCours(c) : null);
 }
@@ -431,13 +431,13 @@ function actionsParentCours(c) {
       msg.textContent = "Préparation…";
       try {
         const files = [];
-        for (let i = 0; i < (c.photos || []).length; i++) { const { data, error } = await sb.storage.from("copies").download(c.photos[i]); if (error) throw error; files.push(new File([data], `cours-${c.matiere}-${i + 1}.jpg`.replace(/[^\w.-]+/g, "-"), { type: "image/jpeg" })); }
-        const texte = `Cours de ${c.matiere}${c.chapitre ? " (" + c.chapitre + ")" : ""} : « ${c.titre} », envoyé le ${dateFr(c.createdAt)}.${c.remarque ? " Remarque : " + c.remarque : ""} Intègre ce cours dans l'application (id ${c.id}).`;
-        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: texte, title: "Cours à intégrer" }); msg.textContent = "Partagé. Choisis l'application Claude, puis le projet « suivi scolaire raphael »."; }
+        for (let i = 0; i < (c.photos || []).length; i++) { const { data, error } = await sb.storage.from("copies").download(c.photos[i]); if (error) throw error; files.push(new File([data], `${c.genre === "copie" ? "copie" : "cours"}-${c.matiere}-${i + 1}.jpg`.replace(/[^\w.-]+/g, "-"), { type: "image/jpeg" })); }
+        const texte = c.genre === "copie" ? `Copie corrigée de ${c.matiere} : « ${c.titre} », envoyée le ${dateFr(c.createdAt)}.${c.remarque ? " " + c.remarque + "." : ""} Analyse cette copie et ajoute-la à l'application (id ${c.id}).` : `Cours de ${c.matiere}${c.chapitre ? " (" + c.chapitre + ")" : ""} : « ${c.titre} », envoyé le ${dateFr(c.createdAt)}.${c.remarque ? " Remarque : " + c.remarque : ""} Intègre ce cours dans l'application (id ${c.id}).`;
+        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: texte, title: c.genre === "copie" ? "Copie à analyser" : "Cours à intégrer" }); msg.textContent = "Partagé. Choisis l'application Claude, puis le projet « suivi scolaire raphael »."; }
         else { files.forEach(f => { const a = h("a", { href: URL.createObjectURL(f), download: f.name }); document.body.append(a); a.click(); a.remove(); }); try { await navigator.clipboard.writeText(texte); } catch (_) {} msg.textContent = "Photos téléchargées et message copié : colle-le dans le projet Claude avec les photos."; }
       } catch (e) { msg.textContent = e?.name === "AbortError" ? "" : "Partage impossible. Réessaie."; }
     } }, "Envoyer à Claude"),
-    c.statut !== "integre" ? h("button", { class: "btn small", type: "button", onclick: async () => { await S.db.doc("cours/" + c.id).set({ ...stripId(c), statut: "integre", integreLe: new Date().toISOString() }); emit("cours"); } }, "Marquer intégré") : null, msg);
+    c.statut !== "integre" ? h("button", { class: "btn small", type: "button", onclick: async () => { await S.db.doc("cours/" + c.id).set({ ...stripId(c), statut: "integre", integreLe: new Date().toISOString() }); emit("cours"); } }, c.genre === "copie" ? "Marquer analysée" : "Marquer intégré") : null, msg);
 }
 function stripId(o) { const { id, ...r } = o; return r; }
 
@@ -510,8 +510,12 @@ function redactionAutoeval(a, r, i) {
 const _viewParentBase = viewParent;
 viewParent = function () {
   const out = _viewParentBase();
-  const attente = (S.cours || []).filter(c => c.statut !== "integre").sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const attenteTout = (S.cours || []).filter(c => c.statut !== "integre").sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const attente = attenteTout.filter(c => c.genre !== "copie"), copies = attenteTout.filter(c => c.genre === "copie");
   const cartes = [];
+  cartes.push(h("div", { class: "card" }, h("h3", null, `Copies à analyser (${copies.length})`),
+    h("p", { class: "muted" }, "Copies corrigées déposées dans l'application. « Envoyer à Claude » ouvre le partage : choisis l'application Claude et le projet « suivi scolaire raphael ». Tu relis l'analyse avant qu'elle soit ajoutée."),
+    copies.length ? h("div", { class: "grid g2" }, copies.map(c => carteCours(c, true))) : h("p", { class: "muted" }, "Rien en attente.")));
   cartes.push(h("div", { class: "card" }, h("h3", null, `Cours à intégrer (${attente.length})`),
     h("p", { class: "muted" }, "Photos du cahier envoyées par l'élève. « Envoyer à Claude » ouvre le partage du téléphone : choisis l'application Claude et le projet « suivi scolaire raphael ». Claude ajoute « Vu en classe » et un test dans la fiche du chapitre."),
     attente.length ? h("div", { class: "grid g2" }, attente.map(c => carteCours(c, true))) : h("p", { class: "muted" }, "Rien en attente.")));

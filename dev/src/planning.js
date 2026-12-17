@@ -223,7 +223,7 @@ function actionsCarte(c) {
     case "ctl-relire": return [c.ctl.chapitre ? b("Ouvrir la fiche", () => ouvrirFiche(c.ctl.chapitre), "btn small primary") : b("Mes cours", () => go("cours"))];
     case "ctl-interro": return [b("Commencer", () => ouvrirInterro({ matiere: c.ctl.matiere, chapitre: c.ctl.chapitre || null, n: 10 }), "btn small primary")];
     case "ctl-test": return [c.ctl.chapitre ? b("Test de la fiche", () => ouvrirFiche(c.ctl.chapitre), "btn small primary") : b("Interro", () => ouvrirInterro({ matiere: c.ctl.matiere, n: 15 }), "btn small primary")];
-    case "ctl-copie": return [b("Copies", () => go("copies"), "btn small primary")];
+    case "ctl-copie": return [b("Ajouter la copie", () => go("ajout"), "btn small primary")];
     default: return [];
   }
 }

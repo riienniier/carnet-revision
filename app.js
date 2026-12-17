@@ -1207,7 +1207,7 @@ async function compresser(file) {
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("image")), "image/jpeg", 0.82));
 }
-function mesCours() { return (S.cours || []).filter(c => c.eleveId === sid()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
+function mesCours() { return (S.cours || []).filter(c => c.eleveId === sid() && c.genre !== "copie").sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
 function chapitresDe(m) { return (CHAPITRES[m] || []).map(([id, t]) => [m + ":" + id, id + " · " + t]); }
 function viewCours() {
   const photos = [];
@@ -1258,7 +1258,7 @@ function carteCours(c, parent) {
     ch ? h("span", { class: "muted" }, ch[0] + " · " + ch[1]) : h("span", { class: "muted" }, "Chapitre non précisé"),
     c.remarque ? h("p", { class: "muted", style: "font-size:.88rem" }, "« " + c.remarque + " »") : null,
     h("div", { class: "thumbs" }, (c.photos || []).slice(0, 6).map((p, i) => { const u = blobUrl(p); return u ? h("a", { class: "thumb", href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: `Page ${i + 1}` })) : h("div", { class: "thumb" }); })),
-    c.statut === "integre" ? h("span", { class: "chip c3" }, "Intégré aux fiches" + (c.integreLe ? " le " + dateFr(c.integreLe) : "")) : h("span", { class: "chip c1" }, "En attente d'intégration"),
+    c.statut === "integre" ? h("span", { class: "chip c3" }, (c.genre === "copie" ? "Analysée" : "Intégré aux fiches") + (c.integreLe ? " le " + dateFr(c.integreLe) : "")) : h("span", { class: "chip c1" }, c.genre === "copie" ? "En attente d'analyse" : "En attente d'intégration"),
     c.statut === "integre" && c.chapitre ? h("button", { class: "link", type: "button", onclick: () => { S.matiere = c.matiere; S.revMode = "prog"; go("reviser", c.chapitre); } }, "Voir la fiche du chapitre →") : null,
     parent ? actionsParentCours(c) : null);
 }
@@ -1269,13 +1269,13 @@ function actionsParentCours(c) {
       msg.textContent = "Préparation…";
       try {
         const files = [];
-        for (let i = 0; i < (c.photos || []).length; i++) { const { data, error } = await sb.storage.from("copies").download(c.photos[i]); if (error) throw error; files.push(new File([data], `cours-${c.matiere}-${i + 1}.jpg`.replace(/[^\w.-]+/g, "-"), { type: "image/jpeg" })); }
-        const texte = `Cours de ${c.matiere}${c.chapitre ? " (" + c.chapitre + ")" : ""} : « ${c.titre} », envoyé le ${dateFr(c.createdAt)}.${c.remarque ? " Remarque : " + c.remarque : ""} Intègre ce cours dans l'application (id ${c.id}).`;
-        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: texte, title: "Cours à intégrer" }); msg.textContent = "Partagé. Choisis l'application Claude, puis le projet « suivi scolaire raphael »."; }
+        for (let i = 0; i < (c.photos || []).length; i++) { const { data, error } = await sb.storage.from("copies").download(c.photos[i]); if (error) throw error; files.push(new File([data], `${c.genre === "copie" ? "copie" : "cours"}-${c.matiere}-${i + 1}.jpg`.replace(/[^\w.-]+/g, "-"), { type: "image/jpeg" })); }
+        const texte = c.genre === "copie" ? `Copie corrigée de ${c.matiere} : « ${c.titre} », envoyée le ${dateFr(c.createdAt)}.${c.remarque ? " " + c.remarque + "." : ""} Analyse cette copie et ajoute-la à l'application (id ${c.id}).` : `Cours de ${c.matiere}${c.chapitre ? " (" + c.chapitre + ")" : ""} : « ${c.titre} », envoyé le ${dateFr(c.createdAt)}.${c.remarque ? " Remarque : " + c.remarque : ""} Intègre ce cours dans l'application (id ${c.id}).`;
+        if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, text: texte, title: c.genre === "copie" ? "Copie à analyser" : "Cours à intégrer" }); msg.textContent = "Partagé. Choisis l'application Claude, puis le projet « suivi scolaire raphael »."; }
         else { files.forEach(f => { const a = h("a", { href: URL.createObjectURL(f), download: f.name }); document.body.append(a); a.click(); a.remove(); }); try { await navigator.clipboard.writeText(texte); } catch (_) {} msg.textContent = "Photos téléchargées et message copié : colle-le dans le projet Claude avec les photos."; }
       } catch (e) { msg.textContent = e?.name === "AbortError" ? "" : "Partage impossible. Réessaie."; }
     } }, "Envoyer à Claude"),
-    c.statut !== "integre" ? h("button", { class: "btn small", type: "button", onclick: async () => { await S.db.doc("cours/" + c.id).set({ ...stripId(c), statut: "integre", integreLe: new Date().toISOString() }); emit("cours"); } }, "Marquer intégré") : null, msg);
+    c.statut !== "integre" ? h("button", { class: "btn small", type: "button", onclick: async () => { await S.db.doc("cours/" + c.id).set({ ...stripId(c), statut: "integre", integreLe: new Date().toISOString() }); emit("cours"); } }, c.genre === "copie" ? "Marquer analysée" : "Marquer intégré") : null, msg);
 }
 function stripId(o) { const { id, ...r } = o; return r; }
 
@@ -1348,8 +1348,12 @@ function redactionAutoeval(a, r, i) {
 const _viewParentBase = viewParent;
 viewParent = function () {
   const out = _viewParentBase();
-  const attente = (S.cours || []).filter(c => c.statut !== "integre").sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const attenteTout = (S.cours || []).filter(c => c.statut !== "integre").sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const attente = attenteTout.filter(c => c.genre !== "copie"), copies = attenteTout.filter(c => c.genre === "copie");
   const cartes = [];
+  cartes.push(h("div", { class: "card" }, h("h3", null, `Copies à analyser (${copies.length})`),
+    h("p", { class: "muted" }, "Copies corrigées déposées dans l'application. « Envoyer à Claude » ouvre le partage : choisis l'application Claude et le projet « suivi scolaire raphael ». Tu relis l'analyse avant qu'elle soit ajoutée."),
+    copies.length ? h("div", { class: "grid g2" }, copies.map(c => carteCours(c, true))) : h("p", { class: "muted" }, "Rien en attente.")));
   cartes.push(h("div", { class: "card" }, h("h3", null, `Cours à intégrer (${attente.length})`),
     h("p", { class: "muted" }, "Photos du cahier envoyées par l'élève. « Envoyer à Claude » ouvre le partage du téléphone : choisis l'application Claude et le projet « suivi scolaire raphael ». Claude ajoute « Vu en classe » et un test dans la fiche du chapitre."),
     attente.length ? h("div", { class: "grid g2" }, attente.map(c => carteCours(c, true))) : h("p", { class: "muted" }, "Rien en attente.")));
@@ -1653,7 +1657,7 @@ function actionsCarte(c) {
     case "ctl-relire": return [c.ctl.chapitre ? b("Ouvrir la fiche", () => ouvrirFiche(c.ctl.chapitre), "btn small primary") : b("Mes cours", () => go("cours"))];
     case "ctl-interro": return [b("Commencer", () => ouvrirInterro({ matiere: c.ctl.matiere, chapitre: c.ctl.chapitre || null, n: 10 }), "btn small primary")];
     case "ctl-test": return [c.ctl.chapitre ? b("Test de la fiche", () => ouvrirFiche(c.ctl.chapitre), "btn small primary") : b("Interro", () => ouvrirInterro({ matiere: c.ctl.matiere, n: 15 }), "btn small primary")];
-    case "ctl-copie": return [b("Copies", () => go("copies"), "btn small primary")];
+    case "ctl-copie": return [b("Ajouter la copie", () => go("ajout"), "btn small primary")];
     default: return [];
   }
 }
@@ -1763,16 +1767,69 @@ function viewStudentForm() {
     h("div", { class: "form-row" }, btn, !first && h("button", { class: "btn", type: "button", onclick: () => go("parent") }, "Annuler")), msg);
 }
 
-/* ===== Ajouter une copie : passe par Claude (pas d'IA dans l'application) ===== */
+/* ===== Ajouter une copie : photos ou PDF déposés dans l'application, puis analysés par Claude ===== */
+function mesCopiesEnAttente() { return (S.cours || []).filter(c => c.genre === "copie" && c.eleveId === sid()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
 function viewAjout() {
-  const s = student();
-  return [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, `Nouvelle copie · ${s.prenom}`), h("h2", null, "Faire analyser une copie")))),
-    h("div", { class: "card" }, h("ol", { class: "ul" },
-      h("li", null, "Photographie toutes les pages de la copie corrigée : le sujet, les réponses et les annotations du professeur."),
-      h("li", null, "Donne les photos à ton parent : il les envoie à Claude, qui analyse la copie."),
-      h("li", null, "L'analyse apparaît dans « Copies » et ton tableau de bord se met à jour, avec une fiche et un test sur tes erreurs.")),
-      h("div", null, h("button", { class: "btn", type: "button", onclick: () => go("copies") }, "Voir mes copies")))];
+  const s = student(), pages = [];
+  const matSel = h("select", { "aria-label": "Matière" }, MATIERES.map(m => h("option", { value: m, selected: m === S.matiere }, m)));
+  const titre = h("input", { type: "text", placeholder: "Ex. : contrôle sur Pythagore du 15 janvier", "aria-label": "Titre de l'évaluation", autocomplete: "off" });
+  const note = h("input", { type: "text", placeholder: "Ex. : 13/20 (facultatif)", "aria-label": "Note obtenue", autocomplete: "off" });
+  const galerie = h("div", { class: "thumbs" });
+  const msg = h("p", { class: "muted" }, S.copieMsg && Date.now() - S.copieMsgAt < 15000 ? S.copieMsg : "");
+  const envoyer = h("button", { class: "btn primary big", type: "button", disabled: true }, "Envoyer");
+  const peint = () => {
+    galerie.replaceChildren(...pages.map((p, i) => h("div", { class: "thumb" }, h("img", { src: p.url, alt: `Page ${i + 1}` }), h("button", { class: "rm", type: "button", "aria-label": `Retirer la page ${i + 1}`, onclick: () => { URL.revokeObjectURL(p.url); pages.splice(i, 1); peint(); } }, "×"))));
+    envoyer.disabled = !pages.length; envoyer.textContent = pages.length ? `Envoyer ${pages.length} page${pages.length > 1 ? "s" : ""}` : "Envoyer";
+    camBtn.textContent = pages.length ? `📷 Photographier la page ${pages.length + 1}` : "📷 Prendre la 1re page en photo";
+  };
+  async function ajouter(files) {
+    if (!files.length) return; msg.textContent = "Préparation des pages…"; let rate = 0;
+    for (const f of files) {
+      try { for (const b of await pagesFromFile(f)) pages.push({ blob: b, url: URL.createObjectURL(b) }); }
+      catch (_) { rate++; }
+    }
+    msg.textContent = rate ? "Un fichier n'a pas pu être lu : utilise des photos (JPEG, PNG) ou un PDF." : ""; peint();
+  }
+  const camIn = h("input", { type: "file", accept: "image/*", capture: "environment", hidden: true, onchange: e => { ajouter([...e.target.files]); e.target.value = ""; } });
+  const fileIn = h("input", { type: "file", accept: "image/*,application/pdf", multiple: true, hidden: true, onchange: e => { ajouter([...e.target.files]); e.target.value = ""; } });
+  const camBtn = h("button", { class: "btn primary", type: "button", onclick: () => camIn.click() }, "📷 Prendre la 1re page en photo");
+  const drop = h("div", { class: "drop",
+    ondragover: e => { e.preventDefault(); drop.classList.add("over"); }, ondragleave: () => drop.classList.remove("over"),
+    ondrop: e => { e.preventDefault(); drop.classList.remove("over"); ajouter([...(e.dataTransfer?.files || [])]); } },
+    h("h3", null, "Les pages de la copie"),
+    h("p", { class: "muted" }, "Photographie chaque page bien à plat et éclairée : le sujet, les réponses et les annotations du professeur. Tu peux aussi glisser des photos ou un PDF ici."),
+    h("div", { class: "form-row", style: "justify-content:center" }, camBtn, h("button", { class: "btn", type: "button", onclick: () => fileIn.click() }, "Choisir des photos ou un PDF")),
+    camIn, fileIn);
+  envoyer.onclick = async () => {
+    envoyer.disabled = true; const chemins = [];
+    try {
+      for (let i = 0; i < pages.length; i++) {
+        msg.textContent = `Envoi de la page ${i + 1} / ${pages.length}…`;
+        const path = `${sid()}/copies/${uuid()}.jpg`;
+        const { error } = await sb.storage.from("copies").upload(path, pages[i].blob, { contentType: "image/jpeg" });
+        if (error) throw error; chemins.push(path);
+      }
+      await S.db.collection("cours").add({ eleveId: sid(), genre: "copie", matiere: matSel.value, chapitre: null, titre: titre.value.trim() || "Évaluation du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim() ? "Note : " + note.value.trim() : "", photos: chemins, statut: "a_analyser", createdAt: new Date().toISOString() });
+      pages.forEach(p => URL.revokeObjectURL(p.url)); pages.length = 0; titre.value = ""; note.value = "";
+      S.copieMsgAt = Date.now(); S.copieMsg = "Envoyé ! Ton parent la transmet à Claude ; l'analyse apparaîtra ensuite dans « Copies », avec une fiche et un test sur tes erreurs.";
+      msg.textContent = S.copieMsg; peint(); emit("cours");
+    } catch (e) { msg.textContent = "L'envoi a échoué. Vérifie la connexion et réessaie."; envoyer.disabled = false; }
+  };
+  peint();
+  const attente = mesCopiesEnAttente();
+  return [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, `Nouvelle copie · ${s.prenom}`), h("h2", null, "Ajouter une copie corrigée")))),
+    h("div", { class: "card" }, h("div", { class: "form-row" }, h("label", null, "Matière", matSel), h("label", null, "Note (facultatif)", note)), h("label", null, "Titre", titre), drop, galerie, h("div", null, envoyer), msg),
+    h("p", { class: "muted", style: "font-size:.88rem" }, "L'application n'analyse pas elle-même : ton parent envoie la copie à Claude, puis relit l'analyse avant qu'elle compte dans les statistiques."),
+    attente.length ? h("section", null, h("div", { class: "head" }, h("h2", null, "Copies envoyées")), h("div", { class: "grid g2" }, attente.map(c => carteCours(c, false)))) : null,
+    h("div", null, h("button", { class: "btn", type: "button", onclick: () => go("copies") }, "Voir mes copies analysées"))].filter(Boolean);
 }
+
+const _viewCopiesBase = viewCopies;
+viewCopies = function () {
+  const out = [].concat(_viewCopiesBase()), att = mesCopiesEnAttente().filter(c => c.statut !== "integre");
+  if (att.length) out.splice(1, 0, h("div", { class: "card" }, h("h3", null, `En attente d'analyse (${att.length})`), h("div", { class: "grid g2" }, att.map(c => carteCours(c, S.role === "parent")))));
+  return out;
+};
 
 /* ===== Service worker (application installable, ouverture hors connexion) ===== */
 if ("serviceWorker" in navigator) {
