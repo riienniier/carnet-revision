@@ -54,7 +54,7 @@ function levelOf(avg){if(avg==null)return null;return avg<.75?0:avg<1.5?1:avg<2.
 
 /* ========== État ========== */
 const S={progress:[],db:null,assets:null,sample:null,limits:null,students:[],evals:[],revs:[],results:[],studentId:null,view:"dash",param:null,ready:false,dbMissing:false,draft:null};
-try{S.studentId=localStorage.getItem("cr.student");S.matiere=localStorage.getItem("cr.matiere");S.revMode=localStorage.getItem("cr.revmode");const nv=JSON.parse(localStorage.getItem("cr.nav")||"null");if(Array.isArray(nv)&&["dash","copies","reviser","programme","parent","dictee","cours"].includes(nv[0])){S.view=nv[0];S.param=nv[1]??null;}}catch(e){}
+try{S.studentId=localStorage.getItem("cr.student");S.matiere=localStorage.getItem("cr.matiere");S.revMode=localStorage.getItem("cr.revmode");const nv=JSON.parse(localStorage.getItem("cr.nav")||"null");if(Array.isArray(nv)&&["dash","copies","reviser","programme","parent","dictee","cours","planning"].includes(nv[0])){S.view=nv[0];S.param=nv[1]??null;}}catch(e){}
 if(!MATIERES.includes(S.matiere))S.matiere="Français";
 
 /* ========== Utilitaires DOM ========== */
@@ -90,8 +90,8 @@ function priorities(st){
 function errorCounts(){const m={};for(const e of myEvals())for(const q of e.questions||[]){const t=q.typeErreur;if(t&&t!=="aucune")m[t]=(m[t]||0)+1;}return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
 
 /* ========== Navigation ========== */
-const TABS=[["dash","Accueil"],["copies","Copies"],["reviser","Réviser"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]];
-const ICONS={dictee:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',cours:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',parent:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',copies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',ajout:'<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><circle cx="12" cy="12" r="3.5"/>',reviser:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/>',programme:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
+const TABS=[["dash","Accueil"],["copies","Copies"],["reviser","Réviser"],["planning","Planning"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]];
+const ICONS={planning:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',dictee:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',cours:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',parent:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',copies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',ajout:'<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><circle cx="12" cy="12" r="3.5"/>',reviser:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/>',programme:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
 function icon(n){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.8");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");s.innerHTML=ICONS[n]||"";return s;}
 function go(view,param=null){S.view=view;S.param=param;try{localStorage.setItem("cr.nav",JSON.stringify([view,param]))}catch(_){}render();window.scrollTo(0,0);}
 function renderChrome(){
@@ -115,7 +115,7 @@ function render(){
   if(S.view==="parent"&&S.role==="parent"&&S.students.length){v.replaceChildren(...viewParent(),footer());return;}
   if(!S.students.length||S.view==="eleve"){v.replaceChildren(viewStudentForm());return;}
   if(!student()){S.studentId=S.students[0].id;}
-  const map={dash:viewDash,copies:viewCopies,copie:viewCopie,ajout:viewAjout,reviser:viewReviser,programme:viewProgramme,dictee:viewDictee,cours:viewCours};
+  const map={dash:viewDash,copies:viewCopies,copie:viewCopie,ajout:viewAjout,reviser:viewReviser,programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning};
   v.replaceChildren(...[].concat((map[S.view]||viewDash)()),footer());
 }
 
@@ -360,8 +360,8 @@ function viewReviser(){
   const st=competenceStats(),s=student();
   if(S.param&&COMP[S.param])S.revMode="perso";
   const prog=S.revMode!=="perso";
-  const rm=S.revMode==="perso"?"perso":S.revMode==="brevet"?"brevet":"prog";const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["brevet","Sujets du brevet"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(rm===k),onclick:()=>{S.revMode=k;try{localStorage.setItem("cr.revmode",k)}catch(_){}go("reviser");}},l)));
-  if(rm==="brevet")return viewAnnales(s,modes);if(prog)return viewProgrammeComplet(s,modes);
+  const rm=["perso","brevet","interro"].includes(S.revMode)?S.revMode:"prog";const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["interro","Interro adaptée"],["brevet","Sujets du brevet"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(rm===k),onclick:()=>{S.revMode=k;try{localStorage.setItem("cr.revmode",k)}catch(_){}go("reviser");}},l)));
+  if(rm==="interro")return viewInterro(s,modes);if(rm==="brevet")return viewAnnales(s,modes);if(prog)return viewProgrammeComplet(s,modes);
   const order=comps().slice().sort((a,b)=>{const la=st[a.id].avg,lb=st[b.id].avg;if(la==null&&lb==null)return 0;if(la==null)return 1;if(lb==null)return -1;return la-lb;});
   const cur=COMP[S.param]||order[0];
   const side=h("div",{class:"side"},order.map(c=>h("button",{type:"button","aria-current":String(c.id===cur.id),onclick:()=>go("reviser",c.id)},h("span",null,c.label),chip(st[c.id].level))));
@@ -1425,6 +1425,316 @@ function carteVideos(f) {
       } }, "Ajouter"), msg)));
   }
   return box;
+}
+
+
+/* =====================================================================
+   Modules ajoutés le 17/12/2026 : Interro adaptée + Planning (kanban)
+   Aucune IA dans l'application : l'interro choisit parmi les questions
+   déjà rédigées (fiches, cours vus en classe, tests ciblés des copies),
+   en donnant plus de poids aux erreurs, aux cours récents et aux contrôles.
+   ===================================================================== */
+
+/* ---------- Emploi du temps (2026-2027, sans nom de professeur ni salle) ---------- */
+// j : 1 = lundi … 5 = vendredi ; sem : "" toutes les semaines, "A" ou "B"
+const EDT_DEFAUT = [
+  [1, "08:30", "09:25", "Histoire-géographie-EMC"], [1, "09:30", "10:25", "Mathématiques"], [1, "10:45", "12:40", "EPS"], [1, "14:10", "15:05", "Anglais"], [1, "16:25", "17:15", "Italien"],
+  [2, "08:30", "09:25", "Italien", "A"], [2, "08:30", "09:25", "Histoire-géographie-EMC", "B"], [2, "09:30", "10:25", "Éducation musicale"], [2, "10:45", "11:40", "Anglais"], [2, "11:45", "12:40", "Mathématiques"], [2, "14:10", "15:05", "Français"], [2, "15:25", "16:20", "Français"],
+  [3, "08:30", "09:25", "SVT"], [3, "09:30", "10:25", "Physique-chimie"], [3, "10:45", "11:40", "Histoire-géographie-EMC"], [3, "11:45", "12:40", "EPS"],
+  [4, "08:30", "09:25", "Histoire-géographie-EMC", "A"], [4, "10:45", "11:40", "Français"], [4, "14:10", "15:05", "Français"], [4, "15:25", "16:20", "Technologie"],
+  [5, "08:30", "09:25", "SVT", "A"], [5, "08:30", "09:25", "Histoire-géographie-EMC", "B"], [5, "09:30", "10:25", "Physique-chimie", "A"], [5, "09:30", "10:25", "Technologie", "B"], [5, "10:45", "11:40", "Mathématiques"], [5, "11:45", "12:40", "Mathématiques", "A"], [5, "14:10", "15:05", "Italien"], [5, "15:25", "16:20", "Anglais"], [5, "16:25", "17:15", "Arts plastiques"]
+].map(([j, d, f, m, sem]) => ({ j, d, f, m, sem: sem || "" }));
+function edt() { const p = lireProgresLocal("edt"); return Array.isArray(p?.cours) && p.cours.length ? p.cours : EDT_DEFAUT; }
+
+// Vacances zone C 2026-2027 (dernier jour de classe exclu → reprise) et jours sans classe
+const VACANCES = [["2026-12-19", "2027-01-04", "Vacances de Noël"], ["2027-02-06", "2027-02-22", "Vacances d'hiver"], ["2027-04-03", "2027-04-19", "Vacances de printemps"], ["2027-07-03", "2027-09-01", "Vacances d'été"]];
+const SANS_CLASSE = ["2027-05-06", "2027-05-07", "2027-05-17"]; // Ascension + pont, lundi de Pentecôte
+const ABREV = { "Français": "Fr", "Mathématiques": "Maths", "Physique-chimie": "PC", "SVT": "SVT", "Technologie": "Techno", "Histoire-géographie-EMC": "HG", "Anglais": "Ang", "Italien": "Ita" };
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+
+/* ---------- Dates ---------- */
+function isoJ(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function deIso(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+function plusJ(s, n) { const d = deIso(s); d.setDate(d.getDate() + n); return isoJ(d); }
+function lundiDe(s) { const d = deIso(s); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return isoJ(d); }
+function aujourdhui() { return isoJ(new Date()); }
+function jourCourt(s) { const d = deIso(s); const j = JOURS[d.getDay()]; return j[0].toUpperCase() + j.slice(1) + " " + d.getDate() + " " + d.toLocaleDateString("fr-FR", { month: "short" }); }
+function vacancesDe(s) { return VACANCES.find(([a, b]) => s >= a && s < b) || null; }
+function aClasse(s) { const k = deIso(s).getDay(); return k >= 1 && k <= 5 && !vacancesDe(s) && !SANS_CLASSE.includes(s); }
+
+/* ---------- Données du planning ---------- */
+function planning() { return lireProgresLocal("planning") || { controles: [], statuts: {}, perso: [], interros: {} }; }
+async function majPlanning(fn) { const p = JSON.parse(JSON.stringify(planning())); fn(p); p.controles ||= []; p.statuts ||= {}; p.perso ||= []; p.interros ||= {}; await saveProgres("planning", p); render(); }
+function typeSemaine(lundi) {
+  const p = planning(); if (!p.refLundi || !p.refType) return null;
+  const n = Math.round((deIso(lundi) - deIso(p.refLundi)) / 604800000);
+  return (Math.abs(n) % 2 === 0) === (p.refType === "A") ? "A" : "B";
+}
+function coursDuJour(s) {
+  if (!aClasse(s)) return [];
+  const t = typeSemaine(lundiDe(s)), j = deIso(s).getDay();
+  return edt().filter(c => c.j === j && (!c.sem || !t || c.sem === t)).sort((a, b) => a.d.localeCompare(b.d));
+}
+function matieresDuJour(s) { return [...new Set(coursDuJour(s).map(c => c.m).filter(m => MATIERES.includes(m)))]; }
+
+/* ---------- Mémoire des réponses et points faibles ---------- */
+function mesRevsToutes() { return S.revs.filter(r => r.eleveId === sid()); }
+function matiereDe(r) { return r.matiere || COMP[r.competence]?.mat || (String(r.chapitre || "").split(":")[0]) || null; }
+function historiqueQuestions() {
+  // clé "revId#i" → { vu, faux, juste, dernier }
+  const H = {}, note = (k, ok, at) => { const x = H[k] ||= { vu: 0, faux: 0, juste: 0, dernier: null }; x.vu++; ok ? x.juste++ : x.faux++; x.dernier = ok; x.at = at; };
+  const pref = sid() + "_";
+  for (const p of S.progress) {
+    if (!p.id?.startsWith(pref) || !p.answers) continue;
+    const rid = p.id.slice(pref.length);
+    if (rid.startsWith("adapt-")) {
+      const def = planning().interros?.[rid.slice(6)];
+      if (def) Object.entries(p.answers).forEach(([i, a]) => { const k = def.sources?.[i]; if (k && a) note(k, !!a.ok, p.updatedAt); });
+    } else Object.entries(p.answers).forEach(([i, a]) => { if (a) note(rid + "#" + i, !!a.ok, p.updatedAt); });
+  }
+  return H;
+}
+function niveauxCompetences() {
+  // moyenne sur 3 de chaque compétence, toutes matières (copies + tests)
+  const st = {}, add = (c, v) => { if (!c || v == null || isNaN(v)) return; const x = st[c] ||= { s: 0, n: 0 }; x.s += v; x.n++; };
+  for (const e of S.evals.filter(e => e.eleveId === sid())) for (const q of e.questions || []) if (typeof q.maitrise === "number") add(q.competence, q.maitrise);
+  for (const r of S.results.filter(r => r.eleveId === sid() && r.total)) add(r.competence, r.score / r.total * 3);
+  const out = {}; for (const c in st) out[c] = st[c].s / st[c].n; return out;
+}
+function chapitresFaibles() {
+  // chapitres travaillés dont le dernier test est sous 60 % ou cités dans une copie avec des erreurs
+  const res = {}; const revs = mesRevsToutes();
+  for (const r of S.results.filter(r => r.eleveId === sid() && r.total)) {
+    const rev = revs.find(x => x.id === r.revisionId); if (!rev?.chapitre) continue;
+    const prev = res[rev.chapitre]; if (!prev || String(r.date) > prev.date) res[rev.chapitre] = { date: String(r.date), taux: r.score / r.total };
+  }
+  const faibles = new Set(Object.entries(res).filter(([, v]) => v.taux < 0.6).map(([k]) => k));
+  for (const e of S.evals.filter(e => e.eleveId === sid())) if (e.chapitre && (e.questions || []).some(q => typeof q.maitrise === "number" && q.maitrise <= 1)) faibles.add(e.chapitre);
+  return faibles;
+}
+function controlesAVenir(jours = 10) { const a = aujourdhui(), b = plusJ(a, jours); return (planning().controles || []).filter(c => c.date >= a && c.date <= b); }
+
+/* ---------- Banque de questions ---------- */
+function banqueQuestions() {
+  const out = [], cours = mesCours();
+  for (const r of mesRevsToutes()) {
+    if (r.type === "annale") continue;
+    const m = matiereDe(r), base = { matiere: m, chapitre: r.chapitre || null, comp: r.competence, titre: r.titre };
+    (r.contenu?.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "#" + i, origine: r.type === "chapitre" ? "fiche" : "perso" }));
+    (r.contenu?.enClasse || []).forEach((b, bi) => (b.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "_classe" + bi + "#" + i, origine: "classe", dateCours: b.date || null })));
+  }
+  // chapitres dont un cours photographié est en attente (pas encore de questions) : on renforce leur fiche
+  const recents = new Set(cours.filter(c => c.chapitre && (Date.now() - new Date(c.createdAt)) < 21 * 864e5).map(c => c.chapitre));
+  out.forEach(x => { if (x.chapitre && recents.has(x.chapitre)) x.coursRecent = true; });
+  return out.filter(x => x.q && x.q.q);
+}
+function choisirQuestions({ matiere = null, chapitre = null, n = 10 } = {}) {
+  const H = historiqueQuestions(), niv = niveauxCompetences(), faibles = chapitresFaibles(), ctl = controlesAVenir(10);
+  const demain = matieresDuJour(plusJ(aujourdhui(), 1));
+  let pool = banqueQuestions();
+  if (matiere) pool = pool.filter(x => x.matiere === matiere);
+  if (chapitre) { const p2 = pool.filter(x => x.chapitre === chapitre); if (p2.length >= Math.min(n, 4)) pool = p2; }
+  const cand = pool.map(x => {
+    const h = H[x.cle]; let w = 1; const why = [];
+    if (x.origine === "classe") { w += 2.5; why.push("classe"); if (x.dateCours && (Date.now() - new Date(x.dateCours)) < 21 * 864e5) w += 1.5; }
+    if (x.coursRecent) { w += 1.2; why.push("classe"); }
+    if (x.origine === "perso") { w += 1.5; why.push("copie"); }
+    if (!h) w += 1; else if (h.dernier === false) { w += 4; why.push("erreur"); } else w = Math.max(0.15, w - 0.6 * h.juste + 0.8 * h.faux);
+    const nc = niv[x.comp]; if (nc != null && nc < 1.5) { w += 2; why.push("faible"); } else if (nc != null && nc < 2.2) w += 0.8;
+    if (x.chapitre && faibles.has(x.chapitre)) { w += 2; why.push("faible"); }
+    if (ctl.some(c => c.chapitre && c.chapitre === x.chapitre)) { w += 4; why.push("controle"); } else if (ctl.some(c => c.matiere === x.matiere)) { w += 1.2; why.push("controle"); }
+    if (!matiere && demain.includes(x.matiere)) w += 0.8;
+    return { ...x, w, why };
+  });
+  const pris = [], parRev = {};
+  while (pris.length < n && cand.length) {
+    const tot = cand.reduce((s, c) => s + c.w, 0); let r = Math.random() * tot, k = 0;
+    for (; k < cand.length - 1; k++) { r -= cand[k].w; if (r <= 0) break; }
+    const c = cand.splice(k, 1)[0], rev = c.cle.split("#")[0];
+    if ((parRev[rev] || 0) >= 4 && cand.some(x => !x.cle.startsWith(rev + "#"))) continue;
+    parRev[rev] = (parRev[rev] || 0) + 1; pris.push(c);
+  }
+  return pris;
+}
+
+/* ---------- Écran Interro adaptée (Réviser → Interro adaptée) ---------- */
+function ouvrirInterro(cfg) { S.interroCfg = { matiere: null, chapitre: null, n: 10, ...cfg }; S.revMode = "interro"; try { localStorage.setItem("cr.revmode", "interro"); } catch (_) {} go("reviser"); }
+function cleInterro(cfg) { return aujourdhui().replace(/-/g, "") + "-" + [cfg.matiere ? ABREV[cfg.matiere] : "tout", cfg.chapitre ? cfg.chapitre.split(":")[1] : "", cfg.n].filter(Boolean).join("-").replace(/[^A-Za-z0-9-]/g, ""); }
+function viewInterro(s, modes) {
+  const cfg = S.interroCfg ||= { matiere: null, chapitre: null, n: 10 };
+  const head = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Révision personnalisée"), h("h2", null, "Interro adaptée")), modes),
+    h("p", { class: "muted" }, "Les questions sont choisies pour toi : d'abord les cours vus en classe, les questions ratées, tes points faibles et les contrôles qui arrivent."));
+  const selM = h("select", { "aria-label": "Matière" }, h("option", { value: "" }, "Toutes les matières"), MATIERES.map(m => h("option", { value: m, selected: cfg.matiere === m }, m)));
+  const selC = h("select", { "aria-label": "Chapitre" }, h("option", { value: "" }, "Tous les chapitres"), (cfg.matiere ? chapitresDe(cfg.matiere) : []).map(([v, l]) => h("option", { value: v, selected: cfg.chapitre === v }, l)));
+  const selN = h("select", { "aria-label": "Nombre de questions" }, [5, 10, 15].map(k => h("option", { value: k, selected: cfg.n === k }, k + " questions")));
+  selM.onchange = () => { cfg.matiere = selM.value || null; cfg.chapitre = null; render(); };
+  selC.onchange = () => { cfg.chapitre = selC.value || null; render(); };
+  selN.onchange = () => { cfg.n = Number(selN.value); render(); };
+  const reglages = h("div", { class: "card" }, h("div", { class: "form-row" }, selM, selC, selN));
+
+  const p = planning(), key = cleInterro(cfg);
+  let def = p.interros?.[key];
+  const corps = h("div", { class: "card" });
+  if (!def) {
+    const qs = choisirQuestions(cfg);
+    if (!qs.length) { corps.append(h("p", { class: "muted" }, "Pas encore de questions pour ce choix. Les fiches et les cours vus en classe en ajouteront.")); return [head, reglages, corps]; }
+    def = { sources: qs.map(x => x.cle), why: qs.map(x => x.why[0] || ""), matiere: cfg.matiere, chapitre: cfg.chapitre, comp: plusFrequent(qs.map(x => x.comp)), createdAt: new Date().toISOString() };
+    // on garde les 40 dernières interros
+    majPlanningSilencieux(pl => { pl.interros[key] = def; const ks = Object.keys(pl.interros).sort(); while (ks.length > 40) delete pl.interros[ks.shift()]; });
+  }
+  const banque = Object.fromEntries(banqueQuestions().map(x => [x.cle, x]));
+  const qs = def.sources.map(k => banque[k]).filter(Boolean);
+  const comptes = def.why.reduce((o, w) => (w && (o[w] = (o[w] || 0) + 1), o), {});
+  const libel = { classe: "vu en classe", erreur: "déjà raté", faible: "point faible", controle: "pour le contrôle", copie: "erreur de copie" };
+  corps.append(h("div", { class: "head" }, h("h3", null, (cfg.matiere || "Toutes matières") + (cfg.chapitre ? " · " + cfg.chapitre.split(":")[1] : "") + ` · ${qs.length} questions`),
+    h("button", { class: "btn small", type: "button", onclick: () => majPlanning(pl => { delete pl.interros[key]; }) }, "Autres questions")),
+    Object.keys(comptes).length ? h("div", { class: "pourquoi" }, Object.entries(comptes).map(([w, n]) => h("span", { class: "chip c2" }, `${n} ${libel[w] || w}`))) : null,
+    h("div", { class: "muted", style: "font-size:.85rem" }, qs.map((x, i) => (i ? " · " : "") + (i + 1) + ". " + (ABREV[x.matiere] || x.matiere) + (x.chapitre ? " " + x.chapitre.split(":")[1] : "")).join("")),
+    renderQuiz({ id: "adapt-" + key, competence: def.comp, contenu: { questions: qs.map(x => x.q) } }));
+  return [head, reglages, corps];
+}
+function plusFrequent(a) { const c = {}; a.forEach(x => x && (c[x] = (c[x] || 0) + 1)); return Object.entries(c).sort((x, y) => y[1] - x[1])[0]?.[0] || null; }
+function majPlanningSilencieux(fn) { const p = JSON.parse(JSON.stringify(planning())); p.controles ||= []; p.statuts ||= {}; p.perso ||= []; p.interros ||= {}; fn(p); saveProgres("planning", p); }
+
+/* ---------- Génération des cartes de la semaine ---------- */
+function pointsFaibles(nb = 2) {
+  const niv = niveauxCompetences();
+  const l = Object.entries(niv).filter(([c]) => COMP[c]).sort((a, b) => a[1] - b[1]).slice(0, nb).map(([c, v]) => ({ comp: c, niv: v }));
+  return l;
+}
+function cartesSemaine(lundi) {
+  const cartes = [], fin = plusJ(lundi, 7), num = Math.round(deIso(lundi) / 604800000);
+  const add = c => cartes.push(c);
+  const faibles = pointsFaibles(2);
+  for (let k = 0; k < 7; k++) {
+    const d = plusJ(lundi, k), jw = deIso(d).getDay(), vac = vacancesDe(d), demain = plusJ(d, 1);
+    const matsDemain = matieresDuJour(demain);
+    if (matsDemain.length) add({ id: "prep_" + d, date: d, type: "prep", titre: "Préparer les cours de " + JOURS[deIso(demain).getDay()], mats: matsDemain, duree: 15, texte: "Pour chaque matière : 5 questions sur ce que tu fais en ce moment." });
+    if (aClasse(d)) {
+      if (jw === 1 || jw === 3) add({ id: "dict_" + d, date: d, type: "dictee", titre: "Dictée du jour", duree: 15, texte: "Ta dictée conseillée, choisie selon tes fautes." });
+      if (jw === 2 || jw === 4) add({ id: "interro_" + d, date: d, type: "interro", titre: "Interro adaptée", duree: 10, texte: "10 questions : cours vus en classe et erreurs à retravailler." });
+      if (jw === 3) add({ id: "faible1_" + d, date: d, type: "faible", comp: faibles[0]?.comp, titre: "Point faible : " + (COMP[faibles[0]?.comp]?.label || "lire le sens profond d'un texte"), duree: 25, texte: "Mercredi après-midi : une fiche et son test sur ton point le plus fragile." });
+      if (jw === 5) add({ id: "photos_" + d, date: d, type: "photos", titre: "Photographier les cours de la semaine", duree: 5, texte: "Les nouveaux chapitres : les questions de l'interro viendront de tes cours." });
+    } else if (jw === 6) {
+      const tour = ["Français", "Mathématiques", "Histoire-géographie-EMC", ["Physique-chimie", "SVT", "Technologie"][Math.abs(num) % 3]][Math.abs(num) % 4];
+      add({ id: "brevet_" + d, date: d, type: "brevet", matiere: tour, titre: "Sujet du brevet : " + tour, duree: 45, texte: vac ? "Pendant les vacances : un sujet complet, au calme." : "Un sujet en conditions réelles, puis la correction." });
+      add({ id: "faible2_" + d, date: d, type: "faible", comp: faibles[1]?.comp || faibles[0]?.comp, titre: "Point faible : " + (COMP[faibles[1]?.comp || faibles[0]?.comp]?.label || "accords et participe passé"), duree: 20, texte: "Une fiche ciblée et son test." });
+    } else if (jw === 0) {
+      add({ id: "bilan_" + d, date: d, type: "interro", titre: "Interro bilan de la semaine", duree: 15, n: 15, texte: "15 questions sur tout ce qui a été vu." });
+    } else if (vac) {
+      if (jw === 2 || jw === 4) add({ id: "vac_interro_" + d, date: d, type: "interro", titre: "Interro adaptée (vacances)", duree: 10, texte: "Pour garder le rythme sans y passer la journée." });
+      if (jw === 3) add({ id: "vac_dict_" + d, date: d, type: "dictee", titre: "Dictée (vacances)", duree: 15 });
+    }
+  }
+  // Contrôles annoncés : J-3 relire, J-2 interro ciblée, J-1 test de la fiche, J+3 photographier la copie
+  for (const c of planning().controles || []) {
+    const lab = "Contrôle de " + c.matiere + (c.titre ? " (" + c.titre + ")" : "") + " " + jourCourt(c.date);
+    [[-3, "relire", "Relire la fiche et le cours", 20], [-2, "interro", "Interro ciblée", 15], [-1, "test", "Dernier tour : test de la fiche", 15], [3, "copie", "Photographier la copie corrigée", 5]].forEach(([dj, t, titre, duree]) => {
+      const d = plusJ(c.date, dj); if (d < lundi || d >= fin) return;
+      add({ id: `ctl_${c.id}_${t}`, date: d, type: "ctl-" + t, ctl: c, titre, sous: lab, duree });
+    });
+    if (c.date >= lundi && c.date < fin) add({ id: `ctl_${c.id}_jour`, date: c.date, type: "ctl-jour", ctl: c, titre: "Contrôle de " + c.matiere + (c.titre ? " (" + c.titre + ")" : ""), sous: "Le jour J : relis seulement « L'essentiel ».", duree: 0 });
+  }
+  for (const x of planning().perso || []) if (x.date >= lundi && x.date < fin) add({ ...x, type: "perso" });
+  return cartes.sort((a, b) => a.date.localeCompare(b.date) || ordreType(a) - ordreType(b));
+}
+function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "photos", "ctl-copie", "perso"].indexOf(c.type); }
+
+function ouvrirFiche(chapitre) { const [m] = chapitre.split(":"); S.matiere = m; try { localStorage.setItem("cr.matiere", m); } catch (_) {} S.revMode = "prog"; go("reviser", chapitre); }
+function actionsCarte(c) {
+  const b = (t, fn, cls = "btn small") => h("button", { class: cls, type: "button", onclick: fn }, t);
+  switch (c.type) {
+    case "prep": return c.mats.map(m => b(ABREV[m] || m, () => ouvrirInterro({ matiere: m, n: 5 })));
+    case "interro": return [b("Commencer", () => ouvrirInterro({ n: c.n || 10 }), "btn small primary")];
+    case "dictee": return [b("Ouvrir les dictées", () => go("dictee"), "btn small primary")];
+    case "faible": return [b("Ouvrir", () => { if (c.comp && COMP[c.comp]) { S.matiere = COMP[c.comp].mat; S.revMode = "perso"; go("reviser", c.comp); } else ouvrirFiche("Français:F8"); }, "btn small primary")];
+    case "brevet": return [b("Ouvrir les sujets", () => { S.matiere = c.matiere; S.revMode = "brevet"; go("reviser"); }, "btn small primary")];
+    case "photos": return [b("Mes cours", () => go("cours"), "btn small primary")];
+    case "ctl-relire": return [c.ctl.chapitre ? b("Ouvrir la fiche", () => ouvrirFiche(c.ctl.chapitre), "btn small primary") : b("Mes cours", () => go("cours"))];
+    case "ctl-interro": return [b("Commencer", () => ouvrirInterro({ matiere: c.ctl.matiere, chapitre: c.ctl.chapitre || null, n: 10 }), "btn small primary")];
+    case "ctl-test": return [c.ctl.chapitre ? b("Test de la fiche", () => ouvrirFiche(c.ctl.chapitre), "btn small primary") : b("Interro", () => ouvrirInterro({ matiere: c.ctl.matiere, n: 15 }), "btn small primary")];
+    case "ctl-copie": return [b("Copies", () => go("copies"), "btn small primary")];
+    default: return [];
+  }
+}
+
+/* ---------- Écran Planning (kanban) ---------- */
+function viewPlanning() {
+  const today = aujourdhui();
+  const lundi = S.planLundi ||= lundiDe(today);
+  const p = planning(), t = typeSemaine(lundi), vac = vacancesDe(lundi) || vacancesDe(plusJ(lundi, 4));
+  const cartes = cartesSemaine(lundi), st = id => p.statuts?.[id]?.s || "afaire";
+  const bouger = (c, s) => majPlanning(pl => { pl.statuts[c.id] = { s, at: new Date().toISOString() }; });
+
+  const nav = h("div", { class: "form-row plan-nav" },
+    h("button", { class: "btn small", type: "button", "aria-label": "Semaine précédente", onclick: () => { S.planLundi = plusJ(lundi, -7); render(); } }, "‹"),
+    h("b", null, "Semaine du " + deIso(lundi).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })),
+    h("button", { class: "btn small", type: "button", "aria-label": "Semaine suivante", onclick: () => { S.planLundi = plusJ(lundi, 7); render(); } }, "›"),
+    lundi !== lundiDe(today) ? h("button", { class: "link", type: "button", onclick: () => { S.planLundi = lundiDe(today); render(); } }, "Cette semaine") : null,
+    vac ? h("span", { class: "chip c1" }, vac[2]) : h("button", { class: "chip " + (t ? "c3" : "cn"), type: "button", title: "Changer A / B", onclick: () => majPlanning(pl => { pl.refLundi = lundi; pl.refType = t === "A" ? "B" : "A"; }) }, t ? "Semaine " + t + " (changer)" : "Semaine A ou B ? Touche pour choisir"));
+
+  const total = cartes.length, faits = cartes.filter(c => st(c.id) === "fait").length;
+  const head = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Organisation"), h("h2", null, "Mon planning de révisions")),
+    h("div", { class: "dict-prog", style: "min-width:180px" }, h("div", { class: "dict-track" }, h("div", { class: "dict-fill", style: `width:${total ? faits / total * 100 : 0}%` })), h("span", { class: "muted" }, `${faits}/${total} fait${faits > 1 ? "s" : ""}`))),
+    h("p", { class: "muted" }, "Construit à partir de ton emploi du temps : chaque soir, tu prépares les cours du lendemain. Les contrôles annoncés ajoutent leurs propres révisions."), nav);
+
+  const carte = c => {
+    const s = st(c.id), retard = s !== "fait" && c.date < today && c.type !== "ctl-jour";
+    return h("div", { class: "kcard" + (c.date === today ? " today" : "") + (c.type.startsWith("ctl") ? " ctl" : "") + (s === "fait" ? " done" : "") },
+      h("div", { class: "kmeta" }, h("span", null, c.date === today ? "Aujourd'hui" : jourCourt(c.date)), c.duree ? h("span", null, c.duree + " min") : null, retard ? h("span", { class: "chip c0" }, "en retard") : null),
+      h("b", null, c.titre), c.sous ? h("span", { class: "muted", style: "font-size:.85rem" }, c.sous) : null,
+      c.texte ? h("span", { class: "muted", style: "font-size:.85rem" }, c.texte) : null,
+      s !== "fait" ? h("div", { class: "kact" }, ...actionsCarte(c)) : null,
+      h("div", { class: "kmove" },
+        s === "afaire" ? h("button", { class: "link", type: "button", onclick: () => bouger(c, "encours") }, "Je commence →") : null,
+        s !== "fait" ? h("button", { class: "link", type: "button", onclick: () => bouger(c, "fait") }, "✓ Fait") : h("button", { class: "link", type: "button", onclick: () => bouger(c, "afaire") }, "↩ À refaire"),
+        c.type === "perso" && S.role === "parent" ? h("button", { class: "link", type: "button", onclick: () => majPlanning(pl => { pl.perso = pl.perso.filter(x => x.id !== c.id); }) }, "Supprimer") : null));
+  };
+  const col = (titre, liste, vide) => h("div", { class: "kcol" }, h("div", { class: "khead" }, h("span", null, titre), h("span", { class: "chip cn" }, String(liste.length))),
+    ...(liste.length ? liste.map(carte) : [h("p", { class: "muted", style: "font-size:.88rem" }, vide)]));
+  const hier = plusJ(today, -1);
+  const afaireTout = cartes.filter(c => st(c.id) === "afaire");
+  const oubliees = afaireTout.filter(c => c.date < hier && c.type !== "ctl-copie");
+  const afaire = afaireTout.filter(c => !oubliees.includes(c));
+  const board = h("div", { class: "kanban" },
+    col("À faire aujourd'hui", afaire.filter(c => c.date <= today), oubliees.length ? "Rien pour aujourd'hui." : "Rien pour aujourd'hui."),
+    col("Cette semaine", afaire.filter(c => c.date > today), "Rien d'autre cette semaine."),
+    col("En cours", cartes.filter(c => st(c.id) === "encours"), "Touche « Je commence » sur une carte."),
+    col("Fait", cartes.filter(c => st(c.id) === "fait"), "Pas encore de carte terminée."));
+
+  const note = oubliees.length && lundi === lundiDe(today) ? h("p", { class: "muted", style: "font-size:.85rem" }, `${oubliees.length} carte${oubliees.length > 1 ? "s" : ""} des jours précédents ne ${oubliees.length > 1 ? "sont" : "est"} plus affichée${oubliees.length > 1 ? "s" : ""} : pas de rattrapage, on repart d'aujourd'hui.`) : null;
+  return [head, board, note, formControle(), formTache(), emploiDuTemps(lundi)];
+}
+function formControle() {
+  const selM = h("select", { "aria-label": "Matière du contrôle" }, MATIERES.map(m => h("option", { value: m }, m)));
+  const selC = h("select", { "aria-label": "Chapitre du contrôle" });
+  const remplir = () => selC.replaceChildren(h("option", { value: "" }, "Chapitre : je ne sais pas"), ...chapitresDe(selM.value).map(([v, l]) => h("option", { value: v }, l)));
+  selM.onchange = remplir; remplir();
+  const date = h("input", { type: "date", "aria-label": "Date du contrôle", min: aujourdhui() });
+  const titre = h("input", { type: "text", placeholder: "Précision (facultatif) : « évaluation sur Pythagore »", "aria-label": "Précision", autocomplete: "off" });
+  const msg = h("span", { class: "muted" });
+  const liste = (planning().controles || []).filter(c => c.date >= plusJ(aujourdhui(), -7)).sort((a, b) => a.date.localeCompare(b.date));
+  return h("details", { class: "card" }, h("summary", { class: "link" }, `Annoncer un contrôle (${liste.length} prévu${liste.length > 1 ? "s" : ""})`),
+    h("p", { class: "muted", style: "font-size:.88rem" }, "Le planning ajoute tout seul : relecture 3 jours avant, interro ciblée 2 jours avant, test la veille, puis la photo de la copie corrigée."),
+    h("div", { class: "form-row" }, selM, selC), h("div", { class: "form-row" }, date, titre),
+    h("div", { class: "form-row" }, h("button", { class: "btn small primary", type: "button", onclick: () => {
+      if (!date.value) { msg.textContent = "Choisis la date du contrôle."; return; }
+      majPlanning(pl => pl.controles.push({ id: Math.random().toString(36).slice(2, 9), matiere: selM.value, chapitre: selC.value || null, date: date.value, titre: titre.value.trim().slice(0, 80) }));
+    } }, "Ajouter le contrôle"), msg),
+    liste.length ? h("ul", { class: "ul" }, liste.map(c => h("li", null, `${jourCourt(c.date)} · ${c.matiere}${c.chapitre ? " · " + c.chapitre.split(":")[1] : ""}${c.titre ? " · " + c.titre : ""} `,
+      h("button", { class: "link", type: "button", onclick: () => majPlanning(pl => { pl.controles = pl.controles.filter(x => x.id !== c.id); }) }, "Retirer")))) : null);
+}
+function formTache() {
+  const titre = h("input", { type: "text", placeholder: "Ex. : exposé d'anglais à finir", "aria-label": "Tâche", autocomplete: "off" });
+  const date = h("input", { type: "date", "aria-label": "Jour", value: aujourdhui() });
+  return h("details", { class: "card" }, h("summary", { class: "link" }, "Ajouter une tâche (devoir, exposé…)"),
+    h("div", { class: "form-row" }, titre, date, h("button", { class: "btn small primary", type: "button", onclick: () => { const t = titre.value.trim(); if (!t || !date.value) return; majPlanning(pl => pl.perso.push({ id: "perso_" + Math.random().toString(36).slice(2, 9), titre: t.slice(0, 80), date: date.value })); } }, "Ajouter")));
+}
+function emploiDuTemps(lundi) {
+  const t = typeSemaine(lundi), jours = [1, 2, 3, 4, 5];
+  return h("details", { class: "card" }, h("summary", { class: "link" }, "Mon emploi du temps" + (t ? " · semaine " + t : "")),
+    h("div", { class: "edt" }, jours.map(j => h("div", { class: "edt-j" }, h("b", null, JOURS[j]),
+      edt().filter(c => c.j === j && (!c.sem || !t || c.sem === t)).sort((a, b) => a.d.localeCompare(b.d)).map(c => h("div", { class: "edt-c" + (MATIERES.includes(c.m) ? "" : " autre") }, h("span", { class: "muted" }, c.d.replace(":", "h")), " ", c.m === "Histoire-géographie-EMC" ? "Histoire-géo" : c.m, c.sem && !t ? h("span", { class: "chip cn" }, c.sem) : null))))));
 }
 
 

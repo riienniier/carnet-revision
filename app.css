@@ -254,6 +254,28 @@ main{padding-block:20px 140px}
 :root,:root[data-theme],:root:not([data-theme="light"]){color-scheme:light;--tint:#5856D6;--tint-soft:rgba(88,86,214,.12);--on-tint:#fff;--paper:#F2F2F7;--surface:#FFFFFF;--ink:#000;--muted:rgba(60,60,67,.6);--rule:rgba(60,60,67,.12);--rule-strong:rgba(60,60,67,.29);--none:#8E8E93;--none-soft:rgba(118,118,128,.12);--blue:#5856D6;--blue-soft:rgba(88,86,214,.12);--l3:#248A3D;--l3-soft:rgba(52,199,89,.15);--l2:#0071A4;--l2-soft:rgba(50,173,230,.15);--l1:#C93400;--l1-soft:rgba(255,149,0,.16);--l0:#D70015;--l0-soft:rgba(255,59,48,.12);--red:#D70015;--red-soft:rgba(255,59,48,.12);--glass:rgba(255,255,255,.62);--glass-edge:rgba(255,255,255,.75);--glass-line:rgba(0,0,0,.08);--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06)}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 
+.kanban{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+@media (max-width:900px){.kanban{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.kanban{grid-template-columns:1fr}}
+.kcol{background:var(--none-soft,#f2f2f7);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.khead{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:.92rem;padding:2px 4px}
+.kcard{background:#fff;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-left:4px solid var(--accent,#5856d6)}
+.kcard.today{outline:2px solid var(--accent,#5856d6);outline-offset:-2px}
+.kcard.ctl{border-left-color:#ff9500}
+.kcard.done{opacity:.62}
+.kmeta{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.kact{display:flex;gap:6px;flex-wrap:wrap}
+.kmove{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem}
+.plan-nav{align-items:center;gap:10px;margin-top:6px}
+button.chip{border:0;cursor:pointer;font:inherit;font-size:.8rem}
+.pourquoi{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.edt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:700px){.edt{grid-template-columns:1fr}}
+.edt-j{display:flex;flex-direction:column;gap:4px;text-transform:none}
+.edt-j>b{text-transform:capitalize}
+.edt-c{font-size:.82rem;background:var(--none-soft,#f2f2f7);border-radius:8px;padding:4px 6px}
+.edt-c.autre{opacity:.6}
+
 /* ===== Application : connexion, pied de page ===== */
 #addBtn{display:none}
 .side button{flex:none}
