@@ -83,6 +83,9 @@ function viewAjout() {
 const _viewCopiesBase = viewCopies;
 viewCopies = function () {
   const out = [].concat(_viewCopiesBase()), att = mesCopiesEnAttente().filter(c => c.statut !== "integre");
+  if (myEvals().length && out[0]?.children?.[1]) out[0].insertBefore(h("div", { class: "card ajout-copie" },
+    h("div", null, h("h3", null, "Une nouvelle copie corrigée ?"), h("p", { class: "muted" }, "Photographie-la ou ajoute des photos / un PDF : elle sera analysée le soir même.")),
+    h("button", { class: "btn primary", type: "button", onclick: () => go("ajout") }, "📷 Ajouter une copie")), out[0].children[1]);
   if (att.length) out.splice(1, 0, h("div", { class: "card" }, h("h3", null, `En attente d'analyse (${att.length})`), h("div", { class: "grid g2" }, att.map(c => carteCours(c, S.role === "parent")))));
   return out;
 };

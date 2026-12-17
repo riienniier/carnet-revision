@@ -69,6 +69,9 @@ extras = (ROOT / "web/src/extras.js").read_text(encoding="utf-8") + "\n\n" + (RO
 app_js = js + "\n\n" + shim + "\n\n" + extras + "\n\n" + over
 
 extra_css = """
+.ajout-copie{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;text-align:left;margin-bottom:14px}
+.ajout-copie h3{margin:0}
+
 .kanban{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
 @media (max-width:900px){.kanban{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.kanban{grid-template-columns:1fr}}
