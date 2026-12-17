@@ -28,5 +28,5 @@ L'ancien code reste dans le dépôt privé `ScolarIA-App` (branche `master`).
 ## Règles
 - L'utilisateur, David, n'est pas développeur : expliquer en français simple, faire valider chaque étape.
 - Mineur : garder les garde-fous (consigne système, pas de chat libre, quota, journal, mention IA). Données minimales, pas de nom de famille, hébergement UE.
-- L'utilisateur relit l'analyse d'une copie avant qu'elle entre dans les statistiques.
+- Depuis le 17/12/2026, à la demande de David : les analyses de copies et les cours sont enregistrés directement dans l'application, sans validation préalable dans la conversation ; David relit dans l'application (onglet Copies) et signale les corrections.
 - Charte graphique : voir le document « charte-ui-plateforme-raphael » du projet Claude (style iPad, teinte indigo, toujours en mode clair).
