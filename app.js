@@ -1833,6 +1833,12 @@ viewCopies = function () {
 
 /* ===== Service worker (application installable, ouverture hors connexion) ===== */
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  // Mise à jour automatique : dès qu'une nouvelle version est installée, la page se recharge une fois.
+  const avaitUnSw = !!navigator.serviceWorker.controller; let recharge = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (avaitUnSw && !recharge) { recharge = true; location.reload(); } });
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => {}));
 }
 demarrer();

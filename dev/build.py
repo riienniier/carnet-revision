@@ -169,6 +169,9 @@ head = """<!doctype html>
 """
 out = ROOT / "web/dist"
 out.mkdir(parents=True, exist_ok=True)
+import hashlib as _h
+_v = _h.sha1((app_js + css_all if "css_all" in dir() else app_js).encode("utf-8")).hexdigest()[:8]
+head = head.replace('href="app.css"', 'href="app.css?v=' + _v + '"').replace('src="app.js"', 'src="app.js?v=' + _v + '"')
 (out / "index.html").write_text(head, encoding="utf-8")
 (out / "app.css").write_text(css + "\n" + extra_css, encoding="utf-8")
 (out / "app.js").write_text(app_js, encoding="utf-8")

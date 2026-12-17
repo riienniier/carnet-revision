@@ -1,5 +1,5 @@
 // Garde l'application disponible même sans réseau. Les données (Supabase) ne passent jamais par ce cache.
-const VERSION = "carnet-v7";
+const VERSION = "carnet-v8";
 const COQUILLE = ["./", "index.html", "app.css", "app.js", "vendor/supabase.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"];
 
@@ -13,7 +13,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return; // Supabase, polices : réseau direct
   // Réseau d'abord (pour recevoir les mises à jour), cache si hors connexion
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
     const copie = r.clone();
     caches.open(VERSION).then(c => c.put(e.request, copie));
     return r;
