@@ -26,6 +26,8 @@ L'ancien code reste dans le dépôt privé `ScolarIA-App` (branche `master`).
 - **Ajouter une copie** (Copies → « + Ajouter une copie », `viewAjout` dans `overrides.js`) : photo, galerie, PDF ou glisser-déposer ; pages dans le stockage `copies/<eleve>/copies/…`, fiche dans `docs` coll `cours` avec `genre:"copie"`, `statut:"a_analyser"`. Le parent l'envoie à Claude (« Copies à analyser » dans l'espace parent) ; après validation de l'analyse par David, Claude insère l'évaluation puis passe la copie en `statut:"integre"`.
 - **Traitement automatique** (17/12/2026, demandé par David) : fonction serveur Supabase `a-traiter` (lecture seule, sans JWT, protégée par une clé vérifiée par `public.verifier_cle_claude` ; clé dans `prive.reglages`, lisible seulement côté administrateur) qui liste les cours/copies non intégrés et redirige vers chaque page par un lien signé de 2 minutes. Une tâche planifiée claude.ai « Carnet de Raphaël : analyse du soir » (19 h 41, Paris) les analyse et enregistre les résultats.
 
+- **Accueil « Toutes les matières »** (17/12/2026, `overrides.js` : `viewDashTout`, option `__tout` du menu matière, visible seulement sur l'Accueil, mémorisée dans `cr.tout`) : moyenne générale (moyenne des matières), moyenne par matière (touchable), priorités et erreurs toutes matières, savoir-faire communs (même compétence dans plusieurs matières), dernières copies.
+
 ## Règles
 - L'utilisateur, David, n'est pas développeur : expliquer en français simple, faire valider chaque étape.
 - Mineur : garder les garde-fous (consigne système, pas de chat libre, quota, journal, mention IA). Données minimales, pas de nom de famille, hébergement UE.

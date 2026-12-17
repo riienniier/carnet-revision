@@ -1834,6 +1834,94 @@ viewCopies = function () {
   return out;
 };
 
+
+/* ===== Accueil : vue « Toutes les matières » (statistique globale) ===== */
+try { S.tout = localStorage.getItem("cr.tout") === "1"; } catch (_) { S.tout = false; }
+function setTout(v) { S.tout = v; try { localStorage.setItem("cr.tout", v ? "1" : "0"); } catch (_) {} }
+function pourMatiere(m, fn) { const avant = S.matiere; S.matiere = m; try { return fn(); } finally { S.matiere = avant; } }
+function ouvrirMatiere(m, vue, param) { setTout(false); S.matiere = m; try { localStorage.setItem("cr.matiere", m); } catch (_) {} go(vue || "dash", param ?? null); }
+
+const _renderChromeBase = renderChrome;
+renderChrome = function () {
+  _renderChromeBase();
+  const ancien = document.getElementById("matSel"); if (!ancien) return;
+  const surAccueil = S.view === "dash", tout = surAccueil && S.tout;
+  const sel = h("select", { id: "matSel", "aria-label": "Matière", onchange: e => {
+      const v = e.target.value;
+      if (v === "__tout") { setTout(true); go("dash"); return; }
+      setTout(false); S.matiere = v; try { localStorage.setItem("cr.matiere", v); } catch (_) {}
+      go(S.view === "copie" ? "copies" : S.view);
+    } },
+    surAccueil ? h("option", { value: "__tout", selected: tout }, "Toutes les matières") : null,
+    MATIERES.map(m => h("option", { value: m, selected: !tout && m === S.matiere }, m)));
+  ancien.replaceWith(sel);
+};
+
+const _viewDashBase = viewDash;
+viewDash = function () { return S.tout ? viewDashTout() : _viewDashBase(); };
+
+function viewDashTout() {
+  const s = student(), out = [];
+  const parMat = MATIERES.map(m => pourMatiere(m, () => {
+    const ev = myEvals(), st = competenceStats(), notes = ev.map(on20).filter(x => x != null);
+    const evaluees = comps().filter(c => st[c.id].level != null);
+    return { m, ev, st, avg: notes.length ? notes.reduce((a, b) => a + b, 0) / notes.length : null,
+      evaluees, acquises: evaluees.filter(c => st[c.id].level >= 2).length,
+      faibles: priorities(st).map(c => ({ c, x: st[c.id], m })) };
+  }));
+  const tous = parMat.flatMap(p => p.ev).sort((a, b) => String(b.date || b.createdAt || "").localeCompare(String(a.date || a.createdAt || "")));
+  out.push(h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, `${s.classe} · toutes les matières · vue d'ensemble`), h("h2", null, `Où en est ${s.prenom}`)))));
+  if (!tous.length) { out.push(h("div", { class: "empty" }, h("h3", null, "Aucune copie pour l'instant"), h("p", null, "Les statistiques apparaîtront dès la première copie analysée."))); return out; }
+  const avecNote = parMat.filter(p => p.avg != null);
+  const generale = avecNote.length ? avecNote.reduce((a, p) => a + p.avg, 0) / avecNote.length : null;
+  const evalTot = parMat.reduce((a, p) => a + p.evaluees.length, 0), acqTot = parMat.reduce((a, p) => a + p.acquises, 0);
+  out.push(h("div", { class: "grid g4" },
+    h("div", { class: "card stat" }, h("span", { class: "eyebrow" }, "Copies analysées"), h("span", { class: "big" }, tous.length)),
+    h("div", { class: "card stat" }, h("span", { class: "eyebrow" }, "Moyenne générale"), h("span", { class: "big" }, fmt(generale), h("small", null, " / 20"))),
+    h("div", { class: "card stat" }, h("span", { class: "eyebrow" }, "Compétences en cours ou acquises"), h("span", { class: "big" }, acqTot, h("small", null, ` / ${evalTot} évaluées`))),
+    h("div", { class: "card stat" }, h("span", { class: "eyebrow" }, "Matières évaluées"), h("span", { class: "big" }, avecNote.length, h("small", null, ` / ${MATIERES.length}`)))));
+
+  // Moyenne par matière
+  const lignes = parMat.filter(p => p.ev.length).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+  const couleur = v => v == null ? "var(--muted)" : v < 10 ? "var(--red, #d64545)" : v < 14 ? "#e0a23a" : "#2f9e5b";
+  const matCard = h("div", { class: "card" }, h("h3", null, "Moyenne par matière"),
+    h("div", { class: "bars" }, lignes.map(p => h("div", { class: "bar-row", style: "cursor:pointer", role: "button", tabindex: "0", title: "Ouvrir " + p.m, onclick: () => ouvrirMatiere(p.m) },
+      h("span", null, p.m, h("small", { class: "muted" }, ` · ${p.ev.length} copie${p.ev.length > 1 ? "s" : ""}`)),
+      h("div", { class: "bar-track" }, h("div", { class: "bar-fill", style: `width:${(p.avg ?? 0) / 20 * 100}%;background:${couleur(p.avg)}` })),
+      h("span", { class: "num" }, fmt(p.avg))))),
+    h("p", { class: "muted", style: "font-size:.85rem" }, "Moyenne des copies ramenées sur 20. La moyenne générale est la moyenne des matières (comme un bulletin). Touchez une matière pour l'ouvrir."));
+
+  // Erreurs, toutes matières
+  const errs = {}; for (const e of tous) for (const q of e.questions || []) { const t = q.typeErreur; if (t && t !== "aucune") errs[t] = (errs[t] || 0) + 1; }
+  const er = Object.entries(errs).sort((a, b) => b[1] - a[1]);
+  const errCard = h("div", { class: "card" }, h("h3", null, "Erreurs les plus fréquentes (toutes matières)"));
+  if (er.length) { const mx = er[0][1]; errCard.append(h("div", { class: "bars" }, er.slice(0, 7).map(([t, n]) => h("div", { class: "bar-row" }, h("span", null, t), h("div", { class: "bar-track" }, h("div", { class: "bar-fill", style: `width:${n / mx * 100}%` })), h("span", { class: "num muted" }, n))))); }
+  else errCard.append(h("p", { class: "muted" }, "Pas d'erreur relevée."));
+  errCard.append(sparkCard(tous));
+
+  // Priorités transversales
+  const prio = parMat.flatMap(p => p.faibles).sort((a, b) => (a.x.avg - b.x.avg) || (b.x.lost - a.x.lost) || (b.x.n - a.x.n)).slice(0, 3);
+  const pr = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Axes d'amélioration, toutes matières"), h("h2", null, "Les priorités du moment"))));
+  if (prio.length) pr.append(h("div", { class: "grid g3" }, prio.map(({ c, x, m }, i) => h("div", { class: "card prio" }, h("span", { class: "n" }, i + 1),
+    h("span", { class: "eyebrow" }, m), h("h3", null, c.label),
+    h("p", { class: "muted" }, `${x.n} observation${x.n > 1 ? "s" : ""}${x.lost ? ` · ${fmt(x.lost)} pts perdus` : ""}`),
+    h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, chip(x.level), h("button", { class: "link", type: "button", onclick: () => ouvrirMatiere(m, "reviser", c.id) }, "Réviser →"))))));
+  else pr.append(h("p", { class: "muted" }, "Aucune compétence en difficulté sur les copies analysées."));
+  out.push(pr);
+  out.push(h("div", { class: "grid g2" }, matCard, errCard));
+
+  // Profil transversal : même savoir-faire dans plusieurs matières
+  const dom = {};
+  for (const p of parMat) for (const c of COMPETENCES.filter(k => k.mat === p.m)) { const x = p.st[c.id]; if (!x || !x.n) continue; const d = dom[c.label] || (dom[c.label] = { sum: 0, n: 0, mats: new Set() }); d.sum += x.sum; d.n += x.n; d.mats.add(p.m); }
+  const trans = Object.entries(dom).map(([l, d]) => ({ l, avg: d.sum / d.n, lv: levelOf(d.sum / d.n), mats: [...d.mats] })).sort((a, b) => a.avg - b.avg);
+  if (trans.length) out.push(h("div", { class: "card" }, h("h3", null, "Savoir-faire communs à plusieurs matières"),
+    h("div", { class: "comp-list" }, trans.map(t => h("div", { class: "comp-row" }, h("span", null, t.l, h("br"), h("small", { class: "muted" }, t.mats.join(", "))), chip(t.lv), meter(t.lv)))),
+    h("p", { class: "muted", style: "font-size:.85rem" }, "Exemple : « Rédiger une réponse » regroupe l'histoire-géo, les sciences et les maths.")));
+
+  out.push(h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Archive"), h("h2", null, "Dernières copies"))), h("div", { class: "grid g2" }, tous.slice(0, 6).map(evalItem))));
+  return out;
+}
+
 /* ===== Service worker (application installable, ouverture hors connexion) ===== */
 if ("serviceWorker" in navigator) {
   // Mise à jour automatique : dès qu'une nouvelle version est installée, la page se recharge une fois.
