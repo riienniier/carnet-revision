@@ -26,15 +26,15 @@ function viewStudentForm() {
 /* ===== Ajouter une copie : photos ou PDF déposés dans l'application, puis analysés par Claude ===== */
 function mesCopiesEnAttente() { return (S.cours || []).filter(c => c.genre === "copie" && c.eleveId === sid()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
 function viewAjout() {
-  const s = student(), pages = [];
-  const matSel = selectMatiereAuto();
-  const titre = h("input", { type: "text", placeholder: "Ex. : contrôle sur Pythagore du 15 janvier", "aria-label": "Titre de l'évaluation", autocomplete: "off" });
-  const note = h("input", { type: "text", placeholder: "Ex. : 13/20 (facultatif)", "aria-label": "Note obtenue", autocomplete: "off" });
+  const s = student(), br = brouillon("copie"), pages = br.photos;
+  const matSel = brLier(br, "matiere", selectMatiereAuto());
+  const titre = brLier(br, "titre", h("input", { type: "text", placeholder: "Ex. : contrôle sur Pythagore du 15 janvier", "aria-label": "Titre de l'évaluation", autocomplete: "off" }));
+  const note = brLier(br, "note", h("input", { type: "text", placeholder: "Ex. : 13/20 (facultatif)", "aria-label": "Note obtenue", autocomplete: "off" }));
   const galerie = h("div", { class: "thumbs" });
   const msg = h("p", { class: "muted" }, S.copieMsg && Date.now() - S.copieMsgAt < 15000 ? S.copieMsg : "");
   const envoyer = h("button", { class: "btn primary big", type: "button", disabled: true }, "Envoyer");
   const peint = () => {
-    galerie.replaceChildren(...pages.map((p, i) => h("div", { class: "thumb" }, h("img", { src: p.url, alt: `Page ${i + 1}` }), h("button", { class: "rm", type: "button", "aria-label": `Retirer la page ${i + 1}`, onclick: () => { URL.revokeObjectURL(p.url); pages.splice(i, 1); peint(); } }, "×"))));
+    galerie.replaceChildren(...pages.map((p, i) => h("div", { class: "thumb" }, h("img", { src: p.url, alt: `Page ${i + 1}` }), h("button", { class: "rm", type: "button", "aria-label": `Retirer la page ${i + 1}`, onclick: () => { URL.revokeObjectURL(p.url); pages.splice(i, 1); brSauver(br); peint(); } }, "×"))));
     envoyer.disabled = !pages.length; envoyer.textContent = pages.length ? `Envoyer ${pages.length} page${pages.length > 1 ? "s" : ""}` : "Envoyer";
     camBtn.textContent = pages.length ? `📷 Photographier la page ${pages.length + 1}` : "📷 Prendre la 1re page en photo";
   };
@@ -44,7 +44,10 @@ function viewAjout() {
       try { for (const b of await pagesFromFile(f)) pages.push({ blob: b, url: URL.createObjectURL(b) }); }
       catch (_) { rate++; }
     }
-    msg.textContent = rate ? "Un fichier n'a pas pu être lu : utilise des photos (JPEG, PNG) ou un PDF." : ""; peint();
+    brSauver(br);
+    const texte = rate ? "Un fichier n'a pas pu être lu : utilise des photos (JPEG, PNG) ou un PDF." : "";
+    // Si l'écran a été redessiné pendant la prise de vue, on redessine le nouveau
+    if (galerie.isConnected) { msg.textContent = texte; peint(); } else { S.copieMsg = texte; S.copieMsgAt = Date.now(); render(); }
   }
   const camIn = h("input", { type: "file", accept: "image/*", capture: "environment", hidden: true, onchange: e => { ajouter([...e.target.files]); e.target.value = ""; } });
   const fileIn = h("input", { type: "file", accept: "image/*,application/pdf", multiple: true, hidden: true, onchange: e => { ajouter([...e.target.files]); e.target.value = ""; } });
@@ -66,7 +69,7 @@ function viewAjout() {
         if (error) throw error; chemins.push(path);
       }
       await S.db.collection("cours").add({ eleveId: sid(), genre: "copie", ...matiereEnvoyee(matSel), chapitre: null, titre: titre.value.trim() || "Évaluation du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim() ? "Note : " + note.value.trim() : "", photos: chemins, statut: "a_analyser", createdAt: new Date().toISOString() });
-      pages.forEach(p => URL.revokeObjectURL(p.url)); pages.length = 0; titre.value = ""; note.value = "";
+      brVider(br); titre.value = ""; note.value = "";
       S.copieMsgAt = Date.now(); S.copieMsg = "Envoyé ! Ton parent la transmet à Claude ; l'analyse apparaîtra ensuite dans « Copies », avec une fiche et un test sur tes erreurs.";
       msg.textContent = S.copieMsg; peint(); emit("cours");
     } catch (e) { msg.textContent = "L'envoi a échoué. Vérifie la connexion et réessaie."; envoyer.disabled = false; }

@@ -1201,28 +1201,67 @@ function revisionPieges(prof) {
    2. MES COURS : photos du cahier, par matière et chapitre
    ===================================================================== */
 async function compresser(file) {
-  const img = await createImageBitmap(file);
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (_) { img = await createImageBitmap(file); }
   const k = Math.min(1, 1800 / Math.max(img.width, img.height));
   const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
   return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("image")), "image/jpeg", 0.82));
 }
+/* Brouillons « Mes cours » et « Ajouter une copie » (19/12/2026).
+   Quand l'appareil photo ou la galerie s'ouvre, la page passe en arrière-plan ; au retour, l'application
+   se redessine (rafraîchissement des données) et les photos gardées dans l'écran étaient perdues.
+   Le brouillon vit donc dans S et dans IndexedDB (au cas où Android ferme l'onglet pendant la photo). */
+const BR_DB = "carnet-brouillons";
+function brIdb() { return new Promise((res, rej) => { const r = indexedDB.open(BR_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("br"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function brLire(cle) { try { const db = await brIdb(); return await new Promise(res => { const q = db.transaction("br").objectStore("br").get(cle); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (_) { return null; } }
+async function brEcrire(cle, val) { try { const db = await brIdb(); await new Promise(res => { const t = db.transaction("br", "readwrite"); val ? t.objectStore("br").put(val, cle) : t.objectStore("br").delete(cle); t.oncomplete = res; t.onerror = res; t.onabort = res; }); } catch (_) {} }
+function brouillon(type) {
+  const cle = type + "_" + sid();
+  S.brouillons ||= {};
+  let b = S.brouillons[cle];
+  if (!b) {
+    b = S.brouillons[cle] = { cle, photos: [], champs: {}, charge: false };
+    brLire(cle).then(v => {
+      b.charge = true;
+      if (v && (v.photos?.length || Object.values(v.champs || {}).some(Boolean)) && !b.photos.length) {
+        b.photos.push(...(v.photos || []).map(blob => ({ blob, url: URL.createObjectURL(blob) })));
+        b.champs = { ...(v.champs || {}), ...b.champs };
+        render();
+      }
+    });
+  }
+  return b;
+}
+function brSauver(b) { brEcrire(b.cle, b.photos.length || Object.values(b.champs).some(Boolean) ? { photos: b.photos.map(p => p.blob), champs: b.champs } : null); }
+function brVider(b) { b.photos.forEach(p => URL.revokeObjectURL(p.url)); b.photos.length = 0; b.champs = {}; brEcrire(b.cle, null); }
+/* Relie un champ au brouillon : valeur restaurée au redessin, enregistrée à chaque frappe */
+function brLier(b, nom, el) {
+  const v = b.champs[nom];
+  if (v != null && (!el.options || [...el.options].some(o => o.value === v))) el.value = v;
+  const maj = () => { b.champs[nom] = el.value; brSauver(b); };
+  el.addEventListener("input", maj); el.addEventListener("change", maj); return el;
+}
 function mesCours() { return (S.cours || []).filter(c => c.eleveId === sid() && c.genre !== "copie").sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
 function chapitresDe(m) { return (CHAPITRES[m] || []).map(([id, t]) => [m + ":" + id, id + " · " + t]); }
 function viewCours() {
-  const photos = [];
+  const br = brouillon("cours"), photos = br.photos;
   const matSel = selectMatiereAuto();
   const chapSel = h("select", { "aria-label": "Chapitre" });
   const majChap = () => chapSel.replaceChildren(h("option", { value: "" }, "Je ne sais pas / autre"), ...chapitresDe(matSel.value).map(([v, l]) => h("option", { value: v }, l)));
-  matSel.addEventListener("change", majChap); majChap();
-  const titre = h("input", { type: "text", placeholder: "Ex. : Thalès, cours du 12 janvier", "aria-label": "Titre du cours", autocomplete: "off" });
-  const note = h("textarea", { rows: 2, placeholder: "Facultatif : un contrôle prévu ? une notion pas comprise ?", "aria-label": "Remarque" });
+  brLier(br, "matiere", matSel); majChap(); matSel.addEventListener("change", () => { majChap(); br.champs.chapitre = ""; brSauver(br); }); brLier(br, "chapitre", chapSel);
+  const titre = brLier(br, "titre", h("input", { type: "text", placeholder: "Ex. : Thalès, cours du 12 janvier", "aria-label": "Titre du cours", autocomplete: "off" }));
+  const note = brLier(br, "remarque", h("textarea", { rows: 2, placeholder: "Facultatif : un contrôle prévu ? une notion pas comprise ?", "aria-label": "Remarque" }));
   const galerie = h("div", { class: "thumbs" }), msg = h("p", { class: "muted" }, S.coursMsg && Date.now() - S.coursMsgAt < 15000 ? S.coursMsg : "");
-  const peint = () => { galerie.replaceChildren(...photos.map((p, i) => h("div", { class: "thumb" }, h("img", { src: p.url, alt: `Page ${i + 1}` }), h("button", { class: "rm", type: "button", "aria-label": "Retirer la page", onclick: () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); peint(); } }, "×")))); envoyer.disabled = !photos.length; envoyer.textContent = photos.length ? `Envoyer ${photos.length} page${photos.length > 1 ? "s" : ""}` : "Envoyer"; };
+  const peint = () => { galerie.replaceChildren(...photos.map((p, i) => h("div", { class: "thumb" }, h("img", { src: p.url, alt: `Page ${i + 1}` }), h("button", { class: "rm", type: "button", "aria-label": "Retirer la page", onclick: () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); brSauver(br); peint(); } }, "×")))); envoyer.disabled = !photos.length; envoyer.textContent = photos.length ? `Envoyer ${photos.length} page${photos.length > 1 ? "s" : ""}` : "Envoyer"; };
   async function ajouter(files) {
-    msg.textContent = "Préparation des photos…";
-    for (const f of files) { try { const b = await compresser(f); photos.push({ blob: b, url: URL.createObjectURL(b) }); } catch (_) {} }
-    msg.textContent = ""; peint();
+    if (!files.length) return;
+    msg.textContent = "Préparation des photos…"; let rate = 0;
+    for (const f of files) { try { const b = await compresser(f); photos.push({ blob: b, url: URL.createObjectURL(b) }); } catch (_) { rate++; } }
+    brSauver(br);
+    const texte = rate ? `${rate} photo${rate > 1 ? "s n'ont" : " n'a"} pas pu être lue${rate > 1 ? "s" : ""}. Réessaie, ou choisis-la dans la galerie.` : "";
+    // Si l'écran a été redessiné pendant la prise de vue, on redessine le nouveau
+    if (galerie.isConnected) { msg.textContent = texte; peint(); } else { S.coursMsg = texte; S.coursMsgAt = Date.now(); render(); }
   }
   const camIn = h("input", { type: "file", accept: "image/*", capture: "environment", hidden: true, onchange: e => { ajouter([...e.target.files]); e.target.value = ""; } });
   const galIn = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true, onchange: e => { ajouter([...e.target.files]); e.target.value = ""; } });
@@ -1237,10 +1276,11 @@ function viewCours() {
       }
       S.coursMsgAt = Date.now(); S.coursMsg = "Envoyé ! Ton parent le transmet à Claude, puis la fiche du chapitre s'enrichit de ce que vous avez vu en classe.";
       await S.db.collection("cours").add({ eleveId: sid(), ...matiereEnvoyee(matSel), chapitre: chapSel.value || null, titre: titre.value.trim() || "Cours du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim(), photos: chemins, statut: "a_integrer", createdAt: new Date().toISOString() });
-      photos.forEach(p => URL.revokeObjectURL(p.url)); photos.length = 0; titre.value = ""; note.value = ""; peint();
+      brVider(br); titre.value = ""; note.value = ""; peint();
       msg.textContent = "Envoyé ! Ton parent le transmet à Claude, puis la fiche du chapitre s'enrichit de ce que vous avez vu en classe.";
     } catch (e) { msg.textContent = "L'envoi a échoué. Vérifie la connexion et réessaie."; envoyer.disabled = false; }
   } }, "Envoyer");
+  peint();
   const liste = mesCours();
   return [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Toutes les matières"), h("h2", null, "Mes cours")))),
     h("div", { class: "card" }, h("h3", null, "Ajouter un cours"),
@@ -1786,15 +1826,15 @@ function viewStudentForm() {
 /* ===== Ajouter une copie : photos ou PDF déposés dans l'application, puis analysés par Claude ===== */
 function mesCopiesEnAttente() { return (S.cours || []).filter(c => c.genre === "copie" && c.eleveId === sid()).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); }
 function viewAjout() {
-  const s = student(), pages = [];
-  const matSel = selectMatiereAuto();
-  const titre = h("input", { type: "text", placeholder: "Ex. : contrôle sur Pythagore du 15 janvier", "aria-label": "Titre de l'évaluation", autocomplete: "off" });
-  const note = h("input", { type: "text", placeholder: "Ex. : 13/20 (facultatif)", "aria-label": "Note obtenue", autocomplete: "off" });
+  const s = student(), br = brouillon("copie"), pages = br.photos;
+  const matSel = brLier(br, "matiere", selectMatiereAuto());
+  const titre = brLier(br, "titre", h("input", { type: "text", placeholder: "Ex. : contrôle sur Pythagore du 15 janvier", "aria-label": "Titre de l'évaluation", autocomplete: "off" }));
+  const note = brLier(br, "note", h("input", { type: "text", placeholder: "Ex. : 13/20 (facultatif)", "aria-label": "Note obtenue", autocomplete: "off" }));
   const galerie = h("div", { class: "thumbs" });
   const msg = h("p", { class: "muted" }, S.copieMsg && Date.now() - S.copieMsgAt < 15000 ? S.copieMsg : "");
   const envoyer = h("button", { class: "btn primary big", type: "button", disabled: true }, "Envoyer");
   const peint = () => {
-    galerie.replaceChildren(...pages.map((p, i) => h("div", { class: "thumb" }, h("img", { src: p.url, alt: `Page ${i + 1}` }), h("button", { class: "rm", type: "button", "aria-label": `Retirer la page ${i + 1}`, onclick: () => { URL.revokeObjectURL(p.url); pages.splice(i, 1); peint(); } }, "×"))));
+    galerie.replaceChildren(...pages.map((p, i) => h("div", { class: "thumb" }, h("img", { src: p.url, alt: `Page ${i + 1}` }), h("button", { class: "rm", type: "button", "aria-label": `Retirer la page ${i + 1}`, onclick: () => { URL.revokeObjectURL(p.url); pages.splice(i, 1); brSauver(br); peint(); } }, "×"))));
     envoyer.disabled = !pages.length; envoyer.textContent = pages.length ? `Envoyer ${pages.length} page${pages.length > 1 ? "s" : ""}` : "Envoyer";
     camBtn.textContent = pages.length ? `📷 Photographier la page ${pages.length + 1}` : "📷 Prendre la 1re page en photo";
   };
@@ -1804,7 +1844,10 @@ function viewAjout() {
       try { for (const b of await pagesFromFile(f)) pages.push({ blob: b, url: URL.createObjectURL(b) }); }
       catch (_) { rate++; }
     }
-    msg.textContent = rate ? "Un fichier n'a pas pu être lu : utilise des photos (JPEG, PNG) ou un PDF." : ""; peint();
+    brSauver(br);
+    const texte = rate ? "Un fichier n'a pas pu être lu : utilise des photos (JPEG, PNG) ou un PDF." : "";
+    // Si l'écran a été redessiné pendant la prise de vue, on redessine le nouveau
+    if (galerie.isConnected) { msg.textContent = texte; peint(); } else { S.copieMsg = texte; S.copieMsgAt = Date.now(); render(); }
   }
   const camIn = h("input", { type: "file", accept: "image/*", capture: "environment", hidden: true, onchange: e => { ajouter([...e.target.files]); e.target.value = ""; } });
   const fileIn = h("input", { type: "file", accept: "image/*,application/pdf", multiple: true, hidden: true, onchange: e => { ajouter([...e.target.files]); e.target.value = ""; } });
@@ -1826,7 +1869,7 @@ function viewAjout() {
         if (error) throw error; chemins.push(path);
       }
       await S.db.collection("cours").add({ eleveId: sid(), genre: "copie", ...matiereEnvoyee(matSel), chapitre: null, titre: titre.value.trim() || "Évaluation du " + new Date().toLocaleDateString("fr-FR"), remarque: note.value.trim() ? "Note : " + note.value.trim() : "", photos: chemins, statut: "a_analyser", createdAt: new Date().toISOString() });
-      pages.forEach(p => URL.revokeObjectURL(p.url)); pages.length = 0; titre.value = ""; note.value = "";
+      brVider(br); titre.value = ""; note.value = "";
       S.copieMsgAt = Date.now(); S.copieMsg = "Envoyé ! Ton parent la transmet à Claude ; l'analyse apparaîtra ensuite dans « Copies », avec une fiche et un test sur tes erreurs.";
       msg.textContent = S.copieMsg; peint(); emit("cours");
     } catch (e) { msg.textContent = "L'envoi a échoué. Vérifie la connexion et réessaie."; envoyer.disabled = false; }
