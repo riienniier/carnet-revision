@@ -51,10 +51,10 @@ js = js.replace("La génération par l'IA n'est pas disponible dans cette vue.",
 
 
 # ===== Modules du 16/12/2026 (soir) : Dictées, Mes cours, Annales =====
-js = rep(js, '["reviser","Réviser"],["programme","Programme"]]', '["reviser","Réviser"],["planning","Planning"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]]')
-js = rep(js, "const ICONS={", "const ICONS={planning:'<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"10\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"13\" rx=\"1\"/>',dictee:'<path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/>',cours:'<path d=\"M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/>',")
-js = rep(js, '["dash","copies","reviser","programme","parent"].includes(nv[0])', '["dash","copies","reviser","programme","parent","dictee","cours","planning"].includes(nv[0])')
-js = rep(js, "programme:viewProgramme};", "programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning};")
+js = rep(js, '["reviser","Réviser"],["programme","Programme"]]', '["reviser","Réviser"],["planning","Planning"],["prepa","Prépa"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]]')
+js = rep(js, "const ICONS={", "const ICONS={prepa:'<path d=\"M12 3l9 5-9 5-9-5z\"/><path d=\"M7 10.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5\"/>',planning:'<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"10\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"13\" rx=\"1\"/>',dictee:'<path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/>',cours:'<path d=\"M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/>',")
+js = rep(js, '["dash","copies","reviser","programme","parent"].includes(nv[0])', '["dash","copies","reviser","programme","parent","dictee","cours","planning","prepa"].includes(nv[0])')
+js = rep(js, "programme:viewProgramme};", "programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning,prepa:viewPrepa};")
 js = rep(js, 'const revs=myRevs().filter(r=>r.competence===c.id&&r.type!=="chapitre");', 'const revs=myRevs().filter(r=>r.competence===c.id&&r.type!=="chapitre"&&r.type!=="annale");')
 js = rep(js, "let pending=5;", "let pending=7;")
 js = rep(js, 'sub("progres","progress",true);', 'sub("progres","progress",true);sub("dictees","dictees",true);sub("cours","cours");')
@@ -65,7 +65,7 @@ js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu
 
 shim = (ROOT / "web/src/shim.js").read_text(encoding="utf-8")
 over = (ROOT / "web/src/overrides.js").read_text(encoding="utf-8")
-extras = (ROOT / "web/src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/officiel.js").read_text(encoding="utf-8")
+extras = (ROOT / "web/src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/officiel.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/prepa.js").read_text(encoding="utf-8")
 app_js = js + "\n\n" + shim + "\n\n" + extras + "\n\n" + over
 
 extra_css = """
@@ -129,6 +129,17 @@ input[type=email],input[type=password]{border:0;border-radius:10px;background:va
 .blk.doc .doc-txt p{margin:.3em 0;line-height:1.6}
 .enclasse{border-left:4px solid var(--tint)}
 .video{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.pp-taches{display:flex;flex-direction:column;gap:8px}
+.pp-tache{display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:12px;background:var(--surface);padding:10px 12px;font:inherit;color:inherit;cursor:pointer;min-height:56px}
+.pp-tache.fait{opacity:.6}
+.pp-tache .pp-ic{width:40px;height:40px;border-radius:20px;background:var(--tint);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.pp-tache.fait .pp-ic{background:#2f9e5b}
+.pp-hist{display:flex;gap:6px;margin:8px 0}
+.pp-pt{width:16px;height:16px;border-radius:8px;background:var(--rule)}
+.pp-pt.ok{background:#2f9e5b}.pp-pt.cur{border:2px solid var(--tint);background:transparent}
+.pp-carte .chip{align-self:flex-start}
+.pp-carte{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;cursor:pointer;border:0}
+.pp-chrono{font-variant-numeric:tabular-nums;font-size:1.2rem}
 .officiel{border-left:4px solid var(--tint)}
 .officiel .attendus li{margin:4px 0}
 .officiel .off-liens{display:flex;flex-direction:column;gap:2px;margin-top:6px}

@@ -32,6 +32,8 @@ L'ancien code reste dans le dépôt privé `ScolarIA-App` (branche `master`).
 
 - **Contenu officiel éduscol** (22/12/2026, `dev/src/officiel.js`, concaténé après planning.js) : `OFFICIEL[chapitre]` = attendus de fin de 3e reformulés + liens vers les documents officiels, affichés dans chaque fiche (`carteOfficiel`) ; `SUJETS_OFFICIELS` + `EPREUVE_2027` (note de service du 11/09/2026) affichés en tête de « Sujets du brevet » (`carteSujetsOfficiels`). Contenus éduscol sous licence Etalab 2.0. À partir de la session 2027, les sujets portent sur le programme de 3e ; technologie et EMC suivent leurs programmes 2024 en 3e depuis la rentrée 2026.
 
+- **Prépa ingénieur** (22/12/2026, onglet « Prépa », `dev/src/prepa.js`) : 1 h par semaine sur le modèle des classes prépas, pour préparer la spécialité SI au lycée puis les concours. Semaines alternées (référence `PREPA_REF` = 28/12/2026, semaine DS) : semaine DS = un devoir surveillé d'1 h avec chrono, corrigé et barème à cocher ; semaine khôlle = méthode (15 min) + défi d'approfondissement à indices (30 min) + khôlle orale de 15 min menée par le parent (question de cours, exercice, relances, grille sur 20, visibles par le parent seulement). Contenus : `docs` coll `revisions`, `type:"prepa"`, `genre` methode|ds|defi|kholle, `matiere:"Prépa"`, id `prepa-<clé>` (m1-m6, ds1-ds2, d1-d8, k1-k4 le 22/12). Suivi et régularité dans `progres/<eleve>_prepa` {semaines, ds, defis, kholles, methodes}.
+
 ## Règles
 - L'utilisateur, David, n'est pas développeur : expliquer en français simple, faire valider chaque étape.
 - Mineur : garder les garde-fous (consigne système, pas de chat libre, quota, journal, mention IA). Données minimales, pas de nom de famille, hébergement UE.
