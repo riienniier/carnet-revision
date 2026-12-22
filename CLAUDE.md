@@ -30,6 +30,8 @@ L'ancien code reste dans le dépôt privé `ScolarIA-App` (branche `master`).
 
 - **Détection automatique de la matière** (17/12/2026, `extras.js` : `selectMatiereAuto`, `matiereEnvoyee`, `aideAuto`) : dans « Ajouter une copie » et « Mes cours », le choix par défaut « 🔍 Détection automatique » enregistre `matiere:"À détecter"`, `matiereAuto:true`. Claude lit la matière sur la page au moment de l'analyse (toujours, même si une matière a été choisie) et corrige la fiche `cours` avant d'analyser.
 
+- **Contenu officiel éduscol** (22/12/2026, `dev/src/officiel.js`, concaténé après planning.js) : `OFFICIEL[chapitre]` = attendus de fin de 3e reformulés + liens vers les documents officiels, affichés dans chaque fiche (`carteOfficiel`) ; `SUJETS_OFFICIELS` + `EPREUVE_2027` (note de service du 11/09/2026) affichés en tête de « Sujets du brevet » (`carteSujetsOfficiels`). Contenus éduscol sous licence Etalab 2.0. À partir de la session 2027, les sujets portent sur le programme de 3e ; technologie et EMC suivent leurs programmes 2024 en 3e depuis la rentrée 2026.
+
 ## Règles
 - L'utilisateur, David, n'est pas développeur : expliquer en français simple, faire valider chaque étape.
 - Mineur : garder les garde-fous (consigne système, pas de chat libre, quota, journal, mention IA). Données minimales, pas de nom de famille, hébergement UE.

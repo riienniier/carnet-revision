@@ -497,12 +497,12 @@ function carteEnClasse(f) {
    3. ANNALES DU BREVET
    ===================================================================== */
 const SOURCES_BREVET = {
-  "Français": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
-  "Mathématiques": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales de maths du brevet corrigées (Groupe Réussite)", "https://www.groupe-reussite.fr/ressources/annales-brevet-maths/"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"]],
-  "Physique-chimie": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
-  "SVT": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
-  "Technologie": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
-  "Histoire-géographie-EMC": [["Sujets officiels du brevet et leurs corrigés (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]]
+  "Français": [["Les épreuves du brevet expliquées (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
+  "Mathématiques": [["Les épreuves du brevet expliquées (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales de maths du brevet corrigées (Groupe Réussite)", "https://www.groupe-reussite.fr/ressources/annales-brevet-maths/"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"]],
+  "Physique-chimie": [["Les épreuves du brevet expliquées (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
+  "SVT": [["Les épreuves du brevet expliquées (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
+  "Technologie": [["Les épreuves du brevet expliquées (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]],
+  "Histoire-géographie-EMC": [["Les épreuves du brevet expliquées (éduscol)", "https://eduscol.education.gouv.fr/5607/les-epreuves-du-dnb"], ["Annales du brevet par matière (L'Étudiant)", "https://www.letudiant.fr/college/annales-du-brevet.html"], ["Annales du brevet avec corrigés (Schoolmouv)", "https://www.schoolmouv.fr/annales-brevet"]]
 };
 function mesAnnales() { return S.revs.filter(r => r.eleveId === sid() && r.type === "annale" && r.matiere === S.matiere).sort((a, b) => String(b.contenu?.annee || "").localeCompare(String(a.contenu?.annee || "")) || String(a.titre).localeCompare(String(b.titre))); }
 function viewAnnales(s, modes) {
@@ -510,12 +510,13 @@ function viewAnnales(s, modes) {
   const head = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, `${S.matiere} · entraînement au brevet`), h("h2", null, "Sujets du brevet")), modes),
     h("p", { class: "muted" }, "Exercices construits sur le modèle des sujets du brevet des dix dernières années, avec la référence du sujet d'origine et sa correction détaillée."));
   const src = SOURCES_BREVET[S.matiere];
-  const liens = src ? h("div", { class: "card" }, h("h3", null, "Les vrais sujets, pour aller plus loin"), h("ul", { class: "ul" }, src.map(([t, u]) => h("li", null, lienExt(u, t))))) : null;
-  if (!as.length) return [head, h("p", { class: "muted" }, src ? "Pas encore de sujet type brevet dans cette matière." : "Pas d'épreuve écrite du brevet dans cette matière : entraîne-toi avec les fiches du programme."), liens];
+  const off = carteSujetsOfficiels(S.matiere);
+  const liens = src ? h("div", { class: "card" }, h("h3", null, "Corrigés et autres annales"), h("ul", { class: "ul" }, src.map(([t, u]) => h("li", null, lienExt(u, t))))) : null;
+  if (!as.length) return [head, off, h("p", { class: "muted" }, src ? "Pas encore de sujet type brevet dans cette matière." : "Pas d'épreuve écrite du brevet dans cette matière : entraîne-toi avec les fiches du programme."), liens];
   const res = myResults();
   const tag = a => { const sc = res.filter(z => z.revisionId === a.id).sort((x, y) => String(y.date).localeCompare(String(x.date)))[0]; return sc ? chip(levelOf(sc.score / sc.total * 3)) : h("span", { class: "chip cn" }, a.contenu?.annee || "Sujet"); };
   const side = h("div", { class: "side" }, as.map(a => h("button", { type: "button", "aria-current": String(a.id === cur.id), onclick: () => go("reviser", a.id) }, h("span", null, a.titre), tag(a))));
-  return [head, h("div", { class: "split" }, side, panneauAnnale(cur)), liens];
+  return [head, off, h("div", { class: "split" }, side, panneauAnnale(cur)), liens];
 }
 function panneauAnnale(a) {
   const c = a.contenu || {};

@@ -61,11 +61,11 @@ js = rep(js, 'sub("progres","progress",true);', 'sub("progres","progress",true);
 js = rep(js, 'const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(prog===(k==="prog")),',
              'const rm=["perso","brevet","interro"].includes(S.revMode)?S.revMode:"prog";const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["interro","Interro adaptée"],["brevet","Sujets du brevet"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(rm===k),')
 js = rep(js, "if(prog)return viewProgrammeComplet(s,modes);", "if(rm===\"interro\")return viewInterro(s,modes);if(rm===\"brevet\")return viewAnnales(s,modes);if(prog)return viewProgrammeComplet(s,modes);")
-js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));', 'if(f){if((f.contenu?.enClasse||[]).length)panel.append(carteEnClasse(f));if((f.contenu?.videos||[]).length||S.role===\"parent\")panel.append(carteVideos(f));panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));')
+js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));', 'if(f){if((f.contenu?.enClasse||[]).length)panel.append(carteEnClasse(f));if((f.contenu?.videos||[]).length||S.role===\"parent\")panel.append(carteVideos(f));const co=carteOfficiel(f);if(co)panel.append(co);panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));')
 
 shim = (ROOT / "web/src/shim.js").read_text(encoding="utf-8")
 over = (ROOT / "web/src/overrides.js").read_text(encoding="utf-8")
-extras = (ROOT / "web/src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/planning.js").read_text(encoding="utf-8")
+extras = (ROOT / "web/src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/officiel.js").read_text(encoding="utf-8")
 app_js = js + "\n\n" + shim + "\n\n" + extras + "\n\n" + over
 
 extra_css = """
@@ -77,8 +77,8 @@ extra_css = """
 @media (max-width:560px){.kanban{grid-template-columns:1fr}}
 .kcol{background:var(--none-soft,#f2f2f7);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
 .khead{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:.92rem;padding:2px 4px}
-.kcard{background:#fff;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-left:4px solid var(--accent,#5856d6)}
-.kcard.today{outline:2px solid var(--accent,#5856d6);outline-offset:-2px}
+.kcard{background:#fff;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-left:4px solid var(--tint)}
+.kcard.today{outline:2px solid var(--tint);outline-offset:-2px}
 .kcard.ctl{border-left-color:#ff9500}
 .kcard.done{opacity:.62}
 .kmeta{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
@@ -129,6 +129,9 @@ input[type=email],input[type=password]{border:0;border-radius:10px;background:va
 .blk.doc .doc-txt p{margin:.3em 0;line-height:1.6}
 .enclasse{border-left:4px solid var(--tint)}
 .video{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.officiel{border-left:4px solid var(--tint)}
+.officiel .attendus li{margin:4px 0}
+.officiel .off-liens{display:flex;flex-direction:column;gap:2px;margin-top:6px}
 .video-cadre{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
 .video-cadre iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .foot{margin-top:28px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-top:.5px solid var(--rule-strong);padding-top:12px}
