@@ -314,6 +314,12 @@ input[type=email],input[type=password]{border:0;border-radius:10px;background:va
 .blk.doc .doc-txt p{margin:.3em 0;line-height:1.6}
 .enclasse{border-left:4px solid var(--tint)}
 .video{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+[hidden]{display:none!important}
+.cz{display:flex;flex-direction:column;gap:10px}
+.cz-q{font-size:1.25rem;font-weight:600;margin:4px 0}
+.cz-rep{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:10px}
+.culture-art h3{margin:14px 0 2px}
+.culture-art p{line-height:1.6}
 .pp-taches{display:flex;flex-direction:column;gap:8px}
 .pp-tache{display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:12px;background:var(--surface);padding:10px 12px;font:inherit;color:inherit;cursor:pointer;min-height:56px}
 .pp-tache.fait{opacity:.6}
