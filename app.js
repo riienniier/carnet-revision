@@ -54,7 +54,7 @@ function levelOf(avg){if(avg==null)return null;return avg<.75?0:avg<1.5?1:avg<2.
 
 /* ========== État ========== */
 const S={progress:[],db:null,assets:null,sample:null,limits:null,students:[],evals:[],revs:[],results:[],studentId:null,view:"dash",param:null,ready:false,dbMissing:false,draft:null};
-try{S.studentId=localStorage.getItem("cr.student");S.matiere=localStorage.getItem("cr.matiere");S.revMode=localStorage.getItem("cr.revmode");const nv=JSON.parse(localStorage.getItem("cr.nav")||"null");if(Array.isArray(nv)&&["dash","copies","reviser","programme","parent","dictee","cours","planning","prepa","culture"].includes(nv[0])){S.view=nv[0];S.param=nv[1]??null;}}catch(e){}
+try{S.studentId=localStorage.getItem("cr.student");S.matiere=localStorage.getItem("cr.matiere");S.revMode=localStorage.getItem("cr.revmode");const nv=JSON.parse(localStorage.getItem("cr.nav")||"null");if(Array.isArray(nv)&&["dash","copies","reviser","programme","parent","dictee","cours","planning","prepa","culture","numerique"].includes(nv[0])){S.view=nv[0];S.param=nv[1]??null;}}catch(e){}
 if(!MATIERES.includes(S.matiere))S.matiere="Français";
 
 /* ========== Utilitaires DOM ========== */
@@ -90,8 +90,8 @@ function priorities(st){
 function errorCounts(){const m={};for(const e of myEvals())for(const q of e.questions||[]){const t=q.typeErreur;if(t&&t!=="aucune")m[t]=(m[t]||0)+1;}return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
 
 /* ========== Navigation ========== */
-const TABS=[["dash","Accueil"],["copies","Copies"],["reviser","Réviser"],["planning","Planning"],["prepa","Prépa"],["culture","Culture"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]];
-const ICONS={culture:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',prepa:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M7 10.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>',planning:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',dictee:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',cours:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',parent:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',copies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',ajout:'<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><circle cx="12" cy="12" r="3.5"/>',reviser:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/>',programme:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
+const TABS=[["dash","Accueil"],["copies","Copies"],["reviser","Réviser"],["planning","Planning"],["prepa","Prépa"],["culture","Culture"],["numerique","Numérique"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]];
+const ICONS={numerique:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>',culture:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',prepa:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M7 10.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>',planning:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',dictee:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',cours:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',parent:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',copies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',ajout:'<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><circle cx="12" cy="12" r="3.5"/>',reviser:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/>',programme:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
 function icon(n){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.8");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");s.innerHTML=ICONS[n]||"";return s;}
 function go(view,param=null){S.view=view;S.param=param;try{localStorage.setItem("cr.nav",JSON.stringify([view,param]))}catch(_){}render();window.scrollTo(0,0);}
 function renderChrome(){
@@ -115,7 +115,7 @@ function render(){
   if(S.view==="parent"&&S.role==="parent"&&S.students.length){v.replaceChildren(...viewParent(),footer());return;}
   if(!S.students.length||S.view==="eleve"){v.replaceChildren(viewStudentForm());return;}
   if(!student()){S.studentId=S.students[0].id;}
-  const map={dash:viewDash,copies:viewCopies,copie:viewCopie,ajout:viewAjout,reviser:viewReviser,programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning,prepa:viewPrepa,culture:viewCulture};
+  const map={dash:viewDash,copies:viewCopies,copie:viewCopie,ajout:viewAjout,reviser:viewReviser,programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning,prepa:viewPrepa,culture:viewCulture,numerique:viewNumerique};
   v.replaceChildren(...[].concat((map[S.view]||viewDash)()),footer());
 }
 
@@ -2190,6 +2190,8 @@ function toutesCartes() {
   S.revs.filter(r => r.eleveId === sid() && r.type === "chapitre").forEach(f => (f.contenu?.vocabulaire || []).forEach((v, i) => {
     if (v?.mot && v?.def) out.push({ id: "vo:" + f.id + ":" + i, q: `Que signifie « ${v.mot} » ?`, r: v.def, mat: f.matiere, src: f.titre });
   }));
+  if (typeof cartesNumerique === "function") out.push(...cartesNumerique());
+  (etatCulture().lectures || []).forEach(l => (l.cartes || []).forEach((c, i) => { if (c.q && c.r) out.push({ id: "le:" + l.id + ":" + i, q: c.q, r: c.r, mat: l.matiere || "Lectures", src: l.titre, art: "le:" + l.id }); }));
   return out;
 }
 function etatCartes() { const p = lireProgresLocal("cartes") || {}; return { c: {}, jours: {}, ...p }; }
@@ -2266,23 +2268,26 @@ function viewCulture() {
   const out = [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Culture générale · méthode de mémorisation"), h("h2", null, "Culture"))),
     h("p", { class: "muted" }, "Chaque jour, 10 minutes de cartes. Chaque semaine, un article lié à tes cours, puis une courte production écrite. La culture générale, c'est ce qui fait la différence dans une copie, à l'oral et plus tard aux concours."))];
   out.push(carteSeance());
+  out.push(carteLectures(et));
   const mats = [...new Set(arts.map(a => a.matiere))];
   mats.forEach(m => out.push(h("section", null, h("h2", null, m), h("div", { class: "grid g2" }, arts.filter(a => a.matiere === m).map(a => h("button", { class: "card pp-carte", type: "button", onclick: () => go("culture", a.id) },
-    h("span", { class: "eyebrow" }, [a.chapitre ? (a.chapitre.split(":")[1] + " · ") : "", a.theme || ""].join("")), h("b", null, a.titre), a.resume ? h("span", { class: "muted", style: "font-size:.88rem" }, a.resume) : null,
+    h("span", { class: "eyebrow" }, [a.chapitre ? (a.chapitre.slice(a.chapitre.lastIndexOf(":") + 1) + " · ") : "", a.theme || ""].join("")), h("b", null, a.titre), a.resume ? h("span", { class: "muted", style: "font-size:.88rem" }, a.resume) : null,
     et.prod[a.id] ? h("span", { class: "chip c3" }, "Lu et rédigé") : et.lus[a.id] ? h("span", { class: "chip c2" }, "Lu") : null))))));
   if (!arts.length) out.push(h("p", { class: "muted" }, "Les premiers articles arrivent bientôt."));
   return out;
 }
 function detailCulture(a, et) {
   const c = a.contenu || {}, out = [];
-  const ch = a.chapitre && typeof CHAPITRES !== "undefined" ? (CHAPITRES[a.matiere] || []).find(([id]) => a.matiere + ":" + id === a.chapitre) : null;
+  // chapitre = « Matière:ID » ; la matière peut différer de celle de l'article (ex. Histoire des arts → H1)
+  const chM = a.chapitre ? a.chapitre.slice(0, a.chapitre.lastIndexOf(":")) : null, chId = a.chapitre ? a.chapitre.slice(a.chapitre.lastIndexOf(":") + 1) : null;
+  const ch = chM && typeof CHAPITRES !== "undefined" ? (CHAPITRES[chM] || []).find(([id]) => id === chId) : null;
   out.push(h("section", null, h("button", { class: "link", type: "button", onclick: () => go("culture") }, "← Culture"),
-    h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, [a.matiere, ch ? `${ch[0]} · ${ch[1]}` : null].filter(Boolean).join(" · ")), h("h2", null, a.titre)))));
+    h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, [a.matiere, ch ? `${chM === a.matiere ? "" : chM + " "}${ch[0]} · ${ch[1]}` : null].filter(Boolean).join(" · ")), h("h2", null, a.titre)))));
   const art = h("div", { class: "card culture-art" });
   if (c.accroche) art.append(h("p", { class: "hook" }, rt(c.accroche)));
   (c.sections || []).forEach(s => art.append(h("h3", null, s.titre), ...String(s.texte || "").split("\n").map(l => h("p", null, rt(l)))));
   if ((c.saviezVous || []).length) art.append(h("div", { class: "blk memo" }, h("span", { class: "eyebrow" }, "Le savais-tu ?"), h("ul", { class: "ul" }, c.saviezVous.map(t => h("li", null, rt(t))))));
-  if (c.lienCours) art.append(h("div", { class: "blk ret" }, h("span", { class: "eyebrow" }, "Le lien avec ton cours"), h("p", null, rt(c.lienCours)), ch ? h("button", { class: "link", type: "button", onclick: () => { S.matiere = a.matiere; S.revMode = "prog"; go("reviser", a.chapitre); } }, "Ouvrir la fiche du chapitre") : null));
+  if (c.lienCours) art.append(h("div", { class: "blk ret" }, h("span", { class: "eyebrow" }, "Le lien avec ton cours"), h("p", null, rt(c.lienCours)), ch ? h("button", { class: "link", type: "button", onclick: () => { S.matiere = chM; S.revMode = "prog"; go("reviser", a.chapitre); } }, "Ouvrir la fiche du chapitre") : null));
   if ((c.aVoir || []).length) art.append(h("div", { class: "blk" }, h("span", { class: "eyebrow" }, "Pour aller plus loin (livres, films, lieux)"), h("ul", { class: "ul" }, c.aVoir.map(t => h("li", null, rt(t))))));
   if (!et.lus[a.id]) art.append(h("button", { class: "btn primary", type: "button", onclick: async () => { const p = etatCulture(); p.lus[a.id] = new Date().toISOString(); await saveProgres("culture", p); render(); } }, "J'ai lu : ajouter ses cartes à mes révisions"));
   else art.append(h("span", { class: "chip c3" }, `Lu le ${dateFr(et.lus[a.id])} · ${(c.cartes || []).length} cartes dans tes révisions`));
@@ -2308,6 +2313,190 @@ function productionCulture(a, et) {
       msg.textContent = (await saveProgres("culture", q)) ? "Enregistré : ton parent pourra le lire." : "Gardé sur cet appareil.";
     } }, "Enregistrer ma production"), msg),
     S.role === "parent" && sv.texte ? h("p", { class: "muted", style: "font-size:.85rem" }, `Rédigé le ${dateFr(sv.date)}. Vous pouvez en discuter avec lui ou l'envoyer à Claude pour une correction détaillée.`) : null);
+}
+
+/* « Mes lectures » (22/12/2026) : Raphaël note un article lu dans son magazine
+   de sciences (Epsiloon) ou ailleurs : résumé en 5 lignes + 2 cartes qu'il écrit
+   lui-même, qui rejoignent ses cartes du jour. Stocké dans progres culture.lectures. */
+function carteLectures(et) {
+  const lect = (et.lectures || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const box = h("div", { class: "card" }, h("span", { class: "eyebrow" }, "Mes lectures · Epsiloon et autres"), h("h3", null, "J'ai lu un article"),
+    h("p", { class: "muted", style: "font-size:.88rem" }, "Après un article de ton magazine de sciences : résume-le en quelques lignes, relie-le à un chapitre, et écris 2 questions avec leurs réponses. Elles reviendront dans tes cartes du jour. Fabriquer ses propres questions est une des meilleures façons de retenir."));
+  const f = h("div", { class: "lect-form", hidden: true });
+  const titre = h("input", { type: "text", placeholder: "Titre de l'article", "aria-label": "Titre de l'article" });
+  const source = h("input", { type: "text", placeholder: "Source (ex. Epsiloon n° …)", "aria-label": "Source" }); source.value = "Epsiloon";
+  const mats = typeof CHAPITRES !== "undefined" ? Object.keys(CHAPITRES) : [];
+  const mat = h("select", { "aria-label": "Matière" }, h("option", { value: "" }, "Matière la plus proche"), mats.map(m => h("option", { value: m }, m)));
+  const res = h("textarea", { rows: 5, placeholder: "Résumé : de quoi parle l'article ? Qu'as-tu appris de surprenant ? (au moins 30 mots)", "aria-label": "Résumé" });
+  const qs = [0, 1].map(i => [h("input", { type: "text", placeholder: `Question ${i + 1}`, "aria-label": `Question ${i + 1}` }), h("input", { type: "text", placeholder: `Réponse ${i + 1}`, "aria-label": `Réponse ${i + 1}` })]);
+  const msg = h("span", { class: "muted save" });
+  f.append(titre, source, mat, res, ...qs.flat(), h("div", { class: "form-row" }, h("button", { class: "btn primary", type: "button", onclick: async () => {
+    if (!titre.value.trim()) { msg.textContent = "Indique le titre."; return; }
+    if (res.value.trim().split(/\s+/).length < 30) { msg.textContent = "Résumé : au moins 30 mots."; return; }
+    if (qs.some(([q, r]) => !q.value.trim() || !r.value.trim())) { msg.textContent = "Écris 2 questions avec leurs réponses."; return; }
+    const p = etatCulture(); p.lectures = p.lectures || [];
+    p.lectures.push({ id: Date.now().toString(36), date: new Date().toISOString(), titre: titre.value.trim(), source: source.value.trim(), matiere: mat.value || "Lectures", resume: res.value.trim(), cartes: qs.map(([q, r]) => ({ q: q.value.trim(), r: r.value.trim() })) });
+    msg.textContent = (await saveProgres("culture", p)) ? "Enregistré : tes 2 cartes rejoignent tes révisions." : "Gardé sur cet appareil.";
+    setTimeout(render, 900);
+  } }, "Enregistrer ma lecture"), msg));
+  box.append(h("button", { class: "btn small", type: "button", onclick: e => { f.hidden = !f.hidden; e.target.textContent = f.hidden ? "Ajouter une lecture" : "Fermer"; } }, "Ajouter une lecture"), f);
+  if (lect.length) box.append(h("p", { class: "muted", style: "font-size:.85rem;margin-top:10px" }, `${lect.length} lecture${lect.length > 1 ? "s" : ""} notée${lect.length > 1 ? "s" : ""}`),
+    h("ul", { class: "ul" }, lect.slice(0, S.role === "parent" ? 20 : 5).map(l => h("li", null, h("b", null, l.titre), ` · ${l.source || ""} · ${dateFr(l.date)}`, S.role === "parent" ? h("p", { class: "muted", style: "font-size:.85rem" }, l.resume) : null))));
+  return box;
+}
+
+
+/* =====================================================================
+   Module « Numérique » (22/12/2026, demandé par David)
+   1. Préparation de la certification Pix de 3e (16 compétences du CRCN,
+      5 domaines). Le parent recopie les niveaux affichés sur le profil Pix
+      de Raphaël ; l'application estime le score et propose la compétence
+      de la semaine. Chaque compétence : fiche, mission pratique, quiz, cartes.
+   2. « Travailler avec l'IA » : comprendre, quand, comment et pour quel gain,
+      sans jamais utiliser d'IA dans l'application (exercices sur des
+      exemples écrits à l'avance).
+   Contenus : docs coll « revisions », type « numerique », genre pix|ia.
+   Suivi : progres <eleve>_numerique {niveaux, majNiveaux, quiz, missions, prod}.
+   ===================================================================== */
+const PIX_DOMAINES = [
+  ["1", "Information et données", [["1.1", "Mener une recherche et une veille d'information"], ["1.2", "Gérer des données"], ["1.3", "Traiter des données"]]],
+  ["2", "Communication et collaboration", [["2.1", "Interagir"], ["2.2", "Partager et publier"], ["2.3", "Collaborer"], ["2.4", "S'insérer dans le monde numérique"]]],
+  ["3", "Création de contenu", [["3.1", "Développer des documents textuels"], ["3.2", "Développer des documents multimédia"], ["3.3", "Adapter les documents à leur finalité"], ["3.4", "Programmer"]]],
+  ["4", "Protection et sécurité", [["4.1", "Sécuriser l'environnement numérique"], ["4.2", "Protéger les données personnelles et la vie privée"], ["4.3", "Protéger la santé, le bien-être et l'environnement"]]],
+  ["5", "Environnement numérique", [["5.1", "Résoudre des problèmes techniques"], ["5.2", "Construire un environnement numérique"]]]
+];
+const PIX_CODES = PIX_DOMAINES.flatMap(d => d[2].map(c => c[0]));
+const PIX_PALIERS = [[0, "Pré-novice"], [64, "Novice 1"], [128, "Novice 2"], [256, "Indépendant 1"], [384, "Indépendant 2"], [512, "Avancé 1"], [640, "Avancé 2"], [768, "Expert 1"]];
+const PIX_ATTENDU = 256, PIX_OBJECTIF = 512; // attendu en 3e (BO n° 6 du 5/02/2026) ; objectif « très bon niveau »
+const PIX_LIEN = "https://app.pix.fr";
+
+function etatNum() { const p = lireProgresLocal("numerique") || {}; return { niveaux: {}, quiz: {}, missions: {}, prod: {}, ...p }; }
+async function majNum(fn) { const p = JSON.parse(JSON.stringify(etatNum())); fn(p); return saveProgres("numerique", p); }
+function docsNum(genre) {
+  return S.revs.filter(r => r.eleveId === sid() && r.type === "numerique" && (!genre || r.genre === genre))
+    .sort((a, b) => (Number(a.ordre) || 99) - (Number(b.ordre) || 99));
+}
+function scorePix(niv) { return Math.min(1024, PIX_CODES.reduce((s, c) => s + 8 * (Number(niv[c]) || 0), 0)); }
+function palierPix(score) { let l = PIX_PALIERS[0][1]; PIX_PALIERS.forEach(([s, n]) => { if (score >= s) l = n; }); return l; }
+function competenceSemaine(et) {
+  // la plus faible, en évitant celles dont le quiz est déjà réussi à 80 % ou plus
+  const docs = docsNum("pix"), ok = id => { const q = et.quiz[id]; return q && q.score / q.total >= .8; };
+  const cand = docs.filter(d => !ok(d.id));
+  return (cand.length ? cand : docs).sort((a, b) => (Number(et.niveaux[a.code]) || 0) - (Number(et.niveaux[b.code]) || 0) || (Number(a.ordre) || 0) - (Number(b.ordre) || 0))[0];
+}
+function barre(v, max, cls) { return h("div", { class: "nm-barre " + (cls || "") }, h("i", { style: `width:${Math.max(2, Math.min(100, 100 * v / max))}%` })); }
+
+function viewNumerique() {
+  const et = etatNum();
+  if (S.param) { const d = docsNum().find(x => x.id === S.param); if (d) return detailNum(d, et); if (S.param === "niveaux") return saisieNiveaux(et); }
+  const out = [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Certification Pix · intelligence artificielle"), h("h2", null, "Numérique"))),
+    h("p", { class: "muted" }, "Une compétence Pix par semaine (15 à 20 minutes) et une leçon sur l'IA de temps en temps. Le numérique, c'est un outil d'ingénieur : autant le maîtriser vraiment."))];
+  // Carte certification
+  const score = scorePix(et.niveaux), renseigne = Object.keys(et.niveaux).length > 0;
+  out.push(h("div", { class: "card" }, h("span", { class: "eyebrow" }, "Certification Pix de 3e · entre mars et juin 2027"),
+    h("h3", null, renseigne ? `Score estimé : ${score} pix · ${palierPix(score)}` : "Niveaux pas encore renseignés"),
+    barre(score, 1024), h("div", { class: "nm-reperes" }, h("span", null, `Attendu en 3e : ${PIX_ATTENDU} pix (Indépendant 1)`), h("span", null, `Objectif de Raphaël : ${PIX_OBJECTIF} pix (Avancé 1)`)),
+    h("p", { class: "muted", style: "font-size:.85rem" }, renseigne ? `Niveaux recopiés depuis le profil Pix le ${dateFr(et.majNiveaux)}. Estimation : 8 pix par niveau et par compétence.` : "Ouvrez le profil Pix de Raphaël (via l'ENT du collège) et recopiez le niveau de chaque compétence."),
+    h("div", { class: "form-row" }, S.role === "parent" ? h("button", { class: "btn small primary", type: "button", onclick: () => go("numerique", "niveaux") }, "Mettre à jour les niveaux") : null,
+      h("a", { class: "btn small", href: PIX_LIEN, target: "_blank", rel: "noopener" }, "Ouvrir Pix"))));
+  const sem = competenceSemaine(et);
+  if (sem) out.push(h("button", { class: "card pp-carte nm-semaine", type: "button", onclick: () => go("numerique", sem.id) }, h("span", { class: "eyebrow" }, "Compétence de la semaine"), h("b", null, `${sem.code} · ${sem.titre}`), h("span", { class: "muted", style: "font-size:.88rem" }, "Lis la fiche, fais la mission sur ordinateur, réussis le quiz, puis travaille cette compétence sur Pix.")));
+  // Compétences par domaine
+  const pix = docsNum("pix");
+  PIX_DOMAINES.forEach(([n, nom, comps]) => out.push(h("section", null, h("h2", null, `${n}. ${nom}`), h("div", { class: "grid g2" }, comps.map(([code, titre]) => {
+    const d = pix.find(x => x.code === code), q = d && et.quiz[d.id], niv = Number(et.niveaux[code]) || 0;
+    return h("button", { class: "card pp-carte", type: "button", disabled: !d, onclick: () => d && go("numerique", d.id) }, h("span", { class: "eyebrow" }, `${code} · niveau ${niv} / 8`), h("b", null, titre), barre(niv, 8, niv >= 4 ? "ok" : ""),
+      q ? h("span", { class: "chip " + (q.score / q.total >= .8 ? "c3" : "c1") }, `Quiz : ${q.score} / ${q.total}`) : d ? null : h("span", { class: "muted", style: "font-size:.82rem" }, "Fiche à venir"));
+  })))));
+  // Cours IA
+  const ia = docsNum("ia");
+  if (ia.length) out.push(h("section", null, h("h2", null, "Travailler avec l'IA"),
+    h("p", { class: "muted" }, "Comprendre comment marchent les IA génératives, quand elles font gagner du temps, quand elles font perdre des apprentissages, et comment s'en servir proprement. Les exercices se font sur des exemples préparés : on n'utilise pas d'IA ici."),
+    h("div", { class: "grid g2" }, ia.map(d => { const q = et.quiz[d.id]; return h("button", { class: "card pp-carte", type: "button", onclick: () => go("numerique", d.id) }, h("span", { class: "eyebrow" }, `Leçon ${d.ordre}${d.duree ? " · " + d.duree : ""}`), h("b", null, d.titre), d.resume ? h("span", { class: "muted", style: "font-size:.88rem" }, d.resume) : null, q ? h("span", { class: "chip " + (q.score / q.total >= .8 ? "c3" : "c1") }, `Exercices : ${q.score} / ${q.total}`) : null); }))));
+  return out;
+}
+
+function saisieNiveaux(et) {
+  const champs = {};
+  const out = [h("section", null, h("button", { class: "link", type: "button", onclick: () => go("numerique") }, "← Numérique"), h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Espace parent"), h("h2", null, "Niveaux Pix de Raphaël"))),
+    h("p", { class: "muted" }, "Sur Pix, onglet « Compétences » : chaque compétence affiche un niveau de 0 à 8. Recopiez-les ici."))];
+  const card = h("div", { class: "card" });
+  PIX_DOMAINES.forEach(([n, nom, comps]) => { card.append(h("h3", null, `${n}. ${nom}`)); comps.forEach(([code, titre]) => {
+    const s = h("select", { "aria-label": titre }, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(v => h("option", { value: v }, String(v)))); s.value = String(Number(et.niveaux[code]) || 0); champs[code] = s;
+    card.append(h("label", { class: "nm-ligne" }, h("span", null, `${code} · ${titre}`), s)); }); });
+  const msg = h("span", { class: "muted save" });
+  card.append(h("div", { class: "form-row" }, h("button", { class: "btn primary", type: "button", onclick: async () => {
+    const ok = await majNum(p => { PIX_CODES.forEach(c => p.niveaux[c] = Number(champs[c].value)); p.majNiveaux = new Date().toISOString(); });
+    msg.textContent = ok ? "Enregistré." : "Gardé sur cet appareil."; setTimeout(() => go("numerique"), 600);
+  } }, "Enregistrer"), msg));
+  out.push(card);
+  return out;
+}
+
+function detailNum(d, et) {
+  const c = d.contenu || {}, out = [];
+  out.push(h("section", null, h("button", { class: "link", type: "button", onclick: () => go("numerique") }, "← Numérique"),
+    h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, d.genre === "pix" ? `Compétence Pix ${d.code} · ${d.domaine || ""}` : `Travailler avec l'IA · leçon ${d.ordre}`), h("h2", null, d.titre)))));
+  const art = h("div", { class: "card culture-art" });
+  if (d.genre === "pix") art.append(h("p", { class: "muted", style: "font-size:.88rem" }, `Ton niveau actuel : ${Number(et.niveaux[d.code]) || 0} / 8 · visé : ${c.niveauVise || 4} / 8`));
+  if (c.accroche) art.append(h("p", { class: "hook" }, rt(c.accroche)));
+  (c.sections || []).forEach(s => art.append(h("h3", null, s.titre), ...String(s.texte || "").split("\n").map(l => h("p", null, rt(l)))));
+  if ((c.points || []).length) art.append(h("div", { class: "blk ret" }, h("span", { class: "eyebrow" }, "À savoir faire"), h("ul", { class: "ul" }, c.points.map(t => h("li", null, rt(t))))));
+  if ((c.pieges || []).length) art.append(h("div", { class: "blk memo" }, h("span", { class: "eyebrow" }, "Pièges fréquents"), h("ul", { class: "ul" }, c.pieges.map(t => h("li", null, rt(t))))));
+  out.push(art);
+  if (c.mission) {
+    const fait = et.missions[d.id];
+    out.push(h("div", { class: "card" }, h("span", { class: "eyebrow" }, "Mission pratique" + (c.mission.duree ? " · " + c.mission.duree : "")), h("h3", null, c.mission.titre),
+      h("ol", { class: "ul" }, (c.mission.etapes || []).map(t => h("li", null, rt(t)))),
+      fait ? h("span", { class: "chip c3" }, `Faite le ${dateFr(fait)}`) : h("button", { class: "btn small primary", type: "button", onclick: async () => { await majNum(p => p.missions[d.id] = new Date().toISOString()); render(); } }, "Mission terminée")));
+  }
+  if ((c.quiz || []).length) out.push(quizNum(d, et));
+  if (c.production) out.push(productionNum(d, et));
+  if ((c.cartes || []).length) out.push(h("p", { class: "muted", style: "font-size:.85rem" }, `${c.cartes.length} cartes de cette ${d.genre === "pix" ? "fiche" : "leçon"} rejoignent tes cartes du jour (onglet Culture) dès que le quiz est fait.`));
+  return out;
+}
+
+function quizNum(d, et) {
+  const qs = d.contenu.quiz, rep = {}, prec = et.quiz[d.id];
+  const box = h("div", { class: "card" }, h("span", { class: "eyebrow" }, "Quiz" + (prec ? ` · dernier score ${prec.score} / ${prec.total}` : "")), h("h3", null, "Vérifie que tu as compris"));
+  const blocs = qs.map((q, i) => {
+    const fb = h("div", { class: "nm-fb", hidden: true });
+    // ordre des choix mélangé à chaque affichage (la bonne réponse ne reste pas à la même place)
+    const ordre = q.choix.map((_, k) => k); for (let j = ordre.length - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); [ordre[j], ordre[r]] = [ordre[r], ordre[j]]; }
+    const opts = ordre.map(k => h("label", { class: "crit" }, h("input", { type: "radio", name: `q${d.id}${i}`, onchange: () => rep[i] = k }), h("span", null, rt(q.choix[k]))));
+    return { el: h("div", { class: "nm-q" }, h("p", null, h("b", null, `${i + 1}. `), rt(q.q)), ...opts, fb), fb, q };
+  });
+  blocs.forEach(b => box.append(b.el));
+  const msg = h("span", { class: "muted save" });
+  box.append(h("div", { class: "form-row" }, h("button", { class: "btn primary", type: "button", onclick: async () => {
+    if (Object.keys(rep).length < qs.length) { msg.textContent = "Réponds à toutes les questions."; return; }
+    let score = 0; const erreurs = [];
+    blocs.forEach((b, i) => { const ok = rep[i] === b.q.bonne; if (ok) score++; else erreurs.push(i);
+      b.fb.hidden = false; b.fb.className = "nm-fb " + (ok ? "ok" : "ko"); b.fb.replaceChildren(h("b", null, ok ? "Juste. " : `Non : la bonne réponse est « ${b.q.choix[b.q.bonne]} ». `), rt(b.q.expl || "")); });
+    await majNum(p => p.quiz[d.id] = { score, total: qs.length, erreurs, date: new Date().toISOString(), essais: ((p.quiz[d.id] || {}).essais || 0) + 1 });
+    msg.textContent = `${score} / ${qs.length}` + (score / qs.length >= .8 ? " : bravo, c'est acquis." : " : relis les explications et recommence dans quelques jours.");
+  } }, "Valider mes réponses"), msg));
+  return box;
+}
+
+function productionNum(d, et) {
+  const p = d.contenu.production, sv = et.prod[d.id] || {};
+  const ta = h("textarea", { rows: 6, placeholder: "Phrases complètes, au brouillon d'abord si tu veux.", "aria-label": "Ta réponse" }); ta.value = sv.texte || "";
+  const msg = h("span", { class: "muted save" });
+  return h("div", { class: "card" }, h("span", { class: "eyebrow" }, "À toi d'écrire"), h("p", { class: "hook" }, rt(p.consigne)), p.aide ? h("p", { class: "muted", style: "font-size:.88rem" }, rt(p.aide)) : null, ta,
+    (p.criteres || []).length ? h("ul", { class: "ul", style: "font-size:.88rem" }, p.criteres.map(t => h("li", null, rt(t)))) : null,
+    h("div", { class: "form-row" }, h("button", { class: "btn primary", type: "button", onclick: async () => {
+      if (ta.value.trim().split(/\s+/).length < 20) { msg.textContent = "Écris au moins 20 mots."; return; }
+      const ok = await majNum(q => q.prod[d.id] = { texte: ta.value.trim(), date: new Date().toISOString() });
+      msg.textContent = ok ? "Enregistré : ton parent pourra le lire." : "Gardé sur cet appareil.";
+    } }, "Enregistrer"), msg));
+}
+
+// Cartes des fiches Pix et leçons IA : ajoutées aux cartes du jour une fois le quiz fait
+function cartesNumerique() {
+  const et = etatNum(), out = [];
+  docsNum().filter(d => et.quiz[d.id]).forEach(d => (d.contenu?.cartes || []).forEach((c, i) => out.push({ id: "nu:" + d.id + ":" + i, q: c.q, r: c.r, mat: "Numérique", src: d.titre, art: d.id })));
+  return out;
 }
 
 

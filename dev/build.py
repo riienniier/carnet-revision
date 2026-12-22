@@ -51,10 +51,10 @@ js = js.replace("La génération par l'IA n'est pas disponible dans cette vue.",
 
 
 # ===== Modules du 16/12/2026 (soir) : Dictées, Mes cours, Annales =====
-js = rep(js, '["reviser","Réviser"],["programme","Programme"]]', '["reviser","Réviser"],["planning","Planning"],["prepa","Prépa"],["culture","Culture"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]]')
-js = rep(js, "const ICONS={", "const ICONS={culture:'<path d=\"M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21V5\"/><path d=\"M9 7h6\"/>',prepa:'<path d=\"M12 3l9 5-9 5-9-5z\"/><path d=\"M7 10.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5\"/>',planning:'<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"10\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"13\" rx=\"1\"/>',dictee:'<path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/>',cours:'<path d=\"M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/>',")
-js = rep(js, '["dash","copies","reviser","programme","parent"].includes(nv[0])', '["dash","copies","reviser","programme","parent","dictee","cours","planning","prepa","culture"].includes(nv[0])')
-js = rep(js, "programme:viewProgramme};", "programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning,prepa:viewPrepa,culture:viewCulture};")
+js = rep(js, '["reviser","Réviser"],["programme","Programme"]]', '["reviser","Réviser"],["planning","Planning"],["prepa","Prépa"],["culture","Culture"],["numerique","Numérique"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]]')
+js = rep(js, "const ICONS={", "const ICONS={numerique:'<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8\"/><path d=\"M12 16v4\"/>',culture:'<path d=\"M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z\"/><path d=\"M4 21V5\"/><path d=\"M9 7h6\"/>',prepa:'<path d=\"M12 3l9 5-9 5-9-5z\"/><path d=\"M7 10.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5\"/>',planning:'<rect x=\"3\" y=\"4\" width=\"5\" height=\"16\" rx=\"1\"/><rect x=\"10\" y=\"4\" width=\"5\" height=\"10\" rx=\"1\"/><rect x=\"17\" y=\"4\" width=\"4\" height=\"13\" rx=\"1\"/>',dictee:'<path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/>',cours:'<path d=\"M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/>',")
+js = rep(js, '["dash","copies","reviser","programme","parent"].includes(nv[0])', '["dash","copies","reviser","programme","parent","dictee","cours","planning","prepa","culture","numerique"].includes(nv[0])')
+js = rep(js, "programme:viewProgramme};", "programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning,prepa:viewPrepa,culture:viewCulture,numerique:viewNumerique};")
 js = rep(js, 'const revs=myRevs().filter(r=>r.competence===c.id&&r.type!=="chapitre");', 'const revs=myRevs().filter(r=>r.competence===c.id&&r.type!=="chapitre"&&r.type!=="annale");')
 js = rep(js, "let pending=5;", "let pending=7;")
 js = rep(js, 'sub("progres","progress",true);', 'sub("progres","progress",true);sub("dictees","dictees",true);sub("cours","cours");')
@@ -65,7 +65,7 @@ js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu
 
 shim = (ROOT / "web/src/shim.js").read_text(encoding="utf-8")
 over = (ROOT / "web/src/overrides.js").read_text(encoding="utf-8")
-extras = (ROOT / "web/src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/officiel.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/prepa.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/culture.js").read_text(encoding="utf-8")
+extras = (ROOT / "web/src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/officiel.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/prepa.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/culture.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/numerique.js").read_text(encoding="utf-8")
 app_js = js + "\n\n" + shim + "\n\n" + extras + "\n\n" + over
 
 extra_css = """
@@ -134,6 +134,19 @@ input[type=email],input[type=password]{border:0;border-radius:10px;background:va
 .cz-q{font-size:1.25rem;font-weight:600;margin:4px 0}
 .cz-rep{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:10px}
 .culture-art h3{margin:14px 0 2px}
+nav.tabs{width:min(820px,calc(100% - 16px))}
+nav.tabs .tab{min-width:0;padding:4px 2px}
+@media (max-width:700px){nav.tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}nav.tabs .tab{flex:0 0 auto;min-width:58px}}
+.lect-form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.nm-barre{height:8px;border-radius:4px;background:var(--fill,#e5e5ea);overflow:hidden;margin:6px 0}
+.nm-barre i{display:block;height:100%;background:var(--tint)}
+.nm-barre.ok i{background:#34c759}
+.nm-reperes{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.8rem;color:var(--muted,#6e6e73)}
+.nm-ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--sep,#e5e5ea)}
+.nm-ligne select{width:auto;min-width:64px}
+.nm-q{padding:10px 0;border-bottom:1px solid var(--sep,#e5e5ea)}
+.nm-fb{margin-top:6px;padding:8px 10px;border-radius:10px;font-size:.9rem}
+.nm-fb.ok{background:#e3f7e8}.nm-fb.ko{background:#fdecea}
 .culture-art p{line-height:1.6}
 .pp-taches{display:flex;flex-direction:column;gap:8px}
 .pp-tache{display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:12px;background:var(--surface);padding:10px 12px;font:inherit;color:inherit;cursor:pointer;min-height:56px}

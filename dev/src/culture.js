@@ -23,6 +23,8 @@ function toutesCartes() {
   S.revs.filter(r => r.eleveId === sid() && r.type === "chapitre").forEach(f => (f.contenu?.vocabulaire || []).forEach((v, i) => {
     if (v?.mot && v?.def) out.push({ id: "vo:" + f.id + ":" + i, q: `Que signifie « ${v.mot} » ?`, r: v.def, mat: f.matiere, src: f.titre });
   }));
+  if (typeof cartesNumerique === "function") out.push(...cartesNumerique());
+  (etatCulture().lectures || []).forEach(l => (l.cartes || []).forEach((c, i) => { if (c.q && c.r) out.push({ id: "le:" + l.id + ":" + i, q: c.q, r: c.r, mat: l.matiere || "Lectures", src: l.titre, art: "le:" + l.id }); }));
   return out;
 }
 function etatCartes() { const p = lireProgresLocal("cartes") || {}; return { c: {}, jours: {}, ...p }; }
@@ -99,23 +101,26 @@ function viewCulture() {
   const out = [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Culture générale · méthode de mémorisation"), h("h2", null, "Culture"))),
     h("p", { class: "muted" }, "Chaque jour, 10 minutes de cartes. Chaque semaine, un article lié à tes cours, puis une courte production écrite. La culture générale, c'est ce qui fait la différence dans une copie, à l'oral et plus tard aux concours."))];
   out.push(carteSeance());
+  out.push(carteLectures(et));
   const mats = [...new Set(arts.map(a => a.matiere))];
   mats.forEach(m => out.push(h("section", null, h("h2", null, m), h("div", { class: "grid g2" }, arts.filter(a => a.matiere === m).map(a => h("button", { class: "card pp-carte", type: "button", onclick: () => go("culture", a.id) },
-    h("span", { class: "eyebrow" }, [a.chapitre ? (a.chapitre.split(":")[1] + " · ") : "", a.theme || ""].join("")), h("b", null, a.titre), a.resume ? h("span", { class: "muted", style: "font-size:.88rem" }, a.resume) : null,
+    h("span", { class: "eyebrow" }, [a.chapitre ? (a.chapitre.slice(a.chapitre.lastIndexOf(":") + 1) + " · ") : "", a.theme || ""].join("")), h("b", null, a.titre), a.resume ? h("span", { class: "muted", style: "font-size:.88rem" }, a.resume) : null,
     et.prod[a.id] ? h("span", { class: "chip c3" }, "Lu et rédigé") : et.lus[a.id] ? h("span", { class: "chip c2" }, "Lu") : null))))));
   if (!arts.length) out.push(h("p", { class: "muted" }, "Les premiers articles arrivent bientôt."));
   return out;
 }
 function detailCulture(a, et) {
   const c = a.contenu || {}, out = [];
-  const ch = a.chapitre && typeof CHAPITRES !== "undefined" ? (CHAPITRES[a.matiere] || []).find(([id]) => a.matiere + ":" + id === a.chapitre) : null;
+  // chapitre = « Matière:ID » ; la matière peut différer de celle de l'article (ex. Histoire des arts → H1)
+  const chM = a.chapitre ? a.chapitre.slice(0, a.chapitre.lastIndexOf(":")) : null, chId = a.chapitre ? a.chapitre.slice(a.chapitre.lastIndexOf(":") + 1) : null;
+  const ch = chM && typeof CHAPITRES !== "undefined" ? (CHAPITRES[chM] || []).find(([id]) => id === chId) : null;
   out.push(h("section", null, h("button", { class: "link", type: "button", onclick: () => go("culture") }, "← Culture"),
-    h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, [a.matiere, ch ? `${ch[0]} · ${ch[1]}` : null].filter(Boolean).join(" · ")), h("h2", null, a.titre)))));
+    h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, [a.matiere, ch ? `${chM === a.matiere ? "" : chM + " "}${ch[0]} · ${ch[1]}` : null].filter(Boolean).join(" · ")), h("h2", null, a.titre)))));
   const art = h("div", { class: "card culture-art" });
   if (c.accroche) art.append(h("p", { class: "hook" }, rt(c.accroche)));
   (c.sections || []).forEach(s => art.append(h("h3", null, s.titre), ...String(s.texte || "").split("\n").map(l => h("p", null, rt(l)))));
   if ((c.saviezVous || []).length) art.append(h("div", { class: "blk memo" }, h("span", { class: "eyebrow" }, "Le savais-tu ?"), h("ul", { class: "ul" }, c.saviezVous.map(t => h("li", null, rt(t))))));
-  if (c.lienCours) art.append(h("div", { class: "blk ret" }, h("span", { class: "eyebrow" }, "Le lien avec ton cours"), h("p", null, rt(c.lienCours)), ch ? h("button", { class: "link", type: "button", onclick: () => { S.matiere = a.matiere; S.revMode = "prog"; go("reviser", a.chapitre); } }, "Ouvrir la fiche du chapitre") : null));
+  if (c.lienCours) art.append(h("div", { class: "blk ret" }, h("span", { class: "eyebrow" }, "Le lien avec ton cours"), h("p", null, rt(c.lienCours)), ch ? h("button", { class: "link", type: "button", onclick: () => { S.matiere = chM; S.revMode = "prog"; go("reviser", a.chapitre); } }, "Ouvrir la fiche du chapitre") : null));
   if ((c.aVoir || []).length) art.append(h("div", { class: "blk" }, h("span", { class: "eyebrow" }, "Pour aller plus loin (livres, films, lieux)"), h("ul", { class: "ul" }, c.aVoir.map(t => h("li", null, rt(t))))));
   if (!et.lus[a.id]) art.append(h("button", { class: "btn primary", type: "button", onclick: async () => { const p = etatCulture(); p.lus[a.id] = new Date().toISOString(); await saveProgres("culture", p); render(); } }, "J'ai lu : ajouter ses cartes à mes révisions"));
   else art.append(h("span", { class: "chip c3" }, `Lu le ${dateFr(et.lus[a.id])} · ${(c.cartes || []).length} cartes dans tes révisions`));
@@ -141,4 +146,34 @@ function productionCulture(a, et) {
       msg.textContent = (await saveProgres("culture", q)) ? "Enregistré : ton parent pourra le lire." : "Gardé sur cet appareil.";
     } }, "Enregistrer ma production"), msg),
     S.role === "parent" && sv.texte ? h("p", { class: "muted", style: "font-size:.85rem" }, `Rédigé le ${dateFr(sv.date)}. Vous pouvez en discuter avec lui ou l'envoyer à Claude pour une correction détaillée.`) : null);
+}
+
+/* « Mes lectures » (22/12/2026) : Raphaël note un article lu dans son magazine
+   de sciences (Epsiloon) ou ailleurs : résumé en 5 lignes + 2 cartes qu'il écrit
+   lui-même, qui rejoignent ses cartes du jour. Stocké dans progres culture.lectures. */
+function carteLectures(et) {
+  const lect = (et.lectures || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const box = h("div", { class: "card" }, h("span", { class: "eyebrow" }, "Mes lectures · Epsiloon et autres"), h("h3", null, "J'ai lu un article"),
+    h("p", { class: "muted", style: "font-size:.88rem" }, "Après un article de ton magazine de sciences : résume-le en quelques lignes, relie-le à un chapitre, et écris 2 questions avec leurs réponses. Elles reviendront dans tes cartes du jour. Fabriquer ses propres questions est une des meilleures façons de retenir."));
+  const f = h("div", { class: "lect-form", hidden: true });
+  const titre = h("input", { type: "text", placeholder: "Titre de l'article", "aria-label": "Titre de l'article" });
+  const source = h("input", { type: "text", placeholder: "Source (ex. Epsiloon n° …)", "aria-label": "Source" }); source.value = "Epsiloon";
+  const mats = typeof CHAPITRES !== "undefined" ? Object.keys(CHAPITRES) : [];
+  const mat = h("select", { "aria-label": "Matière" }, h("option", { value: "" }, "Matière la plus proche"), mats.map(m => h("option", { value: m }, m)));
+  const res = h("textarea", { rows: 5, placeholder: "Résumé : de quoi parle l'article ? Qu'as-tu appris de surprenant ? (au moins 30 mots)", "aria-label": "Résumé" });
+  const qs = [0, 1].map(i => [h("input", { type: "text", placeholder: `Question ${i + 1}`, "aria-label": `Question ${i + 1}` }), h("input", { type: "text", placeholder: `Réponse ${i + 1}`, "aria-label": `Réponse ${i + 1}` })]);
+  const msg = h("span", { class: "muted save" });
+  f.append(titre, source, mat, res, ...qs.flat(), h("div", { class: "form-row" }, h("button", { class: "btn primary", type: "button", onclick: async () => {
+    if (!titre.value.trim()) { msg.textContent = "Indique le titre."; return; }
+    if (res.value.trim().split(/\s+/).length < 30) { msg.textContent = "Résumé : au moins 30 mots."; return; }
+    if (qs.some(([q, r]) => !q.value.trim() || !r.value.trim())) { msg.textContent = "Écris 2 questions avec leurs réponses."; return; }
+    const p = etatCulture(); p.lectures = p.lectures || [];
+    p.lectures.push({ id: Date.now().toString(36), date: new Date().toISOString(), titre: titre.value.trim(), source: source.value.trim(), matiere: mat.value || "Lectures", resume: res.value.trim(), cartes: qs.map(([q, r]) => ({ q: q.value.trim(), r: r.value.trim() })) });
+    msg.textContent = (await saveProgres("culture", p)) ? "Enregistré : tes 2 cartes rejoignent tes révisions." : "Gardé sur cet appareil.";
+    setTimeout(render, 900);
+  } }, "Enregistrer ma lecture"), msg));
+  box.append(h("button", { class: "btn small", type: "button", onclick: e => { f.hidden = !f.hidden; e.target.textContent = f.hidden ? "Ajouter une lecture" : "Fermer"; } }, "Ajouter une lecture"), f);
+  if (lect.length) box.append(h("p", { class: "muted", style: "font-size:.85rem;margin-top:10px" }, `${lect.length} lecture${lect.length > 1 ? "s" : ""} notée${lect.length > 1 ? "s" : ""}`),
+    h("ul", { class: "ul" }, lect.slice(0, S.role === "parent" ? 20 : 5).map(l => h("li", null, h("b", null, l.titre), ` · ${l.source || ""} · ${dateFr(l.date)}`, S.role === "parent" ? h("p", { class: "muted", style: "font-size:.85rem" }, l.resume) : null))));
+  return box;
 }
