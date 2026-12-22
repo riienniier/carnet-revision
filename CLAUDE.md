@@ -41,6 +41,8 @@ L'ancien code reste dans le dépôt privé `ScolarIA-App` (branche `master`).
 - **Mes lectures** (22/12/2026, Culture, `carteLectures`) : après un article d'Epsiloon (magazine de sciences auquel Raphaël est abonné) ou autre, résumé ≥ 30 mots + 2 cartes écrites par lui, dans `progres/<eleve>_culture.lectures` ; ses cartes entrent dans les cartes du jour (ids `le:`). Le parent voit les résumés.
 - Barre d'onglets : largeur 820 px max, défilement horizontal sous 700 px.
 
+- **Programme Pix et Planning** (22/12/2026) : `PROGRAMME_PIX` (12 semaines du 21/12/2026 au 08/03/2027 : 2 compétences par semaine mardi et jeudi, + mercredi en vacances ; leçon IA le vendredi ; semaines de révision ciblée sur les 3 plus faibles, interros mélangées, bilan), puis entretien hebdomadaire jusqu'au 11/06/2027. Date de certification saisie dans l'onglet (`numerique.dateCertif`) : cartes J-7, J-2, J-1 et jour J. `cartesPixSemaine(lundi)` et `cartesPrepaSemaine(lundi)` (prepa.js : méthode lundi, défi mercredi, khôlle ou DS dimanche) sont ajoutées par `cartesSemaine` ; ces cartes ont `auto()` et se cochent seules quand le quiz / le travail est enregistré. Vues `numerique/memo` (fiche mémo imprimable des 16 compétences + IA) et `numerique/interro` (interro mélangée 10 ou 20 questions, pondérée par niveaux faibles et erreurs, historique `numerique.interros`).
+
 ## Règles
 - L'utilisateur, David, n'est pas développeur : expliquer en français simple, faire valider chaque étape.
 - Mineur : garder les garde-fous (consigne système, pas de chat libre, quota, journal, mention IA). Données minimales, pas de nom de famille, hébergement UE.

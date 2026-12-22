@@ -156,3 +156,16 @@ function detailKholle(d, e) {
   maj();
   return out;
 }
+
+/* Cartes du Planning (22/12/2026) : semaine DS = DS d'1 h le dimanche ;
+   semaine khôlle = méthode le lundi, défi le mercredi, khôlle avec le parent le dimanche. */
+function cartesPrepaSemaine(lundi) {
+  if (lundi < lundiDe(PREPA_DEBUT)) return [];
+  const et = prepaEtat(), type = semaineType(lundi), out = [];
+  const jour = { ds: 6, methode: 0, defi: 2, kholle: 6 }, noms = { ds: "Devoir surveillé (1 h, chrono)", methode: "Méthode", defi: "Défi d'approfondissement", kholle: "Khôlle orale avec ton parent" };
+  tachesSemaine(lundi, et).forEach(t => {
+    if (!t.doc) return;
+    out.push({ id: `prepa_${lundi}_${t.k}`, date: plusJ(lundi, jour[t.k]), type: "prepa", genre: t.k, doc: t.doc.id, titre: "Prépa · " + noms[t.k], sous: t.doc.titre + (type === "ds" ? " · semaine DS" : " · semaine khôlle"), duree: t.min, auto: () => !!(prepaEtat().semaines[lundi] || {})[t.k] });
+  });
+  return out;
+}

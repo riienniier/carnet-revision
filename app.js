@@ -1696,10 +1696,12 @@ function cartesSemaine(lundi) {
     });
     if (c.date >= lundi && c.date < fin) add({ id: `ctl_${c.id}_jour`, date: c.date, type: "ctl-jour", ctl: c, titre: "Contrôle de " + c.matiere + (c.titre ? " (" + c.titre + ")" : ""), sous: "Le jour J : relis seulement « L'essentiel ».", duree: 0 });
   }
+  if (typeof cartesPrepaSemaine === "function") cartesPrepaSemaine(lundi).forEach(add);
+  if (typeof cartesPixSemaine === "function") cartesPixSemaine(lundi).forEach(add);
   for (const x of planning().perso || []) if (x.date >= lundi && x.date < fin) add({ ...x, type: "perso" });
   return cartes.sort((a, b) => a.date.localeCompare(b.date) || ordreType(a) - ordreType(b));
 }
-function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "photos", "ctl-copie", "perso"].indexOf(c.type); }
+function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "prepa", "pix", "pix-interro", "pix-memo", "ia", "photos", "ctl-copie", "perso"].indexOf(c.type); }
 
 function ouvrirFiche(chapitre) { const [m] = chapitre.split(":"); S.matiere = m; try { localStorage.setItem("cr.matiere", m); } catch (_) {} S.revMode = "prog"; go("reviser", chapitre); }
 function actionsCarte(c) {
@@ -1715,6 +1717,10 @@ function actionsCarte(c) {
     case "ctl-interro": return [b("Commencer", () => ouvrirInterro({ matiere: c.ctl.matiere, chapitre: c.ctl.chapitre || null, n: 10 }), "btn small primary")];
     case "ctl-test": return [c.ctl.chapitre ? b("Test de la fiche", () => ouvrirFiche(c.ctl.chapitre), "btn small primary") : b("Interro", () => ouvrirInterro({ matiere: c.ctl.matiere, n: 15 }), "btn small primary")];
     case "ctl-copie": return [b("Ajouter la copie", () => go("ajout"), "btn small primary")];
+    case "prepa": return [b("Ouvrir", () => go("prepa", c.genre + ":" + c.doc), "btn small primary")];
+    case "pix": case "ia": return [b("Ouvrir la fiche", () => go("numerique", c.doc), "btn small primary")];
+    case "pix-interro": return [b("Commencer", () => { S.interroPix = null; S.interroPixN = c.n || 10; go("numerique", "interro"); }, "btn small primary")];
+    case "pix-memo": return [b("Fiche mémo", () => go("numerique", "memo"), "btn small primary")];
     default: return [];
   }
 }
@@ -1724,7 +1730,10 @@ function viewPlanning() {
   const today = aujourdhui();
   const lundi = S.planLundi ||= lundiDe(today);
   const p = planning(), t = typeSemaine(lundi), vac = vacancesDe(lundi) || vacancesDe(plusJ(lundi, 4));
-  const cartes = cartesSemaine(lundi), st = id => p.statuts?.[id]?.s || "afaire";
+  const cartes = cartesSemaine(lundi);
+  // cartes Prépa / Pix / IA : cochées automatiquement quand le travail est enregistré
+  const auto = new Set(cartes.filter(c => typeof c.auto === "function" && c.auto()).map(c => c.id));
+  const st = id => p.statuts?.[id]?.s || (auto.has(id) ? "fait" : "afaire");
   const bouger = (c, s) => majPlanning(pl => { pl.statuts[c.id] = { s, at: new Date().toISOString() }; });
 
   const nav = h("div", { class: "form-row plan-nav" },
@@ -1737,7 +1746,7 @@ function viewPlanning() {
   const total = cartes.length, faits = cartes.filter(c => st(c.id) === "fait").length;
   const head = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Organisation"), h("h2", null, "Mon planning de révisions")),
     h("div", { class: "dict-prog", style: "min-width:180px" }, h("div", { class: "dict-track" }, h("div", { class: "dict-fill", style: `width:${total ? faits / total * 100 : 0}%` })), h("span", { class: "muted" }, `${faits}/${total} fait${faits > 1 ? "s" : ""}`))),
-    h("p", { class: "muted" }, "Construit à partir de ton emploi du temps : chaque soir, tu prépares les cours du lendemain. Les contrôles annoncés ajoutent leurs propres révisions."), nav);
+    h("p", { class: "muted" }, "Construit à partir de ton emploi du temps : chaque soir, tu prépares les cours du lendemain. Les contrôles annoncés ajoutent leurs propres révisions. La Prépa (1 h par semaine) et le programme Pix y sont aussi : leurs cartes se cochent toutes seules quand le travail est fait."), nav);
 
   const carte = c => {
     const s = st(c.id), retard = s !== "fait" && c.date < today && c.type !== "ctl-jour";
@@ -1764,7 +1773,7 @@ function viewPlanning() {
     col("Fait", cartes.filter(c => st(c.id) === "fait"), "Pas encore de carte terminée."));
 
   const note = oubliees.length && lundi === lundiDe(today) ? h("p", { class: "muted", style: "font-size:.85rem" }, `${oubliees.length} carte${oubliees.length > 1 ? "s" : ""} des jours précédents ne ${oubliees.length > 1 ? "sont" : "est"} plus affichée${oubliees.length > 1 ? "s" : ""} : pas de rattrapage, on repart d'aujourd'hui.`) : null;
-  return [head, board, note, formControle(), formTache(), emploiDuTemps(lundi)];
+  return [head, board, note, formControle(), formTache(), emploiDuTemps(lundi)].filter(Boolean);
 }
 function formControle() {
   const selM = h("select", { "aria-label": "Matière du contrôle" }, MATIERES.map(m => h("option", { value: m }, m)));
@@ -2164,6 +2173,19 @@ function detailKholle(d, e) {
   return out;
 }
 
+/* Cartes du Planning (22/12/2026) : semaine DS = DS d'1 h le dimanche ;
+   semaine khôlle = méthode le lundi, défi le mercredi, khôlle avec le parent le dimanche. */
+function cartesPrepaSemaine(lundi) {
+  if (lundi < lundiDe(PREPA_DEBUT)) return [];
+  const et = prepaEtat(), type = semaineType(lundi), out = [];
+  const jour = { ds: 6, methode: 0, defi: 2, kholle: 6 }, noms = { ds: "Devoir surveillé (1 h, chrono)", methode: "Méthode", defi: "Défi d'approfondissement", kholle: "Khôlle orale avec ton parent" };
+  tachesSemaine(lundi, et).forEach(t => {
+    if (!t.doc) return;
+    out.push({ id: `prepa_${lundi}_${t.k}`, date: plusJ(lundi, jour[t.k]), type: "prepa", genre: t.k, doc: t.doc.id, titre: "Prépa · " + noms[t.k], sous: t.doc.titre + (type === "ds" ? " · semaine DS" : " · semaine khôlle"), duree: t.min, auto: () => !!(prepaEtat().semaines[lundi] || {})[t.k] });
+  });
+  return out;
+}
+
 
 /* =====================================================================
    Module « Culture » (22/12/2026, demandé par David)
@@ -2370,7 +2392,7 @@ const PIX_PALIERS = [[0, "Pré-novice"], [64, "Novice 1"], [128, "Novice 2"], [2
 const PIX_ATTENDU = 256, PIX_OBJECTIF = 512; // attendu en 3e (BO n° 6 du 5/02/2026) ; objectif « très bon niveau »
 const PIX_LIEN = "https://app.pix.fr";
 
-function etatNum() { const p = lireProgresLocal("numerique") || {}; return { niveaux: {}, quiz: {}, missions: {}, prod: {}, ...p }; }
+function etatNum() { const p = lireProgresLocal("numerique") || {}; return { niveaux: {}, quiz: {}, missions: {}, prod: {}, interros: [], ...p }; }
 async function majNum(fn) { const p = JSON.parse(JSON.stringify(etatNum())); fn(p); return saveProgres("numerique", p); }
 function docsNum(genre) {
   return S.revs.filter(r => r.eleveId === sid() && r.type === "numerique" && (!genre || r.genre === genre))
@@ -2388,9 +2410,9 @@ function barre(v, max, cls) { return h("div", { class: "nm-barre " + (cls || "")
 
 function viewNumerique() {
   const et = etatNum();
-  if (S.param) { const d = docsNum().find(x => x.id === S.param); if (d) return detailNum(d, et); if (S.param === "niveaux") return saisieNiveaux(et); }
+  if (S.param) { const d = docsNum().find(x => x.id === S.param); if (d) return detailNum(d, et); if (S.param === "niveaux") return saisieNiveaux(et); if (S.param === "memo") return viewMemoPix(); if (S.param === "interro") return viewInterroPix(); }
   const out = [h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Certification Pix · intelligence artificielle"), h("h2", null, "Numérique"))),
-    h("p", { class: "muted" }, "Une compétence Pix par semaine (15 à 20 minutes) et une leçon sur l'IA de temps en temps. Le numérique, c'est un outil d'ingénieur : autant le maîtriser vraiment."))];
+    h("p", { class: "muted" }, "Un programme de 12 semaines jusqu'à la certification : 2 compétences par semaine (20 minutes chacune) et une leçon sur l'IA, déjà placées dans ton Planning. Le numérique, c'est un outil d'ingénieur : autant le maîtriser vraiment."))];
   // Carte certification
   const score = scorePix(et.niveaux), renseigne = Object.keys(et.niveaux).length > 0;
   out.push(h("div", { class: "card" }, h("span", { class: "eyebrow" }, "Certification Pix de 3e · entre mars et juin 2027"),
@@ -2399,8 +2421,9 @@ function viewNumerique() {
     h("p", { class: "muted", style: "font-size:.85rem" }, renseigne ? `Niveaux recopiés depuis le profil Pix le ${dateFr(et.majNiveaux)}. Estimation : 8 pix par niveau et par compétence.` : "Ouvrez le profil Pix de Raphaël (via l'ENT du collège) et recopiez le niveau de chaque compétence."),
     h("div", { class: "form-row" }, S.role === "parent" ? h("button", { class: "btn small primary", type: "button", onclick: () => go("numerique", "niveaux") }, "Mettre à jour les niveaux") : null,
       h("a", { class: "btn small", href: PIX_LIEN, target: "_blank", rel: "noopener" }, "Ouvrir Pix"))));
+  out.push(carteProgrammePix(et));
   const sem = competenceSemaine(et);
-  if (sem) out.push(h("button", { class: "card pp-carte nm-semaine", type: "button", onclick: () => go("numerique", sem.id) }, h("span", { class: "eyebrow" }, "Compétence de la semaine"), h("b", null, `${sem.code} · ${sem.titre}`), h("span", { class: "muted", style: "font-size:.88rem" }, "Lis la fiche, fais la mission sur ordinateur, réussis le quiz, puis travaille cette compétence sur Pix.")));
+  if (sem) out.push(h("button", { class: "card pp-carte nm-semaine", type: "button", onclick: () => go("numerique", sem.id) }, h("span", { class: "eyebrow" }, "En plus, si tu as du temps : ta compétence la plus fragile"), h("b", null, `${sem.code} · ${sem.titre}`), h("span", { class: "muted", style: "font-size:.88rem" }, "Lis la fiche, fais la mission sur ordinateur, réussis le quiz, puis travaille cette compétence sur Pix.")));
   // Compétences par domaine
   const pix = docsNum("pix");
   PIX_DOMAINES.forEach(([n, nom, comps]) => out.push(h("section", null, h("h2", null, `${n}. ${nom}`), h("div", { class: "grid g2" }, comps.map(([code, titre]) => {
@@ -2497,6 +2520,122 @@ function cartesNumerique() {
   const et = etatNum(), out = [];
   docsNum().filter(d => et.quiz[d.id]).forEach(d => (d.contenu?.cartes || []).forEach((c, i) => out.push({ id: "nu:" + d.id + ":" + i, q: c.q, r: c.r, mat: "Numérique", src: d.titre, art: d.id })));
   return out;
+}
+
+/* ---------- Programme de révision Pix (22/12/2026) ----------
+   12 semaines jusqu'à l'ouverture de la certification (15/03/2027), puis entretien.
+   Chaque semaine : 1 à 3 compétences (mardi, jeudi, + mercredi pendant les vacances)
+   et une leçon IA (vendredi). Les cartes apparaissent dans le Planning. */
+const PROGRAMME_PIX = [
+  ["2026-12-21", ["1.1", "1.2"], 1, "Information et données"],
+  ["2026-12-28", ["1.3", "2.1"], 2, "Tableur et communication"],
+  ["2027-01-04", ["2.2", "2.3"], 3, "Publier et collaborer"],
+  ["2027-01-11", ["2.4", "3.1"], 4, "Identité numérique et traitement de texte"],
+  ["2027-01-18", ["3.2", "3.3"], 5, "Multimédia et formats"],
+  ["2027-01-25", ["3.4"], 6, "Programmer"],
+  ["2027-02-01", ["4.1", "4.2"], null, "Sécurité et données personnelles"],
+  ["2027-02-08", ["4.3", "5.1", "5.2"], null, "Santé, dépannage, environnement numérique"],
+  ["2027-02-15", ["faibles"], null, "Révision ciblée : tes 3 compétences les plus faibles"],
+  ["2027-02-22", ["faibles"], null, "Révision ciblée et parcours d'entraînement sur Pix"],
+  ["2027-03-01", ["mixte"], null, "Entraînement : interros Pix mélangées"],
+  ["2027-03-08", ["bilan"], null, "Bilan final avant la certification"]
+];
+const PIX_CERTIF_DEBUT = "2027-03-15", PIX_CERTIF_FIN = "2027-06-11";
+function docPix(code) { return docsNum("pix").find(d => d.code === code); }
+function docIA(n) { return docsNum("ia").find(d => Number(d.ordre) === n); }
+function quizFaitDepuis(id, depuis) { const q = etatNum().quiz[id]; return !!(q && q.date && q.date.slice(0, 10) >= depuis); }
+function pixFaibles(n = 3) { const et = etatNum(); return docsNum("pix").map(d => ({ d, v: (Number(et.niveaux[d.code]) || 0) * 10 + (et.quiz[d.id] ? 10 * et.quiz[d.id].score / et.quiz[d.id].total : 0) })).sort((a, b) => a.v - b.v).slice(0, n).map(x => x.d); }
+
+// Cartes du Planning pour la semaine qui commence le lundi donné
+function cartesPixSemaine(lundi) {
+  const out = [], sem = PROGRAMME_PIX.find(s => s[0] === lundi), et = etatNum(), fin = plusJ(lundi, 7);
+  const jours = [plusJ(lundi, 1), plusJ(lundi, 3), plusJ(lundi, 2)]; // mardi, jeudi, mercredi
+  if (sem) {
+    const [_, codes, ia, theme] = sem;
+    if (codes[0] === "faibles") pixFaibles(3).forEach((d, i) => out.push({ id: `pix_${lundi}_${d.code}`, date: jours[i], type: "pix", doc: d.id, titre: `Pix ${d.code} : ${d.titre}`, sous: "Révision ciblée : relis la fiche, refais le quiz, puis entraîne-toi sur Pix.", duree: 20, auto: () => quizFaitDepuis(d.id, lundi) }));
+    else if (codes[0] === "mixte") [plusJ(lundi, 1), plusJ(lundi, 3), plusJ(lundi, 5)].forEach((d, i) => out.push({ id: `pix_${lundi}_mixte${i}`, date: d, type: "pix-interro", titre: "Interro Pix mélangée", sous: "10 questions tirées des 16 compétences.", duree: 10, auto: () => (et.interros || []).some(x => x.date && x.date.slice(0, 10) === d) }));
+    else if (codes[0] === "bilan") {
+      out.push({ id: `pix_${lundi}_memo`, date: plusJ(lundi, 1), type: "pix-memo", titre: "Relire la fiche mémo Pix", sous: "Les points clés des 16 compétences sur une page.", duree: 15 });
+      out.push({ id: `pix_${lundi}_bilan`, date: plusJ(lundi, 3), type: "pix-interro", titre: "Interro Pix bilan (20 questions)", n: 20, duree: 20, auto: () => (et.interros || []).some(x => x.date && x.date.slice(0, 10) >= lundi && x.total >= 20) });
+    } else codes.forEach((code, i) => { const d = docPix(code); if (d) out.push({ id: `pix_${lundi}_${code}`, date: jours[i], type: "pix", doc: d.id, titre: `Pix ${code} : ${d.titre}`, sous: `Programme Pix · ${theme}. Fiche, quiz, puis la mission pratique.`, duree: 20, auto: () => quizFaitDepuis(d.id, lundi) }); });
+    if (ia) { const d = docIA(ia); const jf = plusJ(lundi, 4), jour = ["2026-12-25", "2027-01-01"].includes(jf) ? plusJ(jf, 1) : jf; if (d) out.push({ id: `ia_${lundi}`, date: jour, type: "ia", doc: d.id, titre: `Travailler avec l'IA : ${d.titre}`, duree: Number(String(d.duree || "20").replace(/\D/g, "")) || 20, auto: () => quizFaitDepuis(d.id, lundi) }); }
+  } else if (lundi > PROGRAMME_PIX[PROGRAMME_PIX.length - 1][0] && lundi <= PIX_CERTIF_FIN && !(et.dateCertif && et.dateCertif < lundi)) {
+    out.push({ id: `pix_${lundi}_entretien`, date: plusJ(lundi, 2), type: "pix-interro", titre: "Entretien Pix : interro mélangée", sous: "10 minutes pour garder le niveau jusqu'à la certification.", duree: 10, auto: () => (et.interros || []).some(x => x.date && x.date.slice(0, 10) >= lundi) });
+  }
+  // Date de certification connue : J-7 fiche mémo, J-2 interro bilan, J-1 relire
+  if (et.dateCertif) [[-7, "pix-memo", "Relire la fiche mémo Pix", 15], [-2, "pix-interro", "Interro Pix bilan (20 questions)", 20], [-1, "pix-memo", "Dernier tour : fiche mémo", 10]].forEach(([dj, type, titre, duree]) => {
+    const d = plusJ(et.dateCertif, dj); if (d >= lundi && d < fin) out.push({ id: `pixc_${dj}`, date: d, type, titre, sous: "Certification Pix le " + jourCourt(et.dateCertif), duree, n: type === "pix-interro" ? 20 : undefined });
+  });
+  if (et.dateCertif && et.dateCertif >= lundi && et.dateCertif < fin) out.push({ id: "pixc_jour", date: et.dateCertif, type: "ctl-jour", titre: "Certification Pix", sous: "Environ 1 h 45. Lis chaque consigne jusqu'au bout.", duree: 0 });
+  return out;
+}
+
+function carteProgrammePix(et) {
+  const lundiAuj = lundiDe(aujourdhui());
+  const box = h("div", { class: "card" }, h("span", { class: "eyebrow" }, "Mon programme Pix · 12 semaines"), h("h3", null, "Jusqu'à la certification"),
+    h("p", { class: "muted", style: "font-size:.88rem" }, "Chaque semaine, les compétences du programme apparaissent dans ton Planning (mardi et jeudi, plus le mercredi en vacances) avec une leçon IA le vendredi. Une carte se coche toute seule quand le quiz est fait."));
+  const ul = h("div", { class: "pp-prog" });
+  PROGRAMME_PIX.forEach(([l, codes, ia, theme]) => {
+    const fait = codes[0].length === 3 ? codes.every(c => { const d = docPix(c); return d && et.quiz[d.id]; }) : l < lundiAuj;
+    ul.append(h("div", { class: "pp-sem" + (l === lundiAuj ? " now" : "") + (fait ? " ok" : "") }, h("span", { class: "muted" }, "Sem. du " + deIso(l).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })),
+      h("b", null, codes[0].length === 3 ? codes.join(" · ") : theme.split(" :")[0]), h("span", { class: "muted", style: "font-size:.8rem" }, codes[0].length === 3 ? theme + (ia ? " · IA " + ia : "") : (theme.split(" : ")[1] || ""))));
+  });
+  box.append(ul);
+  // date de la certification (fixée par le collège)
+  const inp = h("input", { type: "date", min: PIX_CERTIF_DEBUT, max: PIX_CERTIF_FIN, "aria-label": "Date de la certification Pix" }); inp.value = et.dateCertif || "";
+  const msg = h("span", { class: "muted save" });
+  box.append(h("div", { class: "form-row", style: "margin-top:10px" }, h("label", { class: "muted", style: "font-size:.88rem" }, "Date de la certification (donnée par le collège) : "), inp,
+    h("button", { class: "btn small", type: "button", onclick: async () => { const ok = await majNum(p => p.dateCertif = inp.value || null); msg.textContent = ok ? "Enregistré : le Planning ajoute J-7, J-2 et J-1." : "Gardé sur cet appareil."; } }, "Enregistrer"), msg),
+    h("div", { class: "form-row" }, h("button", { class: "btn small primary", type: "button", onclick: () => go("numerique", "memo") }, "Fiche mémo Pix"), h("button", { class: "btn small", type: "button", onclick: () => go("numerique", "interro") }, "Interro Pix mélangée")));
+  return box;
+}
+
+// Fiche mémo : l'essentiel des 16 compétences sur une page (imprimable)
+function viewMemoPix() {
+  const out = [h("section", null, h("button", { class: "link", type: "button", onclick: () => go("numerique") }, "← Numérique"),
+    h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Fiche de révision"), h("h2", null, "Fiche mémo Pix")), h("button", { class: "btn small", type: "button", onclick: () => window.print() }, "Imprimer")),
+    h("p", { class: "muted" }, "Les points clés et les définitions des 16 compétences. À relire avant chaque interro et la veille de la certification."))];
+  PIX_DOMAINES.forEach(([n, nom, comps]) => {
+    const card = h("div", { class: "card memo-pix" }, h("h3", null, `${n}. ${nom}`));
+    comps.forEach(([code, titre]) => { const d = docPix(code); if (!d) return; const c = d.contenu || {};
+      card.append(h("h4", null, `${code} · ${titre}`), h("ul", { class: "ul" }, (c.cartes || []).map(x => h("li", null, h("b", null, x.q + " "), rt(x.r)))),
+        (c.pieges || []).length ? h("p", { class: "muted", style: "font-size:.85rem" }, "À éviter : " + c.pieges.join(" · ")) : null); });
+    out.push(card);
+  });
+  const ia = docsNum("ia");
+  if (ia.length) out.push(h("div", { class: "card memo-pix" }, h("h3", null, "Travailler avec l'IA"), h("ul", { class: "ul" }, ia.flatMap(d => (d.contenu?.cartes || []).map(x => h("li", null, h("b", null, x.q + " "), rt(x.r)))))));
+  return out;
+}
+
+// Interro Pix mélangée : questions tirées au hasard, en priorité les compétences faibles et les questions ratées
+function viewInterroPix() {
+  const et = etatNum(), n = Number(S.interroPixN) || 10, docs = docsNum("pix");
+  if (!S.interroPix) {
+    const pool = [];
+    docs.forEach(d => (d.contenu?.quiz || []).forEach((q, i) => { const qz = et.quiz[d.id]; const poids = 1 + (8 - (Number(et.niveaux[d.code]) || 0)) / 4 + (qz && (qz.erreurs || []).includes(i) ? 3 : 0) + (qz ? 0 : 1); pool.push({ d, q, i, w: poids * Math.random() }); }));
+    S.interroPix = pool.sort((a, b) => b.w - a.w).slice(0, n);
+  }
+  const tirage = S.interroPix, rep = {};
+  const box = h("div", { class: "card" }, h("span", { class: "eyebrow" }, `${tirage.length} questions · toutes compétences`), h("h3", null, "Interro Pix mélangée"));
+  const blocs = tirage.map((t, i) => {
+    const fb = h("div", { class: "nm-fb", hidden: true });
+    const ordre = t.q.choix.map((_, k) => k).sort(() => Math.random() - .5);
+    return { el: h("div", { class: "nm-q" }, h("span", { class: "muted", style: "font-size:.8rem" }, `Pix ${t.d.code}`), h("p", null, h("b", null, `${i + 1}. `), rt(t.q.q)),
+      ...ordre.map(k => h("label", { class: "crit" }, h("input", { type: "radio", name: "ip" + i, onchange: () => rep[i] = k }), h("span", null, rt(t.q.choix[k])))), fb), fb, t };
+  });
+  blocs.forEach(b => box.append(b.el));
+  const msg = h("span", { class: "muted save" });
+  box.append(h("div", { class: "form-row" }, h("button", { class: "btn primary", type: "button", onclick: async () => {
+    if (Object.keys(rep).length < tirage.length) { msg.textContent = "Réponds à toutes les questions."; return; }
+    let score = 0;
+    blocs.forEach((b, i) => { const ok = rep[i] === b.t.q.bonne; if (ok) score++; b.fb.hidden = false; b.fb.className = "nm-fb " + (ok ? "ok" : "ko"); b.fb.replaceChildren(h("b", null, ok ? "Juste. " : `Non : « ${b.t.q.choix[b.t.q.bonne]} ». `), rt(b.t.q.expl || "")); });
+    await majNum(p => { p.interros = p.interros || []; p.interros.push({ date: new Date().toISOString(), score, total: tirage.length, rates: blocs.filter((b, i) => rep[i] !== b.t.q.bonne).map(b => b.t.d.code + ":" + b.t.i) });
+      blocs.forEach((b, i) => { if (rep[i] !== b.t.q.bonne) { const q = p.quiz[b.t.d.id]; if (q) { q.erreurs = [...new Set([...(q.erreurs || []), b.t.i])]; } } }); });
+    msg.textContent = `${score} / ${tirage.length}`;
+  } }, "Valider"), h("button", { class: "btn small", type: "button", onclick: () => { S.interroPix = null; render(); } }, "Nouvelle interro"), msg));
+  return [h("section", null, h("button", { class: "link", type: "button", onclick: () => { S.interroPix = null; go("numerique"); } }, "← Numérique"),
+    h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Entraînement"), h("h2", null, "Interro Pix"))),
+    h("div", { class: "form-row" }, [10, 20].map(k => h("button", { class: "btn small" + (k === n ? " primary" : ""), type: "button", onclick: () => { S.interroPixN = k; S.interroPix = null; render(); } }, k + " questions")))), box];
 }
 
 

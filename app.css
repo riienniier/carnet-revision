@@ -322,6 +322,12 @@ input[type=email],input[type=password]{border:0;border-radius:10px;background:va
 nav.tabs{width:min(820px,calc(100% - 16px))}
 nav.tabs .tab{min-width:0;padding:4px 2px}
 @media (max-width:700px){nav.tabs{overflow-x:auto;justify-content:flex-start;scrollbar-width:none}nav.tabs .tab{flex:0 0 auto;min-width:58px}}
+.pp-prog{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.pp-sem{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;background:var(--fill,#f2f2f7);font-size:.88rem}
+.pp-sem.now{outline:2px solid var(--tint)}
+.pp-sem.ok{background:#e3f7e8}
+.memo-pix h4{margin:12px 0 4px}
+@media print{nav.tabs,.appbar,.link,.btn{display:none!important}.card{box-shadow:none;break-inside:avoid}}
 .lect-form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .nm-barre{height:8px;border-radius:4px;background:var(--fill,#e5e5ea);overflow:hidden;margin:6px 0}
 .nm-barre i{display:block;height:100%;background:var(--tint)}

@@ -205,10 +205,12 @@ function cartesSemaine(lundi) {
     });
     if (c.date >= lundi && c.date < fin) add({ id: `ctl_${c.id}_jour`, date: c.date, type: "ctl-jour", ctl: c, titre: "Contrôle de " + c.matiere + (c.titre ? " (" + c.titre + ")" : ""), sous: "Le jour J : relis seulement « L'essentiel ».", duree: 0 });
   }
+  if (typeof cartesPrepaSemaine === "function") cartesPrepaSemaine(lundi).forEach(add);
+  if (typeof cartesPixSemaine === "function") cartesPixSemaine(lundi).forEach(add);
   for (const x of planning().perso || []) if (x.date >= lundi && x.date < fin) add({ ...x, type: "perso" });
   return cartes.sort((a, b) => a.date.localeCompare(b.date) || ordreType(a) - ordreType(b));
 }
-function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "photos", "ctl-copie", "perso"].indexOf(c.type); }
+function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "prepa", "pix", "pix-interro", "pix-memo", "ia", "photos", "ctl-copie", "perso"].indexOf(c.type); }
 
 function ouvrirFiche(chapitre) { const [m] = chapitre.split(":"); S.matiere = m; try { localStorage.setItem("cr.matiere", m); } catch (_) {} S.revMode = "prog"; go("reviser", chapitre); }
 function actionsCarte(c) {
@@ -224,6 +226,10 @@ function actionsCarte(c) {
     case "ctl-interro": return [b("Commencer", () => ouvrirInterro({ matiere: c.ctl.matiere, chapitre: c.ctl.chapitre || null, n: 10 }), "btn small primary")];
     case "ctl-test": return [c.ctl.chapitre ? b("Test de la fiche", () => ouvrirFiche(c.ctl.chapitre), "btn small primary") : b("Interro", () => ouvrirInterro({ matiere: c.ctl.matiere, n: 15 }), "btn small primary")];
     case "ctl-copie": return [b("Ajouter la copie", () => go("ajout"), "btn small primary")];
+    case "prepa": return [b("Ouvrir", () => go("prepa", c.genre + ":" + c.doc), "btn small primary")];
+    case "pix": case "ia": return [b("Ouvrir la fiche", () => go("numerique", c.doc), "btn small primary")];
+    case "pix-interro": return [b("Commencer", () => { S.interroPix = null; S.interroPixN = c.n || 10; go("numerique", "interro"); }, "btn small primary")];
+    case "pix-memo": return [b("Fiche mémo", () => go("numerique", "memo"), "btn small primary")];
     default: return [];
   }
 }
@@ -233,7 +239,10 @@ function viewPlanning() {
   const today = aujourdhui();
   const lundi = S.planLundi ||= lundiDe(today);
   const p = planning(), t = typeSemaine(lundi), vac = vacancesDe(lundi) || vacancesDe(plusJ(lundi, 4));
-  const cartes = cartesSemaine(lundi), st = id => p.statuts?.[id]?.s || "afaire";
+  const cartes = cartesSemaine(lundi);
+  // cartes Prépa / Pix / IA : cochées automatiquement quand le travail est enregistré
+  const auto = new Set(cartes.filter(c => typeof c.auto === "function" && c.auto()).map(c => c.id));
+  const st = id => p.statuts?.[id]?.s || (auto.has(id) ? "fait" : "afaire");
   const bouger = (c, s) => majPlanning(pl => { pl.statuts[c.id] = { s, at: new Date().toISOString() }; });
 
   const nav = h("div", { class: "form-row plan-nav" },
@@ -246,7 +255,7 @@ function viewPlanning() {
   const total = cartes.length, faits = cartes.filter(c => st(c.id) === "fait").length;
   const head = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Organisation"), h("h2", null, "Mon planning de révisions")),
     h("div", { class: "dict-prog", style: "min-width:180px" }, h("div", { class: "dict-track" }, h("div", { class: "dict-fill", style: `width:${total ? faits / total * 100 : 0}%` })), h("span", { class: "muted" }, `${faits}/${total} fait${faits > 1 ? "s" : ""}`))),
-    h("p", { class: "muted" }, "Construit à partir de ton emploi du temps : chaque soir, tu prépares les cours du lendemain. Les contrôles annoncés ajoutent leurs propres révisions."), nav);
+    h("p", { class: "muted" }, "Construit à partir de ton emploi du temps : chaque soir, tu prépares les cours du lendemain. Les contrôles annoncés ajoutent leurs propres révisions. La Prépa (1 h par semaine) et le programme Pix y sont aussi : leurs cartes se cochent toutes seules quand le travail est fait."), nav);
 
   const carte = c => {
     const s = st(c.id), retard = s !== "fait" && c.date < today && c.type !== "ctl-jour";
@@ -273,7 +282,7 @@ function viewPlanning() {
     col("Fait", cartes.filter(c => st(c.id) === "fait"), "Pas encore de carte terminée."));
 
   const note = oubliees.length && lundi === lundiDe(today) ? h("p", { class: "muted", style: "font-size:.85rem" }, `${oubliees.length} carte${oubliees.length > 1 ? "s" : ""} des jours précédents ne ${oubliees.length > 1 ? "sont" : "est"} plus affichée${oubliees.length > 1 ? "s" : ""} : pas de rattrapage, on repart d'aujourd'hui.`) : null;
-  return [head, board, note, formControle(), formTache(), emploiDuTemps(lundi)];
+  return [head, board, note, formControle(), formTache(), emploiDuTemps(lundi)].filter(Boolean);
 }
 function formControle() {
   const selM = h("select", { "aria-label": "Matière du contrôle" }, MATIERES.map(m => h("option", { value: m }, m)));
