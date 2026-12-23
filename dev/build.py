@@ -61,11 +61,29 @@ js = rep(js, 'sub("progres","progress",true);', 'sub("progres","progress",true);
 js = rep(js, 'const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(prog===(k==="prog")),',
              'const rm=["perso","brevet","interro"].includes(S.revMode)?S.revMode:"prog";const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["interro","Interro adaptée"],["brevet","Sujets du brevet"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(rm===k),')
 js = rep(js, "if(prog)return viewProgrammeComplet(s,modes);", "if(rm===\"interro\")return viewInterro(s,modes);if(rm===\"brevet\")return viewAnnales(s,modes);if(prog)return viewProgrammeComplet(s,modes);")
-js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));', 'if(f){if((f.contenu?.enClasse||[]).length)panel.append(carteEnClasse(f));if((f.contenu?.videos||[]).length||S.role===\"parent\")panel.append(carteVideos(f));const co=carteOfficiel(f);if(co)panel.append(co);panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));')
+js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));', 'if(f){if((f.contenu?.enClasse||[]).length)panel.append(carteEnClasse(f));if((f.contenu?.videos||[]).length||S.role===\"parent\")panel.append(carteVideos(f));const co=carteOfficiel(f);if(co)panel.append(co);panel.append(h("div",{class:"card"},ficheChapitre(f.contenu,c.id)));')
 
-shim = (ROOT / "web/src/shim.js").read_text(encoding="utf-8")
-over = (ROOT / "web/src/overrides.js").read_text(encoding="utf-8")
-extras = (ROOT / "web/src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/officiel.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/prepa.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/culture.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "web/src/numerique.js").read_text(encoding="utf-8")
+# ===== 23/12/2026 : écriture mathématique dans les quiz, visuels, récré, conversations =====
+js = rep(js, 'h("button",{type:"button",id:`${r.id}_${i}_${j}`},t)', 'h("button",{type:"button",id:`${r.id}_${i}_${j}`},rt(t))')
+js = rep(js, 'a.ok?null:`Réponse : ${opts[good]}.`', 'a.ok?null:h("span",null,"Réponse : ",rt(opts[good]),". ")')
+js = rep(js, 'a.ok?null:`Réponse attendue : ${acc[0]}.`', 'a.ok?null:h("span",null,"Réponse attendue : ",rt(acc[0]),". ")')
+js = rep(js, 'return h("p",{class:"fb "+(ok?"ok":"ko")},h("b",null,ok?"Juste. ":"Pas tout à fait. "),extra?extra+" ":null,', 'return h("p",{class:"fb "+(ok?"ok":"ko")},h("b",null,ok?"Juste. ":"Pas tout à fait. "),extra||null," ",')
+js = rep(js, 'autocapitalize:"off",spellcheck:"false","aria-label":"Ta réponse"', 'autocapitalize:acc.every(x=>/^[A-Z]{1,4}$/.test(x))?"characters":"off",spellcheck:"false","aria-label":"Ta réponse"')
+js = rep(js, 'h("span",null,`${n+1}. `,items[k])', 'h("span",null,`${n+1}. `,rt(items[k]))')
+js = rep(js, 'disabled:!!(a||pick.includes(k))},items[k])', 'disabled:!!(a||pick.includes(k))},rt(items[k]))')
+js = rep(js, '["planning","Planning"],', '["planning","Planning"],["recre","Récré"],')
+js = rep(js, "const ICONS={", "const ICONS={recre:'<path d=\"M10 3h4v3a2 2 0 1 0 4 0h3v5h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V6h6z\"/>',")
+js = rep(js, '"prepa","culture","numerique"].includes(nv[0])', '"prepa","culture","numerique","recre"].includes(nv[0])')
+js = rep(js, "numerique:viewNumerique};", "numerique:viewNumerique,recre:viewRecre};")
+js = rep(js, 'const rm=["perso","brevet","interro"].includes(S.revMode)?S.revMode:"prog";', 'const lv=S.matiere==="Anglais"||S.matiere==="Italien",rm=["perso","brevet","interro"].concat(lv?["conv"]:[]).includes(S.revMode)?S.revMode:"prog";')
+js = rep(js, '[["prog","Programme de 3e"],["interro","Interro adaptée"]', '[["prog","Programme de 3e"],...(lv?[["conv","Conversation"]]:[]),["interro","Interro adaptée"]')
+js = rep(js, 'if(rm==="interro")return viewInterro(s,modes);', 'if(rm==="conv")return viewConversation(s,modes);if(rm==="interro")return viewInterro(s,modes);')
+
+shim = (ROOT / "src/shim.js").read_text(encoding="utf-8")
+over = (ROOT / "src/overrides.js").read_text(encoding="utf-8")
+extras = (ROOT / "src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/officiel.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/prepa.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/culture.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/numerique.js").read_text(encoding="utf-8")
+for _f in ["maths", "visuels", "visuels-data", "defis", "conversation"]:
+    extras += "\n\n" + (ROOT / f"src/{_f}.js").read_text(encoding="utf-8")
 app_js = js + "\n\n" + shim + "\n\n" + extras + "\n\n" + over
 
 extra_css = """
@@ -173,6 +191,8 @@ nav.tabs .tab{min-width:0;padding:4px 2px}
 .foot{margin-top:28px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-top:.5px solid var(--rule-strong);padding-top:12px}
 """
 
+extra_css += (ROOT / "src/enrichir.css").read_text(encoding="utf-8")
+
 head = """<!doctype html>
 <html lang="fr">
 <head>
@@ -189,7 +209,7 @@ head = """<!doctype html>
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=Caveat:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=Caveat:wght@500;700&family=STIX+Two+Text:ital,wght@0,400;0,700;1,400&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -209,10 +229,9 @@ head = """<!doctype html>
 </body>
 </html>
 """
-out = ROOT / "web/dist"
-out.mkdir(parents=True, exist_ok=True)
+out = ROOT.parent  # racine du dépôt, publiée par GitHub Pages
 import hashlib as _h
-_v = _h.sha1((app_js + css_all if "css_all" in dir() else app_js).encode("utf-8")).hexdigest()[:8]
+_v = _h.sha1((app_js + css + extra_css).encode("utf-8")).hexdigest()[:8]
 head = head.replace('href="app.css"', 'href="app.css?v=' + _v + '"').replace('src="app.js"', 'src="app.js?v=' + _v + '"')
 (out / "index.html").write_text(head, encoding="utf-8")
 (out / "app.css").write_text(css + "\n" + extra_css, encoding="utf-8")

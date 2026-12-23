@@ -54,7 +54,7 @@ function levelOf(avg){if(avg==null)return null;return avg<.75?0:avg<1.5?1:avg<2.
 
 /* ========== État ========== */
 const S={progress:[],db:null,assets:null,sample:null,limits:null,students:[],evals:[],revs:[],results:[],studentId:null,view:"dash",param:null,ready:false,dbMissing:false,draft:null};
-try{S.studentId=localStorage.getItem("cr.student");S.matiere=localStorage.getItem("cr.matiere");S.revMode=localStorage.getItem("cr.revmode");const nv=JSON.parse(localStorage.getItem("cr.nav")||"null");if(Array.isArray(nv)&&["dash","copies","reviser","programme","parent","dictee","cours","planning","prepa","culture","numerique"].includes(nv[0])){S.view=nv[0];S.param=nv[1]??null;}}catch(e){}
+try{S.studentId=localStorage.getItem("cr.student");S.matiere=localStorage.getItem("cr.matiere");S.revMode=localStorage.getItem("cr.revmode");const nv=JSON.parse(localStorage.getItem("cr.nav")||"null");if(Array.isArray(nv)&&["dash","copies","reviser","programme","parent","dictee","cours","planning","prepa","culture","numerique","recre"].includes(nv[0])){S.view=nv[0];S.param=nv[1]??null;}}catch(e){}
 if(!MATIERES.includes(S.matiere))S.matiere="Français";
 
 /* ========== Utilitaires DOM ========== */
@@ -90,8 +90,8 @@ function priorities(st){
 function errorCounts(){const m={};for(const e of myEvals())for(const q of e.questions||[]){const t=q.typeErreur;if(t&&t!=="aucune")m[t]=(m[t]||0)+1;}return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
 
 /* ========== Navigation ========== */
-const TABS=[["dash","Accueil"],["copies","Copies"],["reviser","Réviser"],["planning","Planning"],["prepa","Prépa"],["culture","Culture"],["numerique","Numérique"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]];
-const ICONS={numerique:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>',culture:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',prepa:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M7 10.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>',planning:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',dictee:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',cours:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',parent:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',copies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',ajout:'<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><circle cx="12" cy="12" r="3.5"/>',reviser:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/>',programme:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
+const TABS=[["dash","Accueil"],["copies","Copies"],["reviser","Réviser"],["planning","Planning"],["recre","Récré"],["prepa","Prépa"],["culture","Culture"],["numerique","Numérique"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]];
+const ICONS={recre:'<path d="M10 3h4v3a2 2 0 1 0 4 0h3v5h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V6h6z"/>',numerique:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>',culture:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',prepa:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M7 10.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>',planning:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',dictee:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',cours:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',parent:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',copies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',ajout:'<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><circle cx="12" cy="12" r="3.5"/>',reviser:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/>',programme:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
 function icon(n){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.8");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");s.innerHTML=ICONS[n]||"";return s;}
 function go(view,param=null){S.view=view;S.param=param;try{localStorage.setItem("cr.nav",JSON.stringify([view,param]))}catch(_){}render();window.scrollTo(0,0);}
 function renderChrome(){
@@ -115,7 +115,7 @@ function render(){
   if(S.view==="parent"&&S.role==="parent"&&S.students.length){v.replaceChildren(...viewParent(),footer());return;}
   if(!S.students.length||S.view==="eleve"){v.replaceChildren(viewStudentForm());return;}
   if(!student()){S.studentId=S.students[0].id;}
-  const map={dash:viewDash,copies:viewCopies,copie:viewCopie,ajout:viewAjout,reviser:viewReviser,programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning,prepa:viewPrepa,culture:viewCulture,numerique:viewNumerique};
+  const map={dash:viewDash,copies:viewCopies,copie:viewCopie,ajout:viewAjout,reviser:viewReviser,programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning,prepa:viewPrepa,culture:viewCulture,numerique:viewNumerique,recre:viewRecre};
   v.replaceChildren(...[].concat((map[S.view]||viewDash)()),footer());
 }
 
@@ -360,8 +360,8 @@ function viewReviser(){
   const st=competenceStats(),s=student();
   if(S.param&&COMP[S.param])S.revMode="perso";
   const prog=S.revMode!=="perso";
-  const rm=["perso","brevet","interro"].includes(S.revMode)?S.revMode:"prog";const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],["interro","Interro adaptée"],["brevet","Sujets du brevet"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(rm===k),onclick:()=>{S.revMode=k;try{localStorage.setItem("cr.revmode",k)}catch(_){}go("reviser");}},l)));
-  if(rm==="interro")return viewInterro(s,modes);if(rm==="brevet")return viewAnnales(s,modes);if(prog)return viewProgrammeComplet(s,modes);
+  const lv=S.matiere==="Anglais"||S.matiere==="Italien",rm=["perso","brevet","interro"].concat(lv?["conv"]:[]).includes(S.revMode)?S.revMode:"prog";const modes=h("div",{class:"seg"},[["prog","Programme de 3e"],...(lv?[["conv","Conversation"]]:[]),["interro","Interro adaptée"],["brevet","Sujets du brevet"],["perso","Mes points faibles"]].map(([k,l])=>h("button",{type:"button","aria-pressed":String(rm===k),onclick:()=>{S.revMode=k;try{localStorage.setItem("cr.revmode",k)}catch(_){}go("reviser");}},l)));
+  if(rm==="conv")return viewConversation(s,modes);if(rm==="interro")return viewInterro(s,modes);if(rm==="brevet")return viewAnnales(s,modes);if(prog)return viewProgrammeComplet(s,modes);
   const order=comps().slice().sort((a,b)=>{const la=st[a.id].avg,lb=st[b.id].avg;if(la==null&&lb==null)return 0;if(la==null)return 1;if(lb==null)return -1;return la-lb;});
   const cur=COMP[S.param]||order[0];
   const side=h("div",{class:"side"},order.map(c=>h("button",{type:"button","aria-current":String(c.id===cur.id),onclick:()=>go("reviser",c.id)},h("span",null,c.label),chip(st[c.id].level))));
@@ -446,7 +446,7 @@ function chapPanel(c,f,s){
   panel.append(h("div",{class:"card"},h("div",{class:"head"},h("div",null,h("span",{class:"eyebrow"},`${S.matiere} · 3e`+(f?" · "+dateFr(f.createdAt):"")),h("h3",null,c.titre)),null),
     f?null:h("p",{class:"muted"},"Rappel des notions de 4e, cours complet de 3e avec une image pour comprendre chaque partie, approfondissement avec un défi, pont vers la seconde et test de 10 questions."),
     f?null:h("p",{class:"notice"},"Cette fiche n'est pas encore prête. Elle sera ajoutée avec Claude par ton parent."),status));
-  if(f){if((f.contenu?.enClasse||[]).length)panel.append(carteEnClasse(f));if((f.contenu?.videos||[]).length||S.role==="parent")panel.append(carteVideos(f));const co=carteOfficiel(f);if(co)panel.append(co);panel.append(h("div",{class:"card"},renderChapitre(f.contenu)));if((f.contenu?.questions||[]).length)panel.append(h("div",{class:"card"},h("h3",null,"Test du chapitre"),renderQuiz(f)));}
+  if(f){if((f.contenu?.enClasse||[]).length)panel.append(carteEnClasse(f));if((f.contenu?.videos||[]).length||S.role==="parent")panel.append(carteVideos(f));const co=carteOfficiel(f);if(co)panel.append(co);panel.append(h("div",{class:"card"},ficheChapitre(f.contenu,c.id)));if((f.contenu?.questions||[]).length)panel.append(h("div",{class:"card"},h("h3",null,"Test du chapitre"),renderQuiz(f)));}
   return panel;
 }
 function rt(s){return String(s??"").split("**").map((p,i)=>i%2?h("b",null,p):p);}
@@ -576,16 +576,16 @@ function renderQuiz(r){
   function paintScore(){const n=Object.keys(ans).length,ok=Object.values(ans).filter(a=>a&&a.ok).length;score.replaceChildren(h("div",{class:"bar-track"},h("div",{class:"bar-fill ok",style:`width:${n/qs.length*100}%`})),h("span",{class:"num"},`${n}/${qs.length} · ${ok} juste${ok>1?"s":""}`));}
   async function complete(){finished=true;persist();const ok=Object.values(ans).filter(a=>a&&a.ok).length;st.textContent=`Test terminé : ${ok}/${qs.length}. Score enregistré.`;try{await S.db.collection("resultats").add({eleveId:S.studentId,competence:r.competence,revisionId:r.id,score:ok,total:qs.length,date:new Date().toISOString()});}catch(_){st.textContent=`Test terminé : ${ok}/${qs.length}.`;}}
   function answer(i,v,ok){if(ans[i])return;ans[i]={v,ok};persist();paintScore();if(Object.keys(ans).length===qs.length&&!finished)complete();build();}
-  function fb(q,ok,extra){return h("p",{class:"fb "+(ok?"ok":"ko")},h("b",null,ok?"Juste. ":"Pas tout à fait. "),extra?extra+" ":null,rt(q.explication||""));}
+  function fb(q,ok,extra){return h("p",{class:"fb "+(ok?"ok":"ko")},h("b",null,ok?"Juste. ":"Pas tout à fait. "),extra||null," ",rt(q.explication||""));}
   function build(){root.replaceChildren(...qs.map((q,i)=>{const a=ans[i];const box=h("div",{class:"q"});const lab={qcm:"Choix multiple",vf:"Vrai ou faux",trou:"Complète",ordre:"Remets dans l'ordre"}[q.type];
     box.append(h("span",{class:"qtype"},`${i+1} / ${qs.length} · ${lab}`),h("b",null,rt(q.q)));
     if(q.type==="qcm"||q.type==="vf"){const opts=q.type==="vf"?["Vrai","Faux"]:q.options.map(String);const good=q.type==="vf"?([true,"true","vrai","Vrai"].includes(q.answer)?0:1):Number(q.answer);
-      const o=h("div",{class:"opts"});opts.forEach((t,j)=>{const b=h("button",{type:"button",id:`${r.id}_${i}_${j}`},t);if(a){b.disabled=true;if(j===good)b.classList.add("right");else if(j===a.v)b.classList.add("wrong");}else b.addEventListener("click",()=>answer(i,j,j===good));o.append(b);});box.append(o);
-      if(a)box.append(fb(q,a.ok,a.ok?null:`Réponse : ${opts[good]}.`));}
-    else if(q.type==="trou"){const acc=(Array.isArray(q.answer)?q.answer:[q.answer]).map(String);const inp=h("input",{type:"text",id:`${r.id}_${i}_t`,autocomplete:"off",autocapitalize:"off",spellcheck:"false","aria-label":"Ta réponse"});const ok1=()=>{const v=inp.value.trim();if(v)answer(i,v,acc.some(x=>normTxt(x)===normTxt(v)));};inp.addEventListener("keydown",e=>{if(e.key==="Enter")ok1();});
-      if(a){inp.value=a.v;inp.disabled=true;}box.append(h("div",{class:"trou"},inp,a?null:h("button",{class:"btn primary",type:"button",onclick:ok1},"Valider")));if(a)box.append(fb(q,a.ok,a.ok?null:`Réponse attendue : ${acc[0]}.`));}
+      const o=h("div",{class:"opts"});opts.forEach((t,j)=>{const b=h("button",{type:"button",id:`${r.id}_${i}_${j}`},rt(t));if(a){b.disabled=true;if(j===good)b.classList.add("right");else if(j===a.v)b.classList.add("wrong");}else b.addEventListener("click",()=>answer(i,j,j===good));o.append(b);});box.append(o);
+      if(a)box.append(fb(q,a.ok,a.ok?null:h("span",null,"Réponse : ",rt(opts[good]),". ")));}
+    else if(q.type==="trou"){const acc=(Array.isArray(q.answer)?q.answer:[q.answer]).map(String);const inp=h("input",{type:"text",id:`${r.id}_${i}_t`,autocomplete:"off",autocapitalize:acc.every(x=>/^[A-Z]{1,4}$/.test(x))?"characters":"off",spellcheck:"false","aria-label":"Ta réponse"});const ok1=()=>{const v=inp.value.trim();if(v)answer(i,v,acc.some(x=>normTxt(x)===normTxt(v)));};inp.addEventListener("keydown",e=>{if(e.key==="Enter")ok1();});
+      if(a){inp.value=a.v;inp.disabled=true;}box.append(h("div",{class:"trou"},inp,a?null:h("button",{class:"btn primary",type:"button",onclick:ok1},"Valider")));if(a)box.append(fb(q,a.ok,a.ok?null:h("span",null,"Réponse attendue : ",rt(acc[0]),". ")));}
     else{const items=q.items.map(String);const mix=items.map((t,k)=>[hashStr(t+i),k]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);const pick=a?[...a.v]:[];const seq=h("div",{class:"seq"}),pool=h("div",{class:"ord"});
-      const paint=()=>{seq.replaceChildren(...pick.map((k,n)=>h("span",null,`${n+1}. `,items[k])));pool.replaceChildren(...mix.map(k=>{const b=h("button",{type:"button",disabled:!!(a||pick.includes(k))},items[k]);if(!a)b.addEventListener("click",()=>{pick.push(k);if(pick.length===items.length)answer(i,pick,pick.every((x,n)=>x===n));else paint();});return b;}));};paint();
+      const paint=()=>{seq.replaceChildren(...pick.map((k,n)=>h("span",null,`${n+1}. `,rt(items[k]))));pool.replaceChildren(...mix.map(k=>{const b=h("button",{type:"button",disabled:!!(a||pick.includes(k))},rt(items[k]));if(!a)b.addEventListener("click",()=>{pick.push(k);if(pick.length===items.length)answer(i,pick,pick.every((x,n)=>x===n));else paint();});return b;}));};paint();
       box.append(h("p",{class:"muted",style:"font-size:.88rem"},"Touche les étiquettes dans le bon ordre."),pool,seq);if(!a)box.append(h("button",{class:"link",type:"button",onclick:()=>{pick.length=0;paint();}},"Effacer"));else box.append(fb(q,a.ok,a.ok?null:"Bon ordre : "+items.join(" → ")+"."));}
     return box;}));}
   const reset=h("button",{class:"btn small",type:"button",onclick:()=>{ans={};finished=false;persist();st.textContent="";paintScore();build();}},"Recommencer le test");
@@ -1699,9 +1699,11 @@ function cartesSemaine(lundi) {
   if (typeof cartesPrepaSemaine === "function") cartesPrepaSemaine(lundi).forEach(add);
   if (typeof cartesPixSemaine === "function") cartesPixSemaine(lundi).forEach(add);
   for (const x of planning().perso || []) if (x.date >= lundi && x.date < fin) add({ ...x, type: "perso" });
-  return cartes.sort((a, b) => a.date.localeCompare(b.date) || ordreType(a) - ordreType(b));
+  if (typeof cartesConversation === "function") cartesConversation(lundi).forEach(add);
+  cartes.sort((a, b) => a.date.localeCompare(b.date) || ordreType(a) - ordreType(b));
+  return typeof ajouterRecres === "function" ? ajouterRecres(cartes) : cartes;
 }
-function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "prepa", "pix", "pix-interro", "pix-memo", "ia", "photos", "ctl-copie", "perso"].indexOf(c.type); }
+function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "prepa", "pix", "pix-interro", "pix-memo", "ia", "conv", "photos", "ctl-copie", "perso"].indexOf(c.type); }
 
 function ouvrirFiche(chapitre) { const [m] = chapitre.split(":"); S.matiere = m; try { localStorage.setItem("cr.matiere", m); } catch (_) {} S.revMode = "prog"; go("reviser", chapitre); }
 function actionsCarte(c) {
@@ -1721,6 +1723,8 @@ function actionsCarte(c) {
     case "pix": case "ia": return [b("Ouvrir la fiche", () => go("numerique", c.doc), "btn small primary")];
     case "pix-interro": return [b("Commencer", () => { S.interroPix = null; S.interroPixN = c.n || 10; go("numerique", "interro"); }, "btn small primary")];
     case "pix-memo": return [b("Fiche mémo", () => go("numerique", "memo"), "btn small primary")];
+    case "recre": return [b("Jouer", () => { PARTIE = null; go("recre", c.jeu); }, "btn small primary")];
+    case "conv": return [b("Commencer", () => ouvrirConversation(c.langue, c.scene), "btn small primary")];
     default: return [];
   }
 }
@@ -1746,11 +1750,11 @@ function viewPlanning() {
   const total = cartes.length, faits = cartes.filter(c => st(c.id) === "fait").length;
   const head = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Organisation"), h("h2", null, "Mon planning de révisions")),
     h("div", { class: "dict-prog", style: "min-width:180px" }, h("div", { class: "dict-track" }, h("div", { class: "dict-fill", style: `width:${total ? faits / total * 100 : 0}%` })), h("span", { class: "muted" }, `${faits}/${total} fait${faits > 1 ? "s" : ""}`))),
-    h("p", { class: "muted" }, "Construit à partir de ton emploi du temps : chaque soir, tu prépares les cours du lendemain. Les contrôles annoncés ajoutent leurs propres révisions. La Prépa (1 h par semaine) et le programme Pix y sont aussi : leurs cartes se cochent toutes seules quand le travail est fait."), nav);
+    h("p", { class: "muted" }, "Construit à partir de ton emploi du temps : chaque soir, tu prépares les cours du lendemain. Les contrôles annoncés ajoutent leurs propres révisions. La Prépa (1 h par semaine) et le programme Pix y sont aussi : leurs cartes se cochent toutes seules quand le travail est fait. Entre deux révisions, une carte « Récré » propose un défi de logique."), nav);
 
   const carte = c => {
     const s = st(c.id), retard = s !== "fait" && c.date < today && c.type !== "ctl-jour";
-    return h("div", { class: "kcard" + (c.date === today ? " today" : "") + (c.type.startsWith("ctl") ? " ctl" : "") + (s === "fait" ? " done" : "") },
+    return h("div", { class: "kcard" + (c.date === today ? " today" : "") + (c.type.startsWith("ctl") ? " ctl" : c.type === "recre" ? " recre" : "") + (s === "fait" ? " done" : "") },
       h("div", { class: "kmeta" }, h("span", null, c.date === today ? "Aujourd'hui" : jourCourt(c.date)), c.duree ? h("span", null, c.duree + " min") : null, retard ? h("span", { class: "chip c0" }, "en retard") : null),
       h("b", null, c.titre), c.sous ? h("span", { class: "muted", style: "font-size:.85rem" }, c.sous) : null,
       c.texte ? h("span", { class: "muted", style: "font-size:.85rem" }, c.texte) : null,
@@ -2636,6 +2640,860 @@ function viewInterroPix() {
   return [h("section", null, h("button", { class: "link", type: "button", onclick: () => { S.interroPix = null; go("numerique"); } }, "← Numérique"),
     h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Entraînement"), h("h2", null, "Interro Pix"))),
     h("div", { class: "form-row" }, [10, 20].map(k => h("button", { class: "btn small" + (k === n ? " primary" : ""), type: "button", onclick: () => { S.interroPixN = k; S.interroPix = null; render(); } }, k + " questions")))), box];
+}
+
+
+/* =====================================================================
+   Écriture mathématique et fiches plus fluides (23/12/2026, demandé par David)
+   - rt() remplace celle du prototype : fractions superposées, racines, exposants,
+     lettres en italique, points en capitales. Le texte enregistré ne change pas.
+   - ficheMaths() : mise en page propre aux fiches de mathématiques.
+   ===================================================================== */
+const EXPO = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁺": "+", "⁻": "−", "ⁿ": "n", "ᵐ": "m", "ˣ": "×" };
+const INDI = { "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9" };
+const cExpo = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿᵐˣ", cIndi = "₀₁₂₃₄₅₆₇₈₉";
+const MOTS_FRAC = "côté opposé|côté adjacent|opposé|adjacent|hypoténuse|longueur finale|longueur initiale|hauteur|base|opposé|Opposé|Adjacent|Hypoténuse|petit triangle|grand triangle";
+const OPERANDE = `(?:${MOTS_FRAC}|√?(?:\\d+(?: \\d{3})*(?:,\\d+)?)?(?:[A-Z]{1,3}|[a-zπα](?:[A-Z])?)?[${cIndi}]*[${cExpo}]*)`;
+const RE_GAUCHE = new RegExp(`(?:^|[^\\p{L}\\d,/'’])(${OPERANDE})$`, "u"), RE_DROITE = new RegExp(`^(${OPERANDE})(?![\\p{L}\\d/'’]|,\\d)`, "u");
+const UNITES = /^(N\/S|E\/O|N\/m|N\/kg|J\/s|g\/L|m\/s|t\/h)$/;
+const LANGUES = ["Français", "Anglais", "Italien"];
+
+function parenGauche(s, fin) { let n = 0; for (let i = fin; i >= 0; i--) { if (s[i] === ")") n++; else if (s[i] === "(" && --n === 0) return i; } return -1; }
+function parenDroite(s, deb) { let n = 0; for (let i = deb; i < s.length; i++) { if (s[i] === "(") n++; else if (s[i] === ")" && --n === 0) return i; } return -1; }
+
+// Cherche la première vraie fraction de s : renvoie { a, b, num, den } (positions et textes) ou null
+function chercheFraction(s) {
+  for (let p = s.indexOf("/"); p >= 0; p = s.indexOf("/", p + 1)) {
+    if (s[p + 1] === "/" || s[p - 1] === "/") { p++; continue; }
+    const espace = s[p - 1] === " " && s[p + 1] === " ";
+    if (!espace && (s[p - 1] === " " || s[p + 1] === " ")) continue;
+    let fin = p - (espace ? 1 : 0), deb = p + (espace ? 2 : 1), a = fin, b = deb;
+    // numérateur : un facteur, ou tout le produit si la barre est entourée d'espaces
+    for (;;) {
+      let q = a; while (q > 0 && cExpo.includes(s[q - 1])) q--;
+      let g = -1;
+      if (s[q - 1] === ")") { g = parenGauche(s, q - 1); if (g > 0 && /[a-z√]/.test(s[g - 1]) && !/\p{L}/u.test(s[g - 2] || " ")) g--; }
+      else { const m = RE_GAUCHE.exec(s.slice(0, a)); if (m && m[1]) g = a - m[1].length; }
+      if (g < 0) { if (a === fin) a = -1; else a += 3; break; }
+      a = g;
+      if (espace && s.slice(a - 3, a) === " × ") a -= 3; else break;
+    }
+    if (a < 0) continue;
+    if (s.slice(0, a).endsWith("aire de la ")) a -= 11;
+    if (s[b] === "(" || (s[b] === "√" && s[b + 1] === "(")) { b = parenDroite(s, b) + 1; if (!b) continue; while (cExpo.includes(s[b] || "?")) b++; }
+    else { const m = RE_DROITE.exec(s.slice(b)); if (!m || !m[1]) continue; b += m[1].length; }
+    const num = s.slice(a, fin), den = s.slice(deb, b), brut = num + "/" + den;
+    if (!num || !den || UNITES.test(brut)) continue;
+    if (/\p{L}{3,}/u.test(brut.replace(new RegExp(MOTS_FRAC + "|aire|sin|cos|tan", "g"), ""))) continue; // des mots : ce n'est pas un calcul
+    if (/^0\d/.test(num) || /^0\d/.test(den) || (/^\d{4}$/.test(num) && /^\d{4}$/.test(den))) continue; // dates
+    if (/^\d?[A-Z]{1,3}$/.test(num) && /^\d?[A-Z]{1,3}$/.test(den) && !/[=≠≈×]|rapport|quotient/.test(s) && s.trim() !== brut) continue; // sigles
+    return { a, b, num, den };
+  }
+  return null;
+}
+const sansPar = t => t[0] === "(" && parenDroite(t, 0) === t.length - 1 ? t.slice(1, -1) : t;
+
+// Règle générale écrite avec des lettres (a/b = c/d) : on passe aux capitales A, B, C, D, plus lisibles
+function lettresCapitales(s) {
+  if (/[ⁿᵐ]/.test(s)) return s;
+  if (!/(?<![\p{L}\d])[a-d]\/[a-d](?![\p{L}\d])/u.test(s)) return s;
+  return s.replace(/(?<![\p{L}'’])[a-d]{1,2}(?![\p{L}'’])/gu, (m, i) => {
+    const av = s.slice(0, i).trimEnd().slice(-1), ap = s.slice(i + m.length).trimStart()[0] || "";
+    return /[=×+−(/√]/.test(av) || /[=×+−)/]/.test(ap) || cExpo.includes(ap || "?") || m.length === 2 ? m.toUpperCase() : m;
+  });
+}
+function mathTexte(s) {
+  // exposants, indices, racines, inconnues, trous à compléter
+  const out = []; let t = "";
+  const pousse = n => { if (t) { out.push(t); t = ""; } if (n) out.push(n); };
+  for (let i = 0; i < s.length;) {
+    const c = s[i];
+    if (cExpo.includes(c)) { let e = ""; while (i < s.length && cExpo.includes(s[i])) e += EXPO[s[i++]]; pousse(h("sup", { class: "mx" }, e)); continue; }
+    if (cIndi.includes(c)) { let e = ""; while (i < s.length && cIndi.includes(s[i])) e += INDI[s[i++]]; pousse(h("sub", { class: "mx" }, e)); continue; }
+    if (c === "√") {
+      let fin = -1, dedans = "";
+      if (s[i + 1] === "(") { const k = parenDroite(s, i + 1); if (k > 0) { fin = k + 1; dedans = s.slice(i + 2, k); } }
+      else { const m = /^(?:\d+(?:,\d+)?|[a-zA-Z])/.exec(s.slice(i + 1)); if (m) { fin = i + 1 + m[0].length; dedans = m[0]; } }
+      if (fin > 0) { pousse(h("span", { class: "rac", "aria-label": "racine carrée de " + dedans }, h("span", { class: "rac-s", "aria-hidden": "true" }, "√"), h("span", { class: "rac-c" }, mathNoeuds(dedans)))); i = fin; continue; }
+    }
+    if (s.startsWith("___", i)) { while (s[i] === "_") i++; pousse(h("span", { class: "m-trou", "aria-label": "à compléter" })); continue; }
+    if (/[a-zαπ]/.test(c) && !LANGUES.includes(S.matiere)) {
+      const lettre = x => x && /[\p{L}'’]/u.test(x) && !cExpo.includes(x);
+      const m = /^(?:ax|ab|ac|ad|bc|bd|ka|kb|πr|[a-zαπ])/.exec(s.slice(i))[0], suite = s[i + m.length], mot = lettre(s[i - 1]) || lettre(suite) ? (lettre(s[i - 1]) || lettre(s[i + 1]) ? null : c) : m;
+      if (mot) {
+        const ap = s.slice(i + mot.length).trimStart()[0] || "", av = s.slice(0, i).trimEnd().slice(-1), unite = /\d $/.test(s.slice(0, i)) || s[i - 1] === "/" || s[i + mot.length] === "/" || (mot === "m" && /[²³]/.test(suite || " "));
+        const voisin = /[+−×=÷<>≤≥≠≈)^]/.test(ap) || (ap === "(" && !(mot === "a" && /\p{L}/u.test(av))) || (cExpo + cIndi).includes(ap || "?") || /[+−×=÷(√\d]/.test(av);
+        if (!unite && (voisin || (s.length === mot.length && /Math|Phys/.test(S.matiere)))) { pousse(h("i", { class: "mv" }, mot)); i += mot.length; continue; }
+      }
+    }
+    t += c; i++;
+  }
+  pousse(); return out;
+}
+function mathNoeuds(s) {
+  const f = chercheFraction(s);
+  if (!f) return mathTexte(s);
+  return [...mathTexte(s.slice(0, f.a)),
+    h("span", { class: "frac", role: "math", "aria-label": f.num + " sur " + f.den }, h("span", { class: "fr-n" }, mathNoeuds(sansPar(f.num))), h("span", { class: "fr-b" }, mathNoeuds(sansPar(f.den)))),
+    ...mathNoeuds(s.slice(f.b))];
+}
+function enMath(s) {
+  if (!/[/√=×_⁰¹²³⁴-⁹ⁿ₀-₉]/.test(s) && s.length !== 1) return [s];
+  if (LANGUES.includes(S.matiere) && !/[\d=√]|___/.test(s)) return [s];
+  try { return mathNoeuds(lettresCapitales(s)); } catch (_) { return [s]; }
+}
+function rt(s) { return String(s ?? "").split("**").flatMap((p, i) => i % 2 ? [h("b", null, enMath(p))] : enMath(p)); }
+
+/* ---------- Fiche de mathématiques : formules en grand, calculs posés ligne à ligne ---------- */
+function estFormule(p) {
+  if (!/[=≠≈×√/⁰¹²³]/.test(p)) return false;
+  return (p.replace(new RegExp(MOTS_FRAC, "g"), "").match(/\p{L}{4,}/gu) || []).length === 0;
+}
+function blocFormule(p) {
+  const m = /^([^:=×]{3,70}?) : (.+)$/.exec(p);
+  if (m && estFormule(m[2])) return h("div", { class: "fml" }, h("span", { class: "fml-l" }, rt(m[1])), h("span", { class: "fml-f" }, rt(m[2])));
+  return estFormule(p) ? h("div", { class: "fml" }, h("span", { class: "fml-f" }, rt(p))) : null;
+}
+function pointsMaths(pts) {
+  const out = []; let ul = null;
+  (pts || []).forEach(p => { const b = blocFormule(String(p)); if (b) { ul = null; out.push(b); } else { if (!ul) out.push(ul = h("ul", { class: "ul" })); ul.append(h("li", null, rt(p))); } });
+  return out;
+}
+function calculPose(ex) {
+  // « A = B = C » devient une ligne par étape, les signes = alignés
+  return String(ex || "").split(/ ; | → |, donc /).map(l => {
+    const e = l.split(" = ");
+    if (e.length >= 3 && !e.slice(0, -1).some(x => /, | et | ou | : |donc|soit/.test(x))) return h("div", { class: "pose" }, e.slice(1).flatMap((x, i) => [h("span", { class: "pose-g" }, i ? "" : rt(e[0])), h("span", null, "="), h("span", { class: i === e.length - 2 ? "pose-r" : "" }, rt(x))]));
+    return h("div", { class: "pose-l" }, rt(l));
+  });
+}
+function ficheMaths(f, id) {
+  const sec = f.sections || [], cartes = [];
+  const pli = (titre, cls, ...k) => h("details", { class: "blk pli " + cls }, h("summary", null, titre), ...k);
+  sec.forEach((x, i) => cartes.push(h("section", { class: "sec-card m-sec" }, h("h4", null, h("span", { class: "secn" }, i + 1), h("span", null, rt(x.titre))),
+    x.idee ? h("p", { class: "m-idee" }, rt(x.idee)) : null, ...pointsMaths(x.points), x.texte ? h("p", null, rt(x.texte)) : null,
+    x.visuel ? renderVisuel(x.visuel) : null, ...visuelsDe(id, i),
+    x.exemple ? h("div", { class: "m-ex" }, h("span", { class: "eyebrow" }, "Exemple"), ...calculPose(x.exemple)) : null,
+    x.piege ? h("p", { class: "piege" }, h("b", null, "Piège : "), rt(x.piege)) : null,
+    x.image ? h("p", { class: "m-img" }, h("span", { "aria-hidden": "true" }, "💡 "), rt(x.image)) : null)));
+  return h("div", { class: "fiche fiche-m" },
+    f.accroche ? h("p", { class: "m-acc" }, rt(f.accroche)) : null,
+    (f.essentiel || []).length ? h("div", { class: "key3" }, h("span", { class: "eyebrow" }, "L'essentiel"), h("ol", null, f.essentiel.map(p => h("li", null, rt(p))))) : null,
+    sec.length > 1 ? h("nav", { class: "m-nav", "aria-label": "Parties de la fiche" }, sec.map((x, i) => h("button", { type: "button", class: "btn small", onclick: () => cartes[i].scrollIntoView({ behavior: "smooth", block: "start" }) }, `${i + 1}. `, rt(x.titre)))) : null,
+    f.rappel4e ? pli("Rappel de 4e", "b4", h("ul", { class: "ul" }, (f.rappel4e.points || []).map(p => h("li", null, rt(p))))) : null,
+    ...cartes,
+    (f.aRetenir || []).length ? h("div", { class: "blk ret" }, h("span", { class: "eyebrow" }, "À retenir"), ...pointsMaths(f.aRetenir), f.memo ? h("p", null, h("b", null, "Astuce : "), rt(f.memo)) : null) : null,
+    (f.vocabulaire || []).length ? h("div", { class: "blk voc" }, h("span", { class: "eyebrow" }, "Les mots à connaître · touche une carte"), cartesMots(f.vocabulaire)) : null,
+    f.approfondir ? pli("Pour aller plus loin : " + (f.approfondir.titre || ""), "plus", f.approfondir.texte ? h("p", null, rt(f.approfondir.texte)) : null, ...pointsMaths(f.approfondir.points),
+      f.approfondir.defi ? h("details", { class: "ex" }, h("summary", null, h("b", null, "Défi : "), rt(f.approfondir.defi.question)), h("div", { class: "m-ex" }, ...calculPose(f.approfondir.defi.corrige))) : null) : null,
+    f.seconde ? pli("Et au lycée ? " + (f.seconde.titre || ""), "sec", h("p", null, rt(f.seconde.texte))) : null);
+}
+function cartesMots(v) { return h("div", { class: "flips" }, v.map(x => { const b = h("button", { type: "button", class: "flip", "aria-pressed": "false" }, h("b", null, x.mot || ""), h("span", null, rt(x.def))); b.addEventListener("click", () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))); return b; })); }
+
+
+/* =====================================================================
+   Visuels interactifs des fiches (23/12/2026, demandé par David)
+   Moteur : cartes, schémas à toucher, simulateurs à curseurs, tris, textes annotés,
+   arbre de décision, images. Les contenus sont dans visuels-data.js (VISUELS[chapitre]),
+   affichés sous la partie x.s de la fiche (0 par défaut). Rien n'est écrit dans la base.
+   ===================================================================== */
+const COUL = ["#5856D6", "#D97706", "#0E9F8E", "#C2255C"], GRIS = "#D5D5DE"; // palette vérifiée (daltonisme, contraste)
+const f1 = n => (Math.round(n * 10) / 10).toLocaleString("fr-FR"), f2 = n => (Math.round(n * 100) / 100).toLocaleString("fr-FR");
+let _cartes = null;
+function fondsCartes() { return _cartes ||= fetch("donnees/cartes.json").then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { _cartes = null; throw e; }); }
+// SVG écrit par nos soins (jamais du texte venu de la base : pour cela, voir safeSvg)
+function svgDe(src, titre) { const t = document.createElement("template"); t.innerHTML = src.trim(); const s = t.content.firstChild; s.setAttribute("class", "fig"); s.setAttribute("role", "img"); if (titre) s.setAttribute("aria-label", titre); return s; }
+const svgBox = (w, hh, inner) => `<svg viewBox="0 0 ${w} ${hh}" xmlns="http://www.w3.org/2000/svg" font-size="13" fill="currentColor">${inner}</svg>`;
+
+function visuelsDe(id, i) {
+  return (VISUELS[id] || []).filter(v => (v.s || 0) === i).map(v => { try { return boiteVisuel(v); } catch (_) { return null; } }).filter(Boolean);
+}
+function boiteVisuel(v) {
+  const corps = { carte: visCarte, schema: visSchema, sim: visSim, tri: visTri, texte: visTexte, arbre: visArbre, image: visImage, calli: visCalli }[v.t](v);
+  const lab = { carte: "Carte à toucher", schema: "Schéma à toucher", sim: "À toi de régler", tri: "À toi de trier", texte: "Texte à explorer", arbre: "Pas à pas", image: "Image", calli: "Atelier" }[v.t];
+  return h("figure", { class: "vis vi" }, h("figcaption", null, h("span", { class: "vi-t" }, lab), v.titre), v.consigne ? h("p", { class: "vi-c" }, v.consigne) : null, corps, v.note ? h("p", { class: "vi-n" }, v.note) : null);
+}
+
+/* ---------- Points numérotés : sur le dessin et en liste sous le dessin ---------- */
+function reperes(svg, pts, info) {
+  // pts : [x, y, nom, texte] ; r adapté à la taille du dessin
+  const vb = svg.viewBox.baseVal, r = vb.width / 38, ns = "http://www.w3.org/2000/svg", btns = [], gs = [];
+  const choisir = k => {
+    gs.forEach((g, j) => g.classList.toggle("on", j === k)); btns.forEach((b, j) => b.setAttribute("aria-pressed", String(j === k)));
+    info.replaceChildren(h("b", null, `${k + 1}. ${pts[k][2]}`), h("span", null, pts[k][3]));
+  };
+  // numéros trop proches : on les écarte et un trait les relie au vrai lieu
+  const pos = pts.map(p => [p[0], p[1]]), D = r * 2.15, [X0, Y0, W, H] = [vb.x + r * 1.2, vb.y + r * 1.2, vb.x + vb.width - r * 1.2, vb.y + vb.height - r * 1.2];
+  for (let n = 0; n < 60; n++) for (let a = 0; a < pos.length; a++) for (let b = a + 1; b < pos.length; b++) {
+    let dx = pos[b][0] - pos[a][0], dy = pos[b][1] - pos[a][1], d = Math.hypot(dx, dy); if (d >= D) continue; if (d < .01) { dx = 1; dy = .3; d = 1; }
+    const m = (D - d) / 2 + .1; pos[a][0] -= dx / d * m; pos[a][1] -= dy / d * m; pos[b][0] += dx / d * m; pos[b][1] += dy / d * m;
+  }
+  pos.forEach(q => { q[0] = Math.min(W, Math.max(X0, q[0])); q[1] = Math.min(H, Math.max(Y0, q[1])); });
+  pts.forEach((p, k) => { if (Math.hypot(pos[k][0] - p[0], pos[k][1] - p[1]) < r * .5) return; const l = document.createElementNS(ns, "path"); l.setAttribute("d", `M${p[0]} ${p[1]}L${pos[k][0]} ${pos[k][1]}`); l.setAttribute("class", "rep-t"); const c = document.createElementNS(ns, "circle"); c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); c.setAttribute("r", r * .28); svg.append(l, c); });
+  pts.forEach((p, k) => {
+    const g = document.createElementNS(ns, "g"); g.setAttribute("class", "rep"); g.setAttribute("transform", `translate(${pos[k][0]} ${pos[k][1]})`);
+    const mk = (t, a, x) => { const e = document.createElementNS(ns, t); for (const c in a) e.setAttribute(c, a[c]); if (x) e.textContent = x; g.append(e); };
+    mk("circle", { r: r * 1.7, fill: "transparent" }); mk("circle", { r, class: "rep-r" }); mk("text", { y: r * .38, "text-anchor": "middle", "font-size": r * 1.1 }, k + 1);
+    g.addEventListener("click", e => { e.stopPropagation(); choisir(k); }); svg.append(g); gs.push(g);
+    btns.push(h("button", { type: "button", class: "rep-b", "aria-pressed": "false", onclick: () => choisir(k) }, h("i", null, k + 1), p[2]));
+  });
+  return h("div", { class: "rep-l" }, btns);
+}
+function zoneInfo(txt) { return h("div", { class: "vi-info", "aria-live": "polite" }, h("span", { class: "muted" }, txt)); }
+
+function visCarte(v) {
+  const boite = h("div", { class: "vi-corps" }, h("p", { class: "muted" }, "Chargement de la carte…"));
+  fondsCartes().then(F => {
+    const f = F[v.fond], ns = "http://www.w3.org/2000/svg", info = zoneInfo(v.fond === "france" ? (v.pts ? "Touche un numéro ou une région." : "Touche une région pour la reconnaître.") : v.pts ? "Touche un numéro ou un pays." : "Touche un pays pour le reconnaître.");
+    const svg = svgDe(`<svg viewBox="${v.cadre || (v.fond === "monde" ? "75 12 700 345" : `0 0 ${f.w} ${f.h}`)}" xmlns="${ns}"></svg>`, v.titre); svg.classList.add("carte");
+    const gr = {}; (v.g || []).forEach((g, i) => (g.p || []).forEach(c => gr[c] = { ...g, coul: COUL[g.c ?? i] }));
+    const an = v.annee, chemins = {}; let A = an ? an.v ?? an.max : null;
+    const membre = c => an ? an.de[c] && an.de[c] <= A && !(an.fin?.[c] <= A) : !!gr[c];
+    for (const c in f.pays) {
+      const p = document.createElementNS(ns, "path"); p.setAttribute("d", f.pays[c].d); p.setAttribute("class", "pays");
+      p.addEventListener("click", () => { Object.values(chemins).forEach(x => x.classList.remove("on")); p.classList.add("on");
+        const g = gr[c]; info.replaceChildren(h("b", null, f.pays[c].n), h("span", null, an ? (an.de[c] ? `${an.mot} : ${an.de[c]}${an.fin?.[c] ? `, sortie : ${an.fin[c]}` : ""}` : an.hors || "") : g ? g.n : v.hors || "")); });
+      svg.append(p); chemins[c] = p;
+    }
+    const lignes = (v.lignes || []).map(l => { const e = document.createElementNS(ns, "polyline"); e.setAttribute("points", l.k.map(k => f.pts[k].join(",")).join(" ")); e.setAttribute("class", "c-ligne"); e.setAttribute("stroke", COUL[l.c || 0]); if (l.tirets) e.setAttribute("stroke-dasharray", "8 6"); if (l.large) e.setAttribute("style", `stroke-width:${l.large};opacity:.3`); svg.append(e); return [e, l]; });
+    const compte = h("b", { class: "vi-an" });
+    const peindre = () => {
+      let n = 0; for (const c in chemins) { const m = membre(c); if (m) n++; chemins[c].setAttribute("fill", an ? (m ? (an.de[c] === A ? COUL[1] : COUL[0]) : GRIS) : gr[c] ? gr[c].coul : GRIS); }
+      lignes.forEach(([e, l]) => { if (l.an) { e.style.display = l.an <= (A ?? 9999) ? "" : "none"; e.setAttribute("stroke", COUL[l.an === A ? 1 : 0]); } });
+      if (an) compte.textContent = `${A}` + (an.compte ? ` : ${n} ${an.compte}` : "");
+    };
+    peindre();
+    const regle = an ? h("div", { class: "sim-p" }, h("label", null, compte, h("input", { type: "range", min: an.min, max: an.max, step: 1, value: A, "aria-label": "Année", oninput: e => { A = +e.target.value; peindre(); evt(); } })),
+      h("div", { class: "rep-l" }, (an.etapes || []).map(([y, t]) => h("button", { type: "button", class: "rep-b", onclick: e => { A = y; e.target.closest(".sim-p").querySelector("input").value = y; peindre(); info.replaceChildren(h("b", null, y), h("span", null, t)); } }, String(y))))) : null;
+    function evt() { const x = (an.etapes || []).filter(([y]) => y <= A).pop(); if (x) info.replaceChildren(h("b", null, x[0]), h("span", null, x[1])); }
+    if (an) evt();
+    const pts = (v.pts || []).filter(p => f.pts[p[0]]).map(p => [...f.pts[p[0]], p[1], p[2]]);
+    const liste = pts.length ? reperes(svg, pts, info) : null;
+    const leg = an ? [["Déjà", COUL[0]], ["Cette année-là", COUL[1]]].map(([n, c]) => [an.leg && n === "Déjà" ? an.leg : n, c]) : (v.g || []).map((g, i) => [g.n, COUL[g.c ?? i]]);
+    (v.lignes || []).forEach(l => { if (l.n) leg.push([l.n, COUL[l.c || 0], 1]); });
+    boite.replaceChildren(...[leg.length ? h("div", { class: "vi-leg" }, leg.map(([n, c, l]) => h("span", null, h("i", { class: l ? "li" : "", style: "background:" + c }), n))) : null, svg, regle, liste, info].filter(Boolean));
+  }).catch(() => boite.replaceChildren(h("p", { class: "muted" }, "La carte s'affichera quand la tablette sera connectée à Internet.")));
+  return boite;
+}
+function visSchema(v) {
+  const info = zoneInfo("Touche un numéro pour voir l'explication."), svg = svgDe(svgBox(v.w || 400, v.h || 220, v.svg), v.titre);
+  return h("div", { class: "vi-corps" }, svg, reperes(svg, v.pts, info), info);
+}
+function visSim(v) {
+  const p = {}, sortie = h("div", { class: "sim-s" }), regl = h("div", { class: "sim-p" });
+  const dessine = () => { const r = v.vue(p); sortie.replaceChildren(...[r.svg ? svgDe(r.svg, v.titre) : null, h("div", { class: "vi-info", "aria-live": "polite" }, [].concat(r.txt).map((t, i) => i ? h("span", null, rt(t)) : h("b", null, rt(t))))].filter(Boolean)); };
+  v.p.forEach(q => {
+    p[q.k] = q.v;
+    if (q.choix) { const bs = q.choix.map((c, i) => h("button", { type: "button", "aria-pressed": String(c === q.v), onclick: () => { p[q.k] = c; bs.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j))); dessine(); } }, c)); regl.append(h("div", { class: "sim-c" }, h("span", null, q.n), h("div", { class: "seg" }, bs))); return; }
+    const val = h("b"), aff = () => val.textContent = q.f ? q.f(p[q.k]) : f2(p[q.k]) + (q.u ? " " + q.u : ""); aff();
+    regl.append(h("label", null, h("span", null, q.n + " : ", val), h("input", { type: "range", min: q.min, max: q.max, step: q.pas || 1, value: q.v, oninput: e => { p[q.k] = +e.target.value; aff(); dessine(); } })));
+  });
+  dessine();
+  return h("div", { class: "vi-corps" }, sortie, regl);
+}
+function visTri(v) {
+  const corps = h("div", { class: "vi-corps tri" }); let i = 0, ok = 0, ordre = [];
+  const debut = () => { ordre = v.items.map((_, k) => k).sort(() => Math.random() - .5); i = ok = 0; pas(); };
+  const pas = () => {
+    if (i >= ordre.length) { corps.replaceChildren(h("p", { class: "tri-m" }, `${ok} sur ${ordre.length} du premier coup.`), h("button", { type: "button", class: "btn small", onclick: debut }, "Recommencer")); return; }
+    const [txt, cat, expl] = v.items[ordre[i]], fb = h("div", { class: "vi-info", hidden: true, "aria-live": "polite" });
+    const bs = v.cats.map((c, k) => h("button", { type: "button", class: "tri-c", onclick: () => {
+      const juste = k === cat; if (juste) ok++; bs.forEach((b, j) => { b.disabled = true; if (j === cat) b.classList.add("right"); else if (j === k) b.classList.add("wrong"); });
+      fb.hidden = false; fb.replaceChildren(h("b", null, juste ? "Juste. " : `C'est : ${v.cats[cat]}.`), h("span", null, expl || ""), h("button", { type: "button", class: "btn small primary", onclick: () => { i++; pas(); } }, i + 1 < ordre.length ? "Suivant" : "Voir mon score"));
+    } }, c));
+    corps.replaceChildren(h("span", { class: "muted" }, `${i + 1} / ${ordre.length}`), h("p", { class: "tri-m" }, rt(txt)), h("div", { class: "tri-l" }, bs), fb);
+  };
+  debut(); return corps;
+}
+function visTexte(v) {
+  // « [[mot|explication]] » devient un mot à toucher
+  const info = zoneInfo("Touche les mots colorés."), p = h("div", { class: "vi-texte" }); let tous = [];
+  v.texte.split("\n").forEach(l => p.append(h("p", null, l.split(/(\[\[.+?\]\])/).map(x => {
+    const m = /^\[\[(.+?)\|(.+)\]\]$/.exec(x); if (!m) return x;
+    const b = h("button", { type: "button", class: "mot", onclick: () => { tous.forEach(y => y.classList.remove("on")); b.classList.add("on", "vu"); info.replaceChildren(h("b", null, "« " + m[1] + " »"), h("span", null, m[2])); } }, m[1]); tous.push(b); return b;
+  }))));
+  return h("div", { class: "vi-corps" }, p, info);
+}
+function visArbre(v) {
+  const corps = h("div", { class: "vi-corps tri" });
+  const aller = (n, fil) => corps.replaceChildren(...[fil.length ? h("p", { class: "muted" }, fil.join(" → ")) : null, h("p", { class: "tri-m" }, n.q || n.r), n.ex ? h("p", { class: "vi-info" }, n.ex) : null,
+    n.q ? h("div", { class: "tri-l" }, n.c.map(([t, s]) => h("button", { type: "button", class: "tri-c", onclick: () => aller(s, [...fil, t]) }, t))) : h("button", { type: "button", class: "btn small", onclick: () => aller(v.n, []) }, "Recommencer")].filter(Boolean));
+  aller(v.n, []); return corps;
+}
+function visImage(v) {
+  const img = h("img", { src: v.src, alt: v.alt, loading: "lazy", onerror: e => e.target.closest("figure")?.remove() });
+  return h("div", { class: "vi-corps vi-img" }, img, h("p", { class: "vi-n" }, v.credit), (v.q || []).map(([q, r]) => h("details", { class: "ex" }, h("summary", null, h("b", null, "Observe : "), q), h("p", null, r))));
+}
+function visCalli(v) {
+  const F = { "Cœur": "M200 200 C60 120 80 20 150 30 C185 35 200 65 200 80 C200 65 215 35 250 30 C320 20 340 120 200 200", "Vague": "M10 120 C60 20 110 20 150 120 S250 220 290 120 S370 40 395 110", "Soleil": "M200 40 A70 70 0 1 1 199.9 40", "Pluie": "M60 15 L40 205 M130 15 L110 205 M200 15 L180 205 M270 15 L250 205 M340 15 L320 205" };
+  let forme = "Cœur"; const n = "cal" + Math.random().toString(36).slice(2, 7), out = h("div");
+  const ta = h("input", { type: "text", maxlength: 120, value: v.ex, "aria-label": "Ton vers", oninput: () => dessine() });
+  const dessine = () => {
+    const segs = F[forme].split(/(?=M)/).map(s => s.trim()), svg = svgDe(svgBox(400, 220, segs.map((d, i) => `<path id="${n}${i}" d="${d}" fill="none"/><text font-size="16" fill="${COUL[0]}"><textPath href="#${n}${i}"></textPath></text>`).join("")), "Calligramme");
+    svg.querySelectorAll("textPath").forEach((t, i) => { const mots = (ta.value.trim() || "…") + "  "; t.textContent = segs.length > 1 ? (ta.value.trim().split(/\s+/).slice(i).concat(ta.value.trim().split(/\s+/).slice(0, i)).join(" ") + " ").repeat(3) : mots.repeat(Math.ceil(90 / mots.length)).slice(0, 90); });
+    out.replaceChildren(svg);
+  };
+  const bs = Object.keys(F).map(k => h("button", { type: "button", "aria-pressed": String(k === forme), onclick: () => { forme = k; bs.forEach(b => b.setAttribute("aria-pressed", String(b.textContent === k))); dessine(); } }, k));
+  dessine(); return h("div", { class: "vi-corps" }, ta, h("div", { class: "seg" }, bs), out);
+}
+
+/* ---------- Fiches des autres matières : même structure qu'avant, avec les visuels sous chaque partie ---------- */
+function ficheIllustree(f, id) {
+  const base = renderChapitre(f), secs = [...base.querySelectorAll(".sec-card")];
+  secs.forEach((s, i) => { const vs = visuelsDe(id, i), av = s.querySelector(".ex, .img, .piege"); vs.forEach(v => av ? s.insertBefore(v, av) : s.append(v)); });
+  return base;
+}
+function ficheChapitre(f, id) {
+  if (String(id).startsWith("Mathématiques:") && Array.isArray(f?.sections)) return ficheMaths(f, id);
+  return ficheIllustree(f, id);
+}
+
+
+/* Contenu des visuels interactifs, par chapitre. s = partie de la fiche (0, 1 ou 2). Voir visuels.js pour les types. */
+const HG = "Histoire-géographie-EMC:", FR = "Français:", PCH = "Physique-chimie:", SV = "SVT:", TE = "Technologie:", MA = "Mathématiques:";
+const NOTE_FRONT = "Fond de carte : frontières d'aujourd'hui. Celles de l'époque étaient différentes.";
+const UE_ANNEES = { FR: 1957, DE: 1957, IT: 1957, BE: 1957, NL: 1957, LU: 1957, GB: 1973, IE: 1973, DK: 1973, GR: 1981, ES: 1986, PT: 1986, AT: 1995, FI: 1995, SE: 1995, CY: 2004, CZ: 2004, EE: 2004, HU: 2004, LV: 2004, LT: 2004, MT: 2004, PL: 2004, SK: 2004, SI: 2004, BG: 2007, RO: 2007, HR: 2013 };
+const EURO = "FR DE IT BE NL LU IE GR ES PT AT FI CY EE LV LT MT SK SI HR BG".split(" ");
+const ELEMENTS = ["", "hydrogène (H)", "hélium (He)", "lithium (Li)", "béryllium (Be)", "bore (B)", "carbone (C)", "azote (N)", "oxygène (O)", "fluor (F)", "néon (Ne)", "sodium (Na)", "magnésium (Mg)", "aluminium (Al)", "silicium (Si)", "phosphore (P)", "soufre (S)", "chlore (Cl)", "argon (Ar)"];
+const cercle = (x, y, r, a = "") => `<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`, ligne = (x1, y1, x2, y2, a = 'stroke="currentColor" stroke-width="2"') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${a}/>`;
+const rect = (x, y, w, hh, a = "") => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" ${a}/>`, txt = (x, y, t, a = 'text-anchor="middle"') => `<text x="${x}" y="${y}" ${a}>${t}</text>`;
+const boiteS = (x, y, w, t, c = 0) => rect(x, y, w, 44, `rx="10" fill="${COUL[c]}" fill-opacity=".14" stroke="${COUL[c]}" stroke-width="1.5"`) + txt(x + w / 2, y + 27, t);
+const fleche = (x1, y1, x2, y2, c = "currentColor") => { const a = Math.atan2(y2 - y1, x2 - x1), p = (d, k) => (x2 - 10 * Math.cos(a + d)).toFixed(1) + "," + (y2 - 10 * Math.sin(a + d)).toFixed(1); return ligne(x1, y1, (x2 - 6 * Math.cos(a)).toFixed(1), (y2 - 6 * Math.sin(a)).toFixed(1), `stroke="${c}" stroke-width="2.5"`) + `<polygon points="${x2.toFixed ? x2.toFixed(1) : x2},${y2.toFixed ? y2.toFixed(1) : y2} ${p(.45)} ${p(-.45)}" fill="${c}"/>`; };
+const sansDiac = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const pgcd = (a, b) => b ? pgcd(b, a % b) : a;
+
+const VISUELS = {
+  /* ===== Histoire ===== */
+  [HG + "H1"]: [{ t: "carte", fond: "europe", titre: "L'Europe en guerre (1914-1918)", note: NOTE_FRONT + " La Pologne était partagée entre l'Allemagne, l'Autriche-Hongrie et la Russie.", hors: "Neutre, ou situation particulière",
+    g: [{ n: "Alliés (Entente et pays qui la rejoignent)", c: 0, p: "FR GB IE RU BE RS ME IT RO GR PT UA BY LV LT EE MD FI".split(" ") }, { n: "Empires centraux et leurs alliés", c: 1, p: "DE AT HU CZ SK SI HR BA TR BG".split(" ") }],
+    pts: [["sarajevo", "Sarajevo", "28 juin 1914 : l'assassinat de l'archiduc François-Ferdinand déclenche l'engrenage des alliances."], ["verdun", "Verdun", "Février-décembre 1916 : environ 300 000 morts français et allemands. Le symbole de la guerre de position."], ["somme", "La Somme", "1916 : offensive franco-britannique, plus d'un million de victimes (tués, blessés, disparus)."], ["gallipoli", "Gallipoli", "1915-1916 : échec des Alliés face à l'Empire ottoman. Des soldats venus d'Australie et de Nouvelle-Zélande y combattent."], ["tannenberg", "Tannenberg", "Août 1914 : victoire allemande contre la Russie, sur le front de l'Est."]] },
+    { s: 1, t: "tri", titre: "Une guerre totale : qui est mobilisé, et comment ?", cats: ["L'économie", "Les esprits", "Les hommes"], items: [["Des femmes fabriquent des obus en usine.", 0, "Les « munitionnettes » : l'industrie travaille pour la guerre."], ["Une affiche appelle à souscrire à l'emprunt national.", 0, "L'État emprunte aux Français pour payer la guerre."], ["Les lettres des soldats sont lues et censurées.", 1, "La censure cache les mauvaises nouvelles."], ["Des livres d'école glorifient les soldats.", 1, "La propagande touche même les enfants."], ["Des tirailleurs venus des colonies combattent en France.", 2, "Les empires coloniaux fournissent des soldats."], ["8 millions de Français sont appelés sous les drapeaux.", 2, "La mobilisation concerne presque tous les hommes en âge de combattre."]] }],
+  [HG + "H2"]: [{ t: "carte", fond: "europe", titre: "Les régimes politiques en Europe vers 1937", note: NOTE_FRONT, hors: "Autre situation",
+    g: [{ n: "Démocraties", c: 0, p: "FR GB IE BE NL LU DK NO SE FI CH CZ SK IS".split(" ") }, { n: "Régimes totalitaires", c: 3, p: "DE IT RU UA BY GE AM KZ".split(" ") }, { n: "Régimes autoritaires", c: 1, p: "PT PL HU RO MD BG RS ME HR SI BA MK XK AL GR AT EE LV LT TR".split(" ") }, { n: "Guerre civile (1936-1939)", c: 2, p: ["ES"] }],
+    pts: [["berlin", "Berlin", "Hitler, chancelier en janvier 1933, installe la dictature nazie en quelques mois."], ["moscou", "Moscou", "Staline dirige l'URSS : collectivisation, plans quinquennaux, Goulag, Grande Terreur de 1937-1938."], ["rome", "Rome", "Mussolini est au pouvoir depuis 1922 : l'Italie est fasciste."], ["nuremberg", "Nuremberg", "Ville des grands congrès nazis et des lois antisémites de septembre 1935."], ["guernica", "Guernica", "26 avril 1937 : l'aviation allemande et italienne bombarde la ville. Picasso en fait un tableau célèbre."], ["paris", "Paris", "1936 : le Front populaire gagne les élections. La démocratie tient."]] }],
+  [HG + "H3"]: [{ t: "carte", fond: "europe", titre: "L'Europe dominée par l'Allemagne nazie (1942)", note: NOTE_FRONT + " La zone sud de la France n'est occupée qu'à partir de novembre 1942. L'URSS n'est occupée qu'à l'ouest.", hors: "Neutre, ou situation particulière",
+    g: [{ n: "Allemagne, territoires annexés et alliés", c: 3, p: "DE AT IT HU RO BG SK HR BA FI".split(" ") }, { n: "Pays occupés", c: 1, p: "FR BE NL LU DK NO PL CZ RS ME SI GR AL MK XK EE LV LT BY UA MD".split(" ") }, { n: "Alliés en guerre", c: 0, p: ["GB", "RU"] }],
+    pts: [["auschwitz", "Auschwitz-Birkenau", "Le plus grand centre de mise à mort : environ 1,1 million de personnes assassinées, dont près d'un million de Juifs."], ["treblinka", "Treblinka", "Centre de mise à mort en Pologne occupée : environ 900 000 Juifs assassinés en un peu plus d'un an."], ["stalingrad", "Stalingrad", "Février 1943 : l'armée allemande capitule. C'est un tournant de la guerre."], ["londres", "Londres", "Bombardée pendant le Blitz (1940-1941). De Gaulle y dirige la France libre."], ["normandie", "Normandie", "6 juin 1944 : débarquement allié."], ["berlin", "Berlin", "Prise par l'armée soviétique. L'Allemagne capitule les 7 et 8 mai 1945."]] }],
+  [HG + "H4"]: [{ t: "carte", fond: "france", titre: "La France coupée en deux (1940-1942)", note: "Tracé simplifié. À l'est, l'Alsace et la Moselle sont annexées par l'Allemagne. En novembre 1942, toute la France est occupée.", hors: "Les régions actuelles servent de repère. En 1940, elles n'existaient pas.",
+    lignes: [{ n: "Ligne de démarcation", c: 3, tirets: 1, k: ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12"] }],
+    pts: [["vichy", "Vichy", "Siège du gouvernement du maréchal Pétain, en zone sud (zone « libre »)."], ["montoire", "Montoire", "24 octobre 1940 : Pétain serre la main d'Hitler et engage la France dans la collaboration."], ["drancy", "Drancy", "Camp d'internement près de Paris. La plupart des Juifs déportés de France y sont passés."], ["lyon", "Lyon", "Grande ville de la Résistance. Jean Moulin est arrêté tout près, à Caluire, en juin 1943."], ["vercors", "Le Vercors", "Un des grands maquis. Les Allemands l'écrasent en juillet 1944."], ["izieu", "Izieu", "6 avril 1944 : 44 enfants juifs et leurs éducateurs sont arrêtés. Les enfants sont déportés et assassinés."], ["oradour", "Oradour-sur-Glane", "10 juin 1944 : la division SS Das Reich massacre 643 habitants."]] }],
+  [HG + "H5"]: [{ s: 1, t: "carte", fond: "monde", titre: "La décolonisation, année par année", consigne: "Fais glisser l'année : les pays devenus indépendants se colorent.", note: "Carte simplifiée : principaux pays devenus indépendants après 1945, frontières d'aujourd'hui.",
+    annee: { min: 1945, max: 1990, v: 1947, mot: "Indépendance", compte: "pays colorés", leg: "Déjà indépendants", hors: "Pays non concerné par cette carte",
+      de: { ID: 1945, PH: 1946, IN: 1947, PK: 1947, MM: 1948, LK: 1948, IL: 1948, LY: 1951, KH: 1953, LA: 1953, VN: 1954, MA: 1956, TN: 1956, SD: 1956, GH: 1957, MY: 1957, GN: 1958, CM: 1960, TG: 1960, SN: 1960, ML: 1960, MG: 1960, CD: 1960, SO: 1960, BJ: 1960, NE: 1960, BF: 1960, CI: 1960, TD: 1960, CF: 1960, CG: 1960, GA: 1960, NG: 1960, MR: 1960, CY: 1960, SL: 1961, TZ: 1961, KW: 1961, DZ: 1962, BI: 1962, RW: 1962, UG: 1962, JM: 1962, TT: 1962, KE: 1963, MW: 1964, ZM: 1964, GM: 1965, GY: 1966, BW: 1966, LS: 1966, SZ: 1968, GQ: 1968, BD: 1971, AE: 1971, QA: 1971, BS: 1973, GW: 1974, MZ: 1975, AO: 1975, PG: 1975, SR: 1975, DJ: 1977, ZW: 1980, BZ: 1981, NA: 1990 },
+      etapes: [[1947, "L'Inde et le Pakistan sont indépendants du Royaume-Uni. La partition provoque des massacres et d'immenses déplacements de population."], [1954, "Après Diên Biên Phu, la France quitte l'Indochine. La guerre d'Algérie commence le 1er novembre."], [1956, "Le Maroc et la Tunisie, protectorats français, deviennent indépendants."], [1960, "« L'année de l'Afrique » : 17 pays africains deviennent indépendants, dont 14 anciennes possessions françaises."], [1962, "Accords d'Évian en mars, indépendance de l'Algérie en juillet."], [1975, "Fin de l'empire portugais : l'Angola et le Mozambique."]] } }],
+  [HG + "H6"]: [{ t: "carte", fond: "monde", titre: "Les deux blocs et leurs crises", note: NOTE_FRONT + " L'Allemagne était coupée en deux : RFA à l'ouest (OTAN), RDA à l'est (pacte de Varsovie).", hors: "Ni dans l'OTAN, ni dans le pacte de Varsovie",
+    g: [{ n: "OTAN (1949)", c: 0, p: "US CA GB FR IT BE NL LU NO DK IS PT GR TR ES".split(" ") }, { n: "Pacte de Varsovie (1955)", c: 3, p: "RU UA BY EE LV LT MD GE AM AZ KZ UZ TM KG TJ PL CZ SK HU RO BG AL".split(" ") }, { n: "Allemagne divisée", c: 1, p: ["DE"] }],
+    pts: [["berlinM", "Berlin", "Blocus en 1948-1949, mur construit en août 1961, chute du mur le 9 novembre 1989."], ["coree", "Corée", "1950-1953 : le Nord communiste attaque le Sud, soutenu par les États-Unis et l'ONU. Le pays reste coupé en deux."], ["cuba", "Cuba", "Octobre 1962 : des missiles soviétiques sont installés près des États-Unis. Treize jours au bord de la guerre nucléaire."], ["vietnam", "Vietnam", "Les États-Unis s'engagent massivement à partir de 1965 et se retirent en 1973. Le pays est réuni sous un régime communiste en 1975-1976."], ["afghanistan", "Afghanistan", "Décembre 1979 : l'URSS envahit le pays. Elle s'en retire en 1989."]] }],
+  [HG + "H7"]: [{ t: "carte", fond: "europe", titre: "La construction européenne, année par année", consigne: "Fais glisser l'année pour voir l'Europe s'agrandir.", note: "Frontières d'aujourd'hui. L'Allemagne de l'Est n'entre dans l'Europe unie qu'en 1990, avec la réunification.",
+    annee: { min: 1957, max: 2026, v: 1957, mot: "Entrée", compte: "pays membres", leg: "Pays membres", hors: "N'est pas membre de l'Union européenne", de: UE_ANNEES, fin: { GB: 2020 },
+      etapes: [[1957, "Traité de Rome : six pays créent la CEE (Communauté économique européenne)."], [1973, "Premier élargissement : Royaume-Uni, Irlande, Danemark."], [1986, "L'Espagne et le Portugal, redevenus démocratiques, rejoignent l'Europe."], [1995, "Autriche, Finlande et Suède : l'Union compte 15 pays."], [2004, "Dix pays entrent d'un coup, dont huit de l'ancien bloc de l'Est."], [2013, "La Croatie devient le 28e membre."], [2020, "Brexit : le Royaume-Uni quitte l'Union. Ils sont 27."]] } }],
+  [HG + "H8"]: [{ s: 2, t: "tri", titre: "À quelle période appartient cette réforme ?", cats: ["1944-1946 : refonder", "1958-1968 : la Ve République de De Gaulle", "1974-1986 : une société qui change"], items: [["Droit de vote des femmes", 0, "Ordonnance d'avril 1944, premier vote en 1945."], ["Création de la Sécurité sociale", 0, "Octobre 1945."], ["Constitution de la IVe République", 0, "Octobre 1946."], ["Élection du président au suffrage universel direct", 1, "Référendum d'octobre 1962."], ["Loi Neuwirth, qui autorise la contraception", 1, "Décembre 1967."], ["Majorité à 18 ans", 2, "Juillet 1974, sous Valéry Giscard d'Estaing."], ["Loi Veil sur l'interruption volontaire de grossesse", 2, "Janvier 1975."], ["Abolition de la peine de mort", 2, "Octobre 1981, loi portée par Robert Badinter."], ["Première cohabitation", 2, "Mars 1986 : François Mitterrand président, Jacques Chirac Premier ministre."]] }],
+  /* ===== Géographie ===== */
+  [HG + "G1"]: [{ s: 1, t: "carte", fond: "france", titre: "Les plus grandes aires urbaines de métropole", note: "Populations arrondies des aires d'attraction, au sens de l'Insee : la ville, sa banlieue et les communes dont beaucoup d'habitants viennent y travailler.", hors: "Région de France métropolitaine",
+    pts: [["paris", "Paris", "Environ 13 millions d'habitants : presque un habitant de métropole sur cinq. C'est une ville mondiale."], ["lyon", "Lyon", "Plus de 2 millions d'habitants."], ["marseille", "Marseille - Aix", "Près de 2 millions d'habitants. Un grand port sur la Méditerranée."], ["lille", "Lille", "Environ 1,5 million d'habitants, à la frontière belge."], ["toulouse", "Toulouse", "Environ 1,5 million d'habitants. L'aéronautique attire des actifs."], ["bordeaux", "Bordeaux", "Environ 1,4 million d'habitants. À deux heures de Paris en TGV."], ["nantes", "Nantes", "Environ 1 million d'habitants. Une métropole dynamique de l'ouest."]] }],
+  [HG + "G2"]: [{ t: "carte", fond: "france", titre: "Produire en France : huit lieux à connaître", hors: "Région de France métropolitaine",
+    pts: [["beauce", "La Beauce (agricole)", "Grandes parcelles de céréales, agriculture productiviste et très mécanisée."], ["bretagne", "La Bretagne (agricole)", "Première région d'élevage intensif et d'industrie agroalimentaire."], ["champagne", "La Champagne (agricole)", "Un vignoble de qualité, protégé par une appellation et vendu dans le monde entier."], ["lehavre", "Le Havre (industrie)", "Une zone industrialo-portuaire ouverte sur le commerce mondial."], ["valenciennes", "Valenciennes (industrie)", "Une ancienne région de mines et d'acier, reconvertie dans l'automobile et le ferroviaire."], ["toulouse", "Toulouse (technopôle)", "Airbus, des écoles d'ingénieurs et des laboratoires travaillent ensemble."], ["saclay", "Paris-Saclay (technopôle)", "Un grand pôle de recherche, d'universités et d'entreprises de haute technologie."], ["disneyland", "Marne-la-Vallée (tourisme)", "Disneyland Paris : un espace productif de services et de loisirs."]] }],
+  [HG + "G3"]: [{ t: "carte", fond: "france", titre: "La diagonale des faibles densités", note: "Tracé simplifié : la réalité est faite d'un ensemble d'espaces discontinus.", hors: "Région de France métropolitaine",
+    lignes: [{ n: "Diagonale des faibles densités", c: 1, large: 46, k: ["charleville", "chaumont", "nevers", "gueret", "aurillac", "auch"] }],
+    pts: [["mende", "La Lozère", "Le département le moins peuplé de métropole : environ 77 000 habitants, 15 hab./km²."], ["gueret", "La Creuse", "Une population âgée et des services qui s'éloignent. Des néoruraux s'y installent aussi."], ["cevennes", "Les Cévennes", "Parc national : la nature protégée attire randonneurs et tourisme vert."], ["vanoise", "La Vanoise", "Haute montagne : peu d'habitants à l'année, beaucoup de touristes en hiver."], ["chaumont", "La Haute-Marne", "De grandes exploitations et des forêts, mais une population qui diminue."]] }],
+  [HG + "G4"]: [{ s: 1, t: "carte", fond: "france", titre: "Les lignes à grande vitesse, année par année", consigne: "Fais glisser l'année : que remarques-tu autour de Paris ?", note: "Tracés simplifiés, d'une grande ville à l'autre.", hors: "Région de France métropolitaine",
+    annee: { min: 1981, max: 2026, v: 1981, de: {}, mot: "", hors: "Région de France métropolitaine", leg: "Tracé des lignes", etapes: [[1981, "Paris - Lyon : la première ligne à grande vitesse française."], [1990, "La ligne Atlantique va vers Le Mans et Tours."], [1993, "La ligne Nord relie Paris à Lille. Le tunnel sous la Manche ouvre en 1994."], [2001, "La LGV Méditerranée met Marseille à trois heures de Paris."], [2007, "La LGV Est part vers Strasbourg. Elle est achevée en 2016."], [2011, "Rhin-Rhône : une des rares lignes qui ne passent pas par Paris."], [2017, "Rennes et Bordeaux sont desservies jusqu'au bout. Le réseau reste une étoile centrée sur Paris."]] },
+    lignes: [{ an: 1981, k: ["paris", "lyon"] }, { an: 1990, k: ["paris", "lemans"] }, { an: 1990, k: ["paris", "tours"] }, { an: 1993, k: ["paris", "lille"] }, { an: 1993, k: ["lille", "calais"] }, { an: 2001, k: ["lyon", "avignon", "marseille"] }, { an: 2007, k: ["paris", "reims", "metz", "strasbourg"] }, { an: 2011, k: ["dijon", "besancon", "mulhouse"] }, { an: 2017, k: ["lemans", "rennes"] }, { an: 2017, k: ["tours", "bordeaux"] }] }],
+  [HG + "G5"]: [{ t: "carte", fond: "monde", titre: "La France sur tous les océans", cadre: "-12 12 800 345", hors: "Touche les numéros pour trouver les territoires français.", g: [{ n: "France métropolitaine", c: 0, p: ["FR"] }],
+    pts: [["guadeloupe", "Guadeloupe", "DROM des Antilles. Volcan actif : la Soufrière."], ["martinique", "Martinique", "DROM des Antilles. Volcan : la montagne Pelée, dont l'éruption de 1902 a détruit Saint-Pierre."], ["guyane", "Guyane", "DROM d'Amérique du Sud, couvert par la forêt amazonienne. Centre spatial de Kourou."], ["reunion", "La Réunion", "DROM de l'océan Indien. Volcan très actif : le Piton de la Fournaise."], ["mayotte", "Mayotte", "Département depuis 2011. Très jeune, très dense et pauvre, frappé par le cyclone Chido en décembre 2024."], ["polynesie", "Polynésie française", "118 îles dans le Pacifique, sur une surface grande comme l'Europe."], ["caledonie", "Nouvelle-Calédonie", "Statut particulier dans la République. Importantes ressources en nickel."], ["spm", "Saint-Pierre-et-Miquelon", "Au large du Canada : climat froid, tradition de pêche."], ["wallis", "Wallis-et-Futuna", "Petit archipel du Pacifique, qui a gardé des rois coutumiers."]] }],
+  [HG + "G6"]: [{ t: "carte", fond: "europe", titre: "L'Union européenne et l'euro", hors: "N'est pas membre de l'Union européenne",
+    g: [{ n: "Membres de l'UE qui utilisent l'euro (21)", c: 0, p: EURO }, { n: "Membres de l'UE sans l'euro (6)", c: 1, p: "SE DK PL CZ HU RO".split(" ") }],
+    pts: [["bruxelles", "Bruxelles", "Commission européenne et Conseil. Une partie du travail du Parlement s'y déroule aussi."], ["strasbourgE", "Strasbourg", "Siège du Parlement européen, élu par les citoyens tous les cinq ans."], ["luxembourg", "Luxembourg", "Cour de justice de l'Union européenne."], ["francfort", "Francfort", "Banque centrale européenne, qui gère l'euro."]] }],
+  /* ===== EMC et méthode ===== */
+  [HG + "E1"]: [{ s: 2, t: "tri", titre: "Droit ou devoir ?", cats: ["Un droit", "Un devoir", "Les deux"], items: [["Exprimer son opinion", 0, "Liberté garantie, dans les limites de la loi (pas d'injure, pas d'appel à la haine)."], ["Payer ses impôts", 1, "Chacun contribue selon ses moyens, article 13 de la Déclaration de 1789."], ["Voter", 2, "Un droit, et un devoir civique. En France, on n'est pas puni si l'on s'abstient."], ["Se faire recenser à 16 ans", 1, "C'est obligatoire pour les jeunes Français."], ["Créer une association", 0, "Loi de 1901."], ["Respecter la loi", 1, "La loi est la même pour tous."], ["Être juré d'assises si on est tiré au sort", 1, "On ne peut pas refuser sans motif valable."]] }],
+  [HG + "E2"]: [{ t: "tri", titre: "Protéger, dissuader ou intervenir ?", cats: ["Protéger le territoire", "Dissuader", "Intervenir à l'extérieur"], items: [["Des soldats patrouillent dans les gares.", 0, "Opération Sentinelle, contre le terrorisme."], ["Un sous-marin nucléaire lanceur d'engins navigue en secret.", 1, "Il garantit une riposte : personne n'a intérêt à attaquer."], ["Des casques bleus français surveillent un cessez-le-feu avec l'ONU.", 2, "Une opération de maintien de la paix."], ["Des militaires livrent de l'eau après un cyclone à Mayotte.", 0, "L'armée porte secours à la population."], ["Des avions surveillent le ciel français jour et nuit.", 0, "C'est la police du ciel."], ["Des Rafale peuvent porter l'arme nucléaire.", 1, "C'est la composante aérienne de la dissuasion."]] }],
+  [HG + "E3"]: [{ s: 1, t: "tri", titre: "La laïcité en pratique : autorisé ou interdit ?", cats: ["Autorisé", "Interdit"], items: [["Un élève croit en Dieu, son voisin n'y croit pas.", 0, "Liberté de conscience : l'école accueille chacun."], ["Une élève porte un signe religieux très visible au collège public.", 1, "Loi du 15 mars 2004, dans les écoles, collèges et lycées publics."], ["Un passant porte un signe religieux dans la rue.", 0, "Dans la rue, la liberté est la règle. Seul le fait de cacher son visage est interdit par la loi."], ["Un professeur de collège public dit quelle religion il préfère.", 1, "Les agents publics doivent rester neutres."], ["On étudie l'histoire des religions en classe.", 0, "On apprend des faits, sans dire ce qu'il faut croire."], ["Un élève refuse un cours de SVT au nom de sa religion.", 1, "On ne peut pas contester un enseignement au nom de ses croyances."]] }],
+  [HG + "R1"]: [{ t: "tri", titre: "Où va cette phrase ?", consigne: "Sujet : « Montre que la Première Guerre mondiale est une guerre totale. »", cats: ["Introduction", "Développement", "Conclusion"], items: [["La Première Guerre mondiale oppose les Alliés aux Empires centraux de 1914 à 1918.", 0, "On situe le sujet : quoi, qui, quand."], ["Nous verrons comment toute la société a été mobilisée.", 0, "On annonce le plan."], ["Par exemple, les « munitionnettes » fabriquent des obus en usine.", 1, "Un exemple précis appuie l'idée du paragraphe."], ["De plus, l'État contrôle l'information grâce à la censure.", 1, "Un connecteur ouvre une nouvelle idée."], ["Ainsi, cette guerre a touché les civils autant que les soldats.", 2, "On répond clairement au sujet."]] }],
+  /* ===== Français ===== */
+  [FR + "F1"]: [{ t: "texte", titre: "Une phrase passée au rayon X", texte: "[[Hier|Adverbe. Fonction : complément circonstanciel de temps.]], [[la|Article défini (déterminant). Il détermine le nom « chatte ».]] [[petite|Adjectif qualificatif. Fonction : épithète du nom « chatte ».]] [[chatte|Nom commun. Fonction : noyau du groupe sujet de « a ouvert ».]] [[de|Préposition. Elle introduit le complément du nom.]] [[Léa|Nom propre. Fonction : complément du nom « chatte ».]] [[a|Auxiliaire avoir. Il forme le passé composé avec « ouvert ».]] [[doucement|Adverbe. Fonction : complément circonstanciel de manière.]] [[ouvert|Participe passé du verbe ouvrir.]] [[la porte|Groupe nominal. Fonction : COD de « a ouvert » (elle a ouvert quoi ?).]].\nPuis [[elle|Pronom personnel. Il remplace « la petite chatte ». Fonction : sujet de « semblait ».]] semblait [[fière|Adjectif. Fonction : attribut du sujet « elle », après le verbe d'état « semblait ».]]." }],
+  [FR + "F2"]: [{ s: 1, t: "tri", titre: "Comment ces propositions sont-elles reliées ?", cats: ["Juxtaposition", "Coordination", "Subordination"], items: [["Il pleut, je reste à la maison.", 0, "Une virgule, sans mot de liaison."], ["Il pleut, donc je reste à la maison.", 1, "« donc » est une conjonction de coordination."], ["Je reste à la maison parce qu'il pleut.", 2, "« parce que » introduit une subordonnée de cause."], ["Le livre que tu m'as prêté est passionnant.", 2, "« que » est un pronom relatif : c'est une relative."], ["Elle court vite, mais elle se fatigue.", 1, "« mais » coordonne deux propositions."], ["Le rideau se lève ; la salle se tait.", 0, "Le point-virgule juxtapose les propositions."]] }],
+  [FR + "F3"]: [{ s: 1, t: "schema", titre: "Les temps du récit sur un axe", h: 200, svg: fleche(20, 120, 385, 120) + rect(95, 108, 150, 24, `rx="12" fill="${COUL[2]}" fill-opacity=".35"`) + cercle(50, 120, 7, `fill="${COUL[1]}"`) + cercle(170, 120, 8, `fill="${COUL[0]}"`) + cercle(295, 120, 7, `fill="${COUL[3]}"`) + txt(50, 160, "avant") + txt(170, 160, "le récit") + txt(295, 160, "après"),
+    pts: [[50, 82, "Plus-que-parfait", "Une action déjà finie avant le récit : « Il avait oublié sa clé. »"], [120, 82, "Imparfait", "Le décor, l'habitude, ce qui dure : « La pluie tombait. »"], [170, 60, "Passé simple", "L'action de premier plan, délimitée : « Soudain, la porte claqua. »"], [295, 82, "Conditionnel présent", "Le futur vu depuis le passé : « Il savait qu'elle reviendrait. »"]] }],
+  [FR + "F4"]: [{ t: "arbre", titre: "Accorder le participe passé, question par question", n: { q: "Quel auxiliaire vois-tu devant le participe passé ?", c: [["Aucun", { r: "Accorde-le comme un adjectif, avec le nom qu'il complète.", ex: "des fenêtres ouvertes" }], ["Être", { q: "Est-ce un verbe pronominal (se laver, se dire…) ?", c: [["Non", { r: "Accorde-le avec le sujet.", ex: "Elles sont parties." }], ["Oui", { q: "« se » est-il COD, ou est-ce un verbe toujours pronominal (s'enfuir, s'évanouir…) ?", c: [["Oui", { r: "Accord.", ex: "Elle s'est lavée. Elles se sont enfuies." }], ["Non, « se » est COI ou le COD est placé après", { r: "Pas d'accord avec le sujet.", ex: "Elles se sont parlé. Elle s'est lavé les mains." }]] }]] }], ["Avoir", { q: "Y a-t-il un COD (verbe + qui ? quoi ?) ?", c: [["Non", { r: "Pas d'accord.", ex: "Elles ont dormi." }], ["Oui", { q: "Où est le COD ?", c: [["Après le verbe", { r: "Pas d'accord.", ex: "J'ai mangé les pommes." }], ["Avant le verbe", { r: "Accorde-le avec le COD.", ex: "Les pommes que j'ai mangées." }]] }]] }]] } }],
+  [FR + "F5"]: [{ s: 1, t: "tri", titre: "Retrouve la racine", cats: ["Temps (chrono)", "Vie (bio)", "Eau (aqua, hydr)", "Loin (télé)"], items: [["chronomètre", 0, "Il mesure le temps."], ["anachronisme", 0, "Un objet placé dans la mauvaise époque."], ["antibiotique", 1, "Mot à mot : contre la vie (des bactéries)."], ["amphibie", 1, "Qui vit des deux côtés, sur terre et dans l'eau."], ["hydravion", 2, "Il se pose sur l'eau."], ["aquarelle", 2, "Une peinture diluée à l'eau."], ["télescope", 3, "Il permet d'observer loin."], ["télépathie", 3, "Communiquer à distance par la pensée."]] }],
+  [FR + "F6"]: [{ t: "tri", titre: "Quelle figure de style ?", cats: ["Comparaison", "Métaphore", "Personnification", "Hyperbole"], items: [["La lune est une faucille d'or.", 1, "Deux éléments rapprochés sans outil de comparaison."], ["Ses yeux brillaient comme des étoiles.", 0, "L'outil est « comme »."], ["Le vent murmure à l'oreille des arbres.", 2, "Le vent agit comme un être humain."], ["Je meurs de faim depuis mille ans.", 3, "L'exagération est évidente."], ["Il est rapide tel un éclair.", 0, "L'outil est « tel »."], ["La ville s'endort et rêve.", 2, "La ville dort et rêve comme une personne."], ["Cet élève est un puits de science.", 1, "L'image est directe, sans « comme »."]] }],
+  [FR + "F7"]: [{ s: 1, t: "tri", titre: "Où est placée la caméra ?", cats: ["Point de vue interne", "Point de vue externe", "Point de vue omniscient"], items: [["Paul entendit un pas. Était-ce son père ? Son cœur battait trop fort pour qu'il réfléchisse.", 0, "On est dans la tête de Paul, et seulement là."], ["Un homme en manteau gris descendit du train, posa sa valise et regarda sa montre.", 1, "On voit la scène comme un témoin, sans rien savoir de ses pensées."], ["Paul croyait être seul. Il ignorait que Marie, au même instant, pensait à lui.", 2, "Le narrateur connaît les pensées de tous les personnages."], ["La porte s'ouvrit. Quelqu'un entra, le visage caché par un foulard.", 1, "L'identité reste inconnue : on ne voit que l'extérieur."], ["Elle sentit la colère monter. Pourquoi se taisait-il ?", 0, "On suit les sensations et les questions d'un seul personnage."]] }],
+  [FR + "F8"]: [{ s: 1, t: "texte", titre: "Détective : que dit le texte sans le dire ?", consigne: "Que ressent Marc ? Le texte ne l'écrit jamais. Touche les indices.", texte: "Marc posa son sac [[sans allumer la lumière|Il reste volontairement dans le noir : il s'isole.]]. Sur la table, [[deux assiettes|Quelqu'un d'autre devrait être là.]] attendaient [[depuis la veille|Personne n'a mangé, personne n'a rangé : l'absence dure.]]. Il en rangea [[une|Il accepte que l'autre ne revienne pas.]], [[lentement|Le geste est pénible : il lui coûte.]], puis s'assit. Dehors, la pluie [[frappait|Un verbe violent : le décor reflète ses sentiments.]] les vitres. [[« Tant mieux », dit-il à voix haute.|Antiphrase possible : il parle seul, pour se convaincre.]]", note: "Interprétation : Marc souffre d'une séparation qu'il refuse d'avouer. Chaque idée doit s'appuyer sur un mot du texte." }],
+  [FR + "F9"]: [{ t: "tri", titre: "Thèse, argument ou exemple ?", cats: ["Thèse", "Argument", "Exemple"], items: [["Il faut lire chaque jour.", 0, "C'est l'opinion défendue."], ["Car la lecture enrichit le vocabulaire.", 1, "C'est une raison générale."], ["Ainsi, en lisant Jules Verne, j'ai appris les mots « nautile » et « scaphandre ».", 2, "C'est un cas précis, vécu."], ["Les écrans devraient être éteints une heure avant de dormir.", 0, "C'est une prise de position."], ["En effet, leur lumière retarde l'endormissement.", 1, "Une raison qui soutient la thèse."]] }],
+  [FR + "F10"]: [{ s: 2, t: "tri", titre: "Quel « je » parle ?", cats: ["Le « je » adulte qui écrit", "Le « je » enfant qui vit la scène"], items: [["Je courais vers la rivière, les poches pleines de cailloux.", 1, "L'action passée est vécue par l'enfant."], ["Je comprends aujourd'hui pourquoi ma mère se taisait.", 0, "« aujourd'hui » et le présent : c'est l'adulte qui commente."], ["Je n'ose écrire ce qui suit.", 0, "Il parle de l'acte d'écrire."], ["J'avais huit ans et j'avais peur du noir.", 1, "On est au moment de l'enfance."], ["Ma mémoire me trompe peut-être sur ce point.", 0, "L'adulte doute de ses souvenirs."]] }],
+  [FR + "F11"]: [{ s: 2, t: "tri", titre: "Dénoncer de face ou par un détour ?", cats: ["Directement", "Par un détour"], items: [["Zola, « J'accuse…! », lettre ouverte dans un journal (1898)", 0, "Il nomme ceux qu'il accuse dans l'affaire Dreyfus."], ["La Fontaine, Les Animaux malades de la peste", 1, "Des animaux représentent la cour et ses injustices."], ["Voltaire, Candide", 1, "Un conte philosophique plein d'ironie."], ["Montesquieu, Lettres persanes", 1, "Des voyageurs persans imaginaires s'étonnent des mœurs françaises."], ["Hugo, discours sur la misère à l'Assemblée (1849)", 0, "Il s'adresse aux députés et demande des lois."]] }],
+  [FR + "F12"]: [{ s: 1, t: "calli", titre: "Écris ton calligramme", consigne: "Un calligramme est un poème qui dessine ce qu'il dit. Écris un vers, puis choisis une forme.", ex: "Il pleut des voix de femmes comme si elles étaient mortes", note: "Le vers proposé est d'Apollinaire (« Il pleut », Calligrammes, 1918). Remplace-le par le tien." }],
+  [FR + "F13"]: [{ s: 2, t: "tri", titre: "De quoi témoigne cette œuvre ?", cats: ["La Grande Guerre", "La Résistance", "La Shoah"], items: [["Remarque, À l'Ouest rien de nouveau", 0, "Un jeune soldat allemand raconte les tranchées."], ["Dorgelès, Les Croix de bois", 0, "Roman d'un ancien combattant français, 1919."], ["Éluard, « Liberté »", 1, "Poème de 1942, diffusé dans la clandestinité."], ["Vercors, Le Silence de la mer", 1, "Premier livre des Éditions de Minuit, publié clandestinement en 1942."], ["Primo Levi, Si c'est un homme", 2, "Le récit d'un déporté juif italien à Auschwitz."], ["Anne Frank, Journal", 2, "Une adolescente juive cachée à Amsterdam."]] }],
+  [FR + "F14"]: [{ s: 1, t: "tri", titre: "Rêve ou cauchemar ?", cats: ["Confiance dans le progrès", "Peur du progrès"], items: [["Jules Verne, De la Terre à la Lune", 0, "L'invention ouvre l'aventure."], ["Mary Shelley, Frankenstein", 1, "La créature échappe à son créateur."], ["Orwell, 1984", 1, "La technique sert à surveiller chacun."], ["Bradbury, Fahrenheit 451", 1, "Une société d'écrans brûle les livres."], ["Jules Verne, Vingt mille lieues sous les mers", 0, "Le Nautilus émerveille, même si son capitaine inquiète."]] }],
+  [FR + "F15"]: [{ t: "texte", titre: "Réécriture : tout ce qui change", consigne: "On passe de « je » à « nous » : « Je suis arrivé fatigué, j'ai posé mon sac et je me suis assis. » Touche chaque changement.", texte: "Nous [[sommes|Le verbe s'accorde avec « nous ».]] [[arrivés|Participe passé avec être : il s'accorde avec le sujet, au pluriel.]] [[fatigués|L'adjectif s'accorde aussi.]], nous [[avons posé|L'auxiliaire change. Avec avoir et un COD placé après, « posé » ne change pas.]] [[notre|Le déterminant possessif suit la personne : mon devient notre.]] sac et nous [[nous sommes assis|« assis » prend déjà un s au singulier : il ne bouge pas.]]." }],
+  [FR + "F16"]: [{ t: "schema", titre: "La courbe d'un bon récit", h: 210, svg: `<path d="M20 170 L90 165 L140 120 L190 135 L260 45 L310 120 L380 140" fill="none" stroke="${COUL[0]}" stroke-width="4" stroke-linejoin="round"/>` + ligne(20, 185, 385, 185, 'stroke="currentColor" stroke-opacity=".3"') + txt(200, 204, "le temps du récit"),
+    pts: [[50, 146, "Situation initiale", "Qui, où, quand. Deux ou trois phrases, à l'imparfait."], [118, 118, "Élément perturbateur", "« Soudain… » : un problème casse la routine. On passe au passé simple."], [190, 112, "Péripéties", "Le personnage essaie, échoue, recommence. Ajoute des sensations et un court dialogue."], [260, 26, "Moment le plus fort", "La tension est maximale : des phrases courtes."], [360, 118, "Situation finale", "Le problème est réglé, ou non, et le personnage a changé."]] }],
+  /* ===== Physique-chimie ===== */
+  [PCH + "P1"]: [{ s: 1, t: "sim", titre: "Construis un atome ou un ion", p: [{ k: "z", n: "Protons", min: 1, max: 18, v: 11 }, { k: "e", n: "Électrons", min: 0, max: 18, v: 10 }], note: "Modèle simplifié : dans la réalité, les électrons ne tournent pas sur des cercles.",
+    vue: p => { const c = [Math.min(p.e, 2), Math.min(Math.max(p.e - 2, 0), 8), Math.max(p.e - 10, 0)], q = p.z - p.e; let s = cercle(200, 110, 22, `fill="${COUL[3]}"`) + txt(200, 115, p.z + "+", 'text-anchor="middle" fill="#fff" font-weight="700"'); c.forEach((n, i) => { const r = 45 + i * 28; if (!n) return; s += cercle(200, 110, r, 'fill="none" stroke="currentColor" stroke-opacity=".3"'); for (let k = 0; k < n; k++) { const a = 2 * Math.PI * k / n - 1.57; s += cercle((200 + r * Math.cos(a)).toFixed(1), (110 + r * Math.sin(a)).toFixed(1), 6, `fill="${COUL[0]}"`); } });
+      return { svg: svgBox(400, 220, s), txt: [`Élément : ${ELEMENTS[p.z]}`, q === 0 ? "Autant de protons que d'électrons : c'est un atome, neutre." : q > 0 ? `Il manque ${q} électron${q > 1 ? "s" : ""} : charge ${q > 1 ? q : ""}+, c'est un ion positif (cation).` : `Il y a ${-q} électron${q < -1 ? "s" : ""} en plus : charge ${q < -1 ? -q : ""}−, c'est un ion négatif (anion).`, "Change le nombre d'électrons : le nom de l'élément ne bouge pas."] }; } }],
+  [PCH + "P2"]: [{ t: "sim", titre: "Le long de l'échelle de pH", p: [{ k: "ph", n: "pH", min: 0, max: 14, pas: .5, v: 7 }], note: "Valeurs approximatives. Couleurs du papier pH (indicateur universel).",
+    vue: p => { const col = ["#d7191c", "#e34a33", "#f07c3e", "#fdae61", "#fed976", "#f3e96b", "#cfe36b", "#7fc97f", "#4db39a", "#3a9fc0", "#3f7fc4", "#4a60b8", "#5a4aa8", "#5e3a96", "#4b2a7b"], x = 30 + p.ph * 24.3; const ex = [[1, "suc gastrique"], [2.5, "jus de citron, vinaigre"], [4, "jus de tomate"], [5.5, "eau de pluie, café"], [7.5, "eau pure (7), lait, sang"], [9, "eau de mer, bicarbonate"], [11, "savon"], [12.5, "eau de Javel"], [14, "déboucheur"]].find(e => p.ph <= e[0])[1];
+      return { svg: svgBox(400, 100, col.map((c, i) => rect(18 + i * 24.3, 40, 24.4, 26, `fill="${c}"`)).join("") + [0, 7, 14].map(i => txt(30 + i * 24.3, 86, i)).join("") + `<polygon points="${x},38 ${x - 8},22 ${x + 8},22" fill="currentColor"/>`), txt: [p.ph < 7 ? "Solution acide" : p.ph > 7 ? "Solution basique" : "Solution neutre", "Exemple proche : " + ex + ".", p.ph < 7 ? "Plus d'ions H⁺ que d'ions HO⁻. Si tu ajoutes de l'eau, le pH monte vers 7." : p.ph > 7 ? "Plus d'ions HO⁻ que d'ions H⁺. Si tu ajoutes de l'eau, le pH descend vers 7." : "Autant d'ions H⁺ que d'ions HO⁻."] }; } }],
+  [PCH + "P3"]: [{ s: 1, t: "sim", titre: "Équilibre la combustion du méthane", consigne: "Règle les nombres pour avoir autant d'atomes de chaque sorte des deux côtés.", p: [["a", "CH₄"], ["b", "O₂"], ["c", "CO₂"], ["d", "H₂O"]].map(([k, n]) => ({ k, n, min: 1, max: 4, v: 1 })),
+    vue: p => { const G = [["C", p.a], ["H", 4 * p.a], ["O", 2 * p.b]], D = [p.c, 2 * p.d, 2 * p.c + p.d], ok = G.every((g, i) => g[1] === D[i]); const pet = ok && [p.a, p.b, p.c, p.d].reduce(pgcd) === 1; let s = txt(120, 18, "avant") + txt(290, 18, "après"); G.forEach(([n, x], i) => { const y = 32 + i * 34; s += txt(200, y + 17, n, 'text-anchor="middle" font-weight="700" font-size="16"') + rect(180 - x * 10, y, x * 10, 22, `rx="4" fill="${COUL[0]}"`) + rect(220, y, D[i] * 10, 22, `rx="4" fill="${COUL[2]}"`) + txt(172 - x * 10, y + 16, x, 'text-anchor="end"') + txt(228 + D[i] * 10, y + 16, D[i], 'text-anchor="start"'); });
+      return { svg: svgBox(400, 140, s), txt: [`${p.a > 1 ? p.a + " " : ""}CH₄ + ${p.b > 1 ? p.b + " " : ""}O₂ → ${p.c > 1 ? p.c + " " : ""}CO₂ + ${p.d > 1 ? p.d + " " : ""}H₂O`, pet ? "Équilibré ! Aucun atome n'est perdu ni créé." : ok ? "Équilibré, mais on peut simplifier avec des nombres plus petits." : "Pas encore équilibré : compare les barres de chaque ligne."] }; } }],
+  [PCH + "P4"]: [{ t: "schema", titre: "Les huit planètes", w: 640, h: 190, svg: rect(0, 0, 640, 190, 'rx="14" fill="#15173a"') + `<path d="M0 20 Q34 95 0 170 Z" fill="#ffc83d"/>` + [[60, 4, "#b9a89a"], [105, 7, "#e6c07a"], [155, 8, "#4b8fe0"], [205, 5, "#d1603d"], [290, 34, "#d9a679"], [395, 28, "#e3cb93"], [495, 17, "#9fdce0"], [580, 16, "#4468d8"]].map(([x, r, c]) => cercle(x, 95, r, `fill="${c}"`)).join("") + `<ellipse cx="395" cy="95" rx="48" ry="9" fill="none" stroke="#e3cb93" stroke-width="3"/>`, note: "Tailles et distances ne sont pas à la même échelle : à l'échelle des distances, les planètes seraient invisibles.",
+    pts: [[60, 135, "Mercure", "58 millions de km du Soleil. La plus petite, sans vraie atmosphère."], [105, 135, "Vénus", "108 millions de km. La plus chaude : environ 460 °C, à cause de l'effet de serre."], [155, 135, "Terre", "150 millions de km. De l'eau liquide en surface."], [205, 135, "Mars", "228 millions de km. Sa couleur vient de la rouille (oxyde de fer)."], [290, 155, "Jupiter", "778 millions de km. La plus grande : environ 11 fois le diamètre de la Terre."], [395, 155, "Saturne", "1,4 milliard de km. Ses anneaux sont faits de glace et de roches."], [495, 135, "Uranus", "2,9 milliards de km. Elle tourne couchée sur le côté."], [580, 135, "Neptune", "4,5 milliards de km. Le Soleil l'éclaire avec quatre heures de retard."]] }],
+  [PCH + "P5"]: [{ s: 1, t: "sim", titre: "Chronophotographie : un point toutes les secondes", p: [{ k: "m", n: "Mouvement", choix: ["Uniforme", "Accéléré", "Ralenti"], v: "Uniforme" }, { k: "v", n: "Vitesse moyenne", min: 9, max: 90, pas: 9, v: 36, u: "km/h" }],
+    vue: p => { const n = 7, L = 350 * p.v / 90, f = { Uniforme: t => t, "Accéléré": t => t * t, Ralenti: t => 1 - (1 - t) ** 2 }[p.m]; let s = ligne(20, 60, 385, 60, 'stroke="currentColor" stroke-opacity=".3"'); for (let i = 0; i <= n; i++) s += cercle((25 + L * f(i / n)).toFixed(1), 60, 7, `fill="${COUL[0]}" fill-opacity=".85"`); const ms = p.v / 3.6;
+      return { svg: svgBox(400, 90, s), txt: [`${f1(p.v)} km/h = ${f1(ms)} m/s`, `En 7 s : d = v × t = ${f1(ms)} × 7 = ${f1(ms * 7)} m.`, p.m === "Uniforme" ? "Les écarts sont égaux : la vitesse est constante." : p.m === "Accéléré" ? "Les écarts grandissent : la vitesse augmente." : "Les écarts rétrécissent : la vitesse diminue."] }; } }],
+  [PCH + "P6"]: [{ s: 1, t: "sim", titre: "Dessine une force", p: [{ k: "f", n: "Valeur", min: 10, max: 60, pas: 10, v: 30, u: "N" }, { k: "s", n: "Sens et direction", choix: ["→", "←", "↑", "↓"], v: "→" }], note: "Échelle : 1 carreau pour 10 N.",
+    vue: p => { const [dx, dy, d, se] = { "→": [1, 0, "horizontale", "vers la droite"], "←": [-1, 0, "horizontale", "vers la gauche"], "↑": [0, -1, "verticale", "vers le haut"], "↓": [0, 1, "verticale", "vers le bas"] }[p.s], L = p.f * 1.8; let g = ""; for (let i = 0; i <= 22; i++) g += ligne(2 + i * 18, 0, 2 + i * 18, 252, 'stroke="currentColor" stroke-opacity=".1"'); for (let i = 0; i <= 14; i++) g += ligne(0, i * 18, 400, i * 18, 'stroke="currentColor" stroke-opacity=".1"');
+      return { svg: svgBox(400, 252, g + cercle(200, 126, 22, `fill="${COUL[1]}" fill-opacity=".3" stroke="${COUL[1]}"`) + fleche(200, 126, 200 + dx * L, 126 + dy * L, COUL[0]) + cercle(200, 126, 4, 'fill="currentColor"')), txt: [`Une flèche de ${p.f / 10} carreau${p.f > 10 ? "x" : ""}`, "Point d'application : le point noir.", "Direction : " + d + ".", "Sens : " + se + ".", "Valeur : " + p.f + " N."] }; } }],
+  [PCH + "P7"]: [{ t: "sim", titre: "Ta masse ne change pas, ton poids oui", p: [{ k: "m", n: "Masse", min: 10, max: 100, pas: 5, v: 50, u: "kg" }, { k: "a", n: "Où es-tu ?", choix: ["Lune", "Mars", "Terre", "Jupiter"], v: "Terre" }],
+    vue: p => { const G = { Lune: 1.6, Mars: 3.7, Terre: 9.8, Jupiter: 24.8 }, mx = 2480; return { svg: svgBox(400, 150, Object.entries(G).map(([n, g], i) => txt(70, 27 + i * 34, n, 'text-anchor="end"') + rect(80, 10 + i * 34, (p.m * g / mx * 240).toFixed(1), 24, `rx="4" fill="${n === p.a ? COUL[0] : GRIS}"`) + txt(88 + p.m * g / mx * 240, 27 + i * 34, f1(p.m * g) + " N", "")).join("")), txt: [`P = m × g = ${p.m} × ${f1(G[p.a])} = ${f1(p.m * G[p.a])} N`, `La masse reste ${p.m} kg partout : c'est la quantité de matière.`] }; } }],
+  [PCH + "P8"]: [{ s: 1, t: "sim", titre: "Pourquoi la vitesse compte double", p: [{ k: "v", n: "Vitesse de la voiture", min: 10, max: 130, pas: 10, v: 50, u: "km/h" }], note: "Voiture de 1 000 kg. Hauteur de chute équivalente, sans frottements.",
+    vue: p => { const e = v => .5 * 1000 * (v / 3.6) ** 2 / 1000, X = v => 45 + v / 130 * 335, Y = v => 180 - e(v) / 660 * 160; let d = ""; for (let v = 0; v <= 130; v += 5) d += (v ? "L" : "M") + X(v).toFixed(1) + " " + Y(v).toFixed(1); const ms = p.v / 3.6;
+      return { svg: svgBox(400, 215, ligne(45, 180, 385, 180, 'stroke="currentColor" stroke-opacity=".4"') + `<path d="${d}" fill="none" stroke="${COUL[0]}" stroke-width="3"/>` + ligne(X(p.v), 180, X(p.v), Y(p.v), `stroke="${COUL[1]}" stroke-dasharray="4 4" stroke-width="2"`) + cercle(X(p.v).toFixed(1), Y(p.v).toFixed(1), 7, `fill="${COUL[1]}"`) + [0, 50, 100, 130].map(v => txt(X(v), 197, v)).join("") + txt(215, 212, "vitesse (km/h)") + txt(48, 16, "énergie cinétique (kJ)", "")), txt: [`Ec ≈ ${f1(e(p.v))} kJ`, `Le choc équivaut à une chute d'environ ${f1(ms * ms / 19.6)} m.`, p.v <= 65 ? `À ${2 * p.v} km/h, l'énergie serait 4 fois plus grande.` : `À ${f1(p.v / 2)} km/h, elle serait 4 fois plus petite.`] }; } }],
+  [PCH + "P9"]: [{ t: "sim", titre: "La loi d'Ohm en direct", p: [{ k: "u", n: "Tension U", min: 0, max: 12, v: 6, u: "V" }, { k: "r", n: "Résistance R", min: 10, max: 100, pas: 10, v: 50, u: "Ω" }],
+    vue: p => { const i = p.u / p.r, o = Math.min(1, p.u * i / 6); return { svg: svgBox(400, 190, rect(70, 40, 260, 120, 'rx="6" fill="none" stroke="currentColor" stroke-width="2.5"') + rect(155, 145, 90, 30, 'fill="#fff"') + txt(200, 165, p.u + " V", 'text-anchor="middle" font-weight="700"') + ligne(155, 142, 155, 178) + ligne(245, 150, 245, 170) + rect(160, 28, 80, 24, `rx="4" fill="#fff" stroke="currentColor" stroke-width="2.5"`) + rect(160, 28, 80, 24, `rx="4" fill="${COUL[1]}" fill-opacity="${o.toFixed(2)}"`) + txt(200, 20, p.r + " Ω") + fleche(270, 40, 300, 40, COUL[0]) + txt(285, 62, "I", `text-anchor="middle" font-weight="700" fill="${COUL[0]}"`)), txt: [`I = {U} = ${p.u} ÷ ${p.r} = ${f1(i * 1000)} mA`.replace("{U}", "U ÷ R"), `Puissance : P = U × I = ${f2(p.u * i)} W. Plus elle est grande, plus la résistance chauffe.`] }; } }],
+  [PCH + "P10"]: [{ t: "sim", titre: "Vois un son", p: [{ k: "f", n: "Fréquence", min: 1, max: 4.7, pas: .1, v: 2.6, f: x => f1(Math.round(10 ** x / 10) * 10) + " Hz" }, { k: "a", n: "Volume", min: 1, max: 10, v: 6 }],
+    vue: p => { const F = Math.round(10 ** p.f / 10) * 10, n = 1 + (p.f - 1) * 4; let d = ""; for (let x = 0; x <= 380; x += 2) d += (x ? "L" : "M") + (10 + x) + " " + (70 - p.a * 5.5 * Math.sin(x / 380 * n * 2 * Math.PI)).toFixed(1); return { svg: svgBox(400, 140, ligne(10, 70, 390, 70, 'stroke="currentColor" stroke-opacity=".25"') + `<path d="${d}" fill="none" stroke="${COUL[0]}" stroke-width="3"/>`), txt: [F < 20 ? "Infrason : tu ne l'entends pas" : F > 20000 ? "Ultrason : tu ne l'entends pas, un chien ou une chauve-souris oui" : F < 300 ? "Son grave" : F < 2000 ? "Son moyen (la voix, la musique)" : "Son aigu", "Plus la fréquence augmente, plus les vagues sont serrées. Plus le volume augmente, plus elles sont hautes.", `Dans l'air, ce son avance à environ 340 m/s, quelle que soit sa fréquence.`] }; }, note: "Dessin de principe : le nombre de vagues n'est pas à l'échelle." }],
+  /* ===== SVT ===== */
+  [SV + "S1"]: [{ s: 1, t: "schema", titre: "Du corps au gène : zoom avant", w: 560, h: 190, svg: cercle(75, 95, 58, `fill="${COUL[2]}" fill-opacity=".15" stroke="${COUL[2]}" stroke-width="2"`) + cercle(80, 95, 24, `fill="${COUL[0]}" fill-opacity=".3" stroke="${COUL[0]}" stroke-width="2"`) + fleche(140, 95, 170, 95) + `<path d="M205 45 Q235 95 205 145 M245 45 Q215 95 245 145" stroke="${COUL[0]}" stroke-width="15" stroke-linecap="round" fill="none"/>` + fleche(265, 95, 295, 95) + (() => { let s = ""; for (let i = 0; i <= 24; i++) { const x = 305 + i * 10, a = i * .55, y = 28 * Math.sin(a); s += ligne(x, 95 - y, x, 95 + y, `stroke="${i > 9 && i < 17 ? COUL[1] : "#9a9ab0"}" stroke-width="3"`) + cercle(x, (95 - y).toFixed(1), 4, `fill="${COUL[0]}"`) + cercle(x, (95 + y).toFixed(1), 4, `fill="${COUL[2]}"`); } return s; })(),
+    pts: [[45, 52, "La cellule", "Presque toutes tes cellules contiennent un noyau avec toute ton information génétique."], [80, 95, "Le noyau", "Il renferme 46 chromosomes."], [225, 28, "Le chromosome", "Un filament d'ADN très enroulé, visible quand la cellule se divise."], [345, 45, "L'ADN", "Une molécule en double hélice, comme une échelle vrillée."], [435, 45, "Le gène", "Une portion d'ADN (en orange) qui participe à un caractère, comme le groupe sanguin."]] }],
+  [SV + "S2"]: [{ s: 2, t: "sim", titre: "Calcule les groupes sanguins possibles", p: [{ k: "a", n: "Parent 1", choix: ["AA", "AO", "BB", "BO", "AB", "OO"], v: "AO" }, { k: "b", n: "Parent 2", choix: ["AA", "AO", "BB", "BO", "AB", "OO"], v: "BO" }],
+    vue: p => { const gr = (x, y) => { const s = [x, y].sort().join(""); return s === "OO" ? "O" : s === "AB" ? "AB" : s.includes("A") ? "A" : "B"; }, n = {}; let s = ""; [0, 1].forEach(i => { s += txt(200 + i * 80, 28, p.a[i], 'text-anchor="middle" font-weight="700" font-size="17"') + txt(140, 72 + i * 56, p.b[i], 'text-anchor="middle" font-weight="700" font-size="17"'); [0, 1].forEach(j => { const g = gr(p.a[i], p.b[j]); n[g] = (n[g] || 0) + 25; s += rect(162 + i * 80, 40 + j * 56, 76, 52, `rx="8" fill="${{ A: COUL[0], B: COUL[2], AB: COUL[1], O: "#9a9ab0" }[g]}" fill-opacity=".2"`) + txt(200 + i * 80, 63 + j * 56, [p.a[i], p.b[j]].sort().join(""), 'text-anchor="middle" font-weight="700"') + txt(200 + i * 80, 81 + j * 56, "groupe " + g); }); });
+      return { svg: svgBox(400, 160, s), txt: ["Pour chaque enfant : " + Object.entries(n).map(([g, k]) => `${k} % groupe ${g}`).join(", "), "A et B sont dominants sur O. A et B s'expriment ensemble (AB).", "Ce sont des chances pour chaque naissance, pas une répartition garantie."] }; } }],
+  [SV + "S3"]: [{ s: 1, t: "sim", titre: "La sélection naturelle à l'œuvre", consigne: "Des papillons clairs et sombres vivent sur des arbres. Les oiseaux mangent ceux qu'ils voient le mieux.", p: [{ k: "m", n: "Couleur des troncs", choix: ["Clairs", "Sombres"], v: "Sombres" }, { k: "g", n: "Générations", min: 0, max: 20, v: 0 }], note: "Simulation très simplifiée, inspirée de la phalène du bouleau en Angleterre.",
+    vue: p => { let q = .1; if (p.m === "Clairs") q = .5; for (let i = 0; i < p.g; i++) { const w = p.m === "Sombres" ? 1.35 : 1 / 1.35; q = q * w / (q * w + 1 - q); } const n = Math.round(q * 40); let s = rect(0, 0, 400, 150, `rx="12" fill="${p.m === "Sombres" ? "#6b625c" : "#e9e4d8"}"`); for (let i = 0; i < 40; i++) { const x = 30 + (i % 10) * 38, y = 25 + Math.floor(i / 10) * 33, c = (i * 17) % 40 < n ? "#2e2a28" : "#fbf8ef"; s += `<path d="M${x} ${y} l-11 -8 v16 z M${x} ${y} l11 -8 v16 z" fill="${c}" stroke="#8a8078" stroke-width=".7"/>`; }
+      return { svg: svgBox(400, 150, s), txt: [`Génération ${p.g} : ${Math.round(q * 100)} % de papillons sombres`, p.m === "Sombres" ? "Sur des troncs sombres, les papillons sombres sont cachés : ils survivent et se reproduisent davantage." : "Sur des troncs clairs, ce sont les papillons clairs qui sont avantagés.", "Aucun papillon ne change de couleur : c'est la population qui change."] }; } }],
+  [SV + "S4"]: [{ s: 1, t: "tri", titre: "Quelle défense entre en action ?", cats: ["Barrière naturelle", "Réaction rapide", "Réaction ciblée"], items: [["La peau empêche les microbes d'entrer.", 0, "C'est la première ligne de défense."], ["Un phagocyte avale une bactérie.", 1, "La phagocytose commence en quelques heures, contre n'importe quel microbe."], ["Des anticorps se fixent sur un virus précis.", 2, "Ils sont produits par des cellules issues des lymphocytes B."], ["Les larmes nettoient l'œil.", 0, "Elles contiennent aussi une substance antibactérienne."], ["Un lymphocyte T détruit une cellule infectée.", 2, "Il reconnaît une cible bien définie."], ["La plaie devient rouge, chaude et gonflée.", 1, "C'est l'inflammation : elle attire les phagocytes."]] }],
+  [SV + "S5"]: [{ t: "schema", titre: "Tu touches une casserole brûlante : l'arc réflexe", w: 480, h: 230, svg: boiteS(20, 160, 110, "Peau (main)", 1) + boiteS(185, 95, 120, "Moelle épinière", 0) + boiteS(350, 160, 110, "Muscle du bras", 3) + boiteS(185, 8, 120, "Cerveau", 2) + fleche(110, 158, 184, 125) + fleche(306, 125, 372, 158) + fleche(245, 94, 245, 54, COUL[2]),
+    pts: [[75, 215, "Récepteur", "Des récepteurs de la peau détectent la chaleur."], [135, 128, "Nerf sensitif", "Il transmet un message électrique vers la moelle épinière."], [245, 152, "Centre nerveux", "La moelle épinière répond tout de suite, sans attendre le cerveau."], [355, 128, "Nerf moteur", "Il porte l'ordre de contraction."], [405, 215, "Effecteur", "Le muscle se contracte : ta main se retire."], [268, 74, "Le cerveau, un instant plus tard", "Tu ressens la douleur après avoir déjà retiré la main."]] }],
+  [SV + "S6"]: [{ t: "schema", titre: "Le voyage d'un sandwich", h: 330, svg: `<g fill="none" stroke-linecap="round"><path d="M200 38 V95" stroke="${COUL[1]}" stroke-width="13"/><path d="M200 95 C235 92 262 112 246 142 C234 164 202 162 194 146" stroke="${COUL[1]}" stroke-width="26"/><path d="M192 150 C150 170 160 185 200 184 S256 200 208 208 S156 224 200 230 S246 240 206 250" stroke="${COUL[0]}" stroke-width="13"/><path d="M150 262 V184 C150 164 262 164 268 184 V256 C268 280 222 272 210 296" stroke="${COUL[2]}" stroke-width="14" stroke-opacity=".7"/></g>` + cercle(200, 28, 14, `fill="${COUL[3]}"`),
+    pts: [[165, 28, "Bouche", "Les dents broient. La salive commence à découper l'amidon du pain."], [168, 72, "Œsophage", "Il pousse les aliments vers l'estomac."], [285, 126, "Estomac", "Il brasse les aliments. L'acide et les enzymes attaquent les protéines du jambon."], [205, 212, "Intestin grêle", "Fin de la digestion, puis les nutriments passent dans le sang à travers les villosités."], [295, 220, "Gros intestin", "Il récupère l'eau. Le microbiote y digère les fibres."]] }],
+  [SV + "S7"]: [{ s: 1, t: "sim", titre: "Le cycle, jour par jour", p: [{ k: "j", n: "Jour du cycle", min: 1, max: 28, v: 1 }], note: "Repères moyens pour un cycle de 28 jours. Les cycles sont souvent plus courts, plus longs ou irréguliers.",
+    vue: p => { const ep = j => j <= 5 ? 10 - 1.4 * (j - 1) : j <= 14 ? 4 + (j - 5) * .75 : Math.min(12, 10.7 + (j - 14) * .15); let s = ""; for (let j = 1; j <= 28; j++) { const e = ep(j) * 9; s += rect(14 + j * 12.6, (130 - e).toFixed(1), 10, e.toFixed(1), `rx="3" fill="${j === p.j ? COUL[0] : j <= 5 ? COUL[3] : GRIS}"`); } s += ligne(14, 131, 382, 131, 'stroke="currentColor" stroke-opacity=".4"') + cercle(14 + 14 * 12.6 + 5, 18, 7, `fill="${COUL[1]}"`) + txt(14 + 14 * 12.6 + 18, 23, "ovulation", "") + [1, 7, 14, 21, 28].map(j => txt(19 + j * 12.6, 148, j)).join("");
+      return { svg: svgBox(400, 155, s), txt: [`Jour ${p.j} : ${p.j <= 5 ? "les règles" : p.j < 13 ? "un ovule mûrit dans l'ovaire" : p.j <= 15 ? "autour de l'ovulation" : "l'utérus est prêt à accueillir un embryon"}`, p.j <= 5 ? "La muqueuse de l'utérus s'élimine." : p.j < 13 ? "Les œstrogènes font épaissir la muqueuse de l'utérus." : p.j <= 15 ? "Un ovaire libère un ovule. Un pic d'hormones venues du cerveau déclenche l'ovulation." : "La progestérone maintient la muqueuse. Sans embryon, elle chute et un nouveau cycle commence.", "Les barres montrent l'épaisseur de la muqueuse."] }; } }],
+  [SV + "S8"]: [{ s: 1, t: "sim", titre: "Le CO₂ dans l'air depuis 1960", p: [{ k: "a", n: "Année", min: 1960, max: 2020, pas: 10, v: 1960, f: x => String(x) }], note: "Moyennes annuelles arrondies, observatoire de Mauna Loa (Hawaï). ppm : parties par million.",
+    vue: p => { const D = { 1960: 317, 1970: 326, 1980: 339, 1990: 354, 2000: 370, 2010: 390, 2020: 414 }, X = a => 50 + (a - 1960) / 60 * 325, Y = v => 160 - (v - 280) / 150 * 135; return { svg: svgBox(400, 190, [280, 330, 380, 430].map(v => ligne(50, Y(v), 385, Y(v), 'stroke="currentColor" stroke-opacity=".12"') + txt(44, Y(v) + 4, v, 'text-anchor="end"')).join("") + `<polyline points="${Object.entries(D).map(([a, v]) => X(+a).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}" fill="none" stroke="${COUL[0]}" stroke-width="3"/>` + cercle(X(p.a).toFixed(1), Y(D[p.a]).toFixed(1), 7, `fill="${COUL[1]}"`) + [1960, 1980, 2000, 2020].map(a => txt(X(a), 180, a)).join("") + txt(55, 18, "CO₂ (ppm)", "")), txt: [`${p.a} : environ ${D[p.a]} ppm`, `Soit ${Math.round((D[p.a] - 280) / 280 * 100)} % de plus qu'avant la révolution industrielle (environ 280 ppm).`, "Repère : l'axe vertical commence à 280, pas à 0."] }; } }],
+  [SV + "S9"]: [{ t: "sim", titre: "Et si on retirait une espèce ?", p: [{ k: "e", n: "On retire", choix: ["Rien", "Herbe", "Lapin", "Renard"], v: "Rien" }], note: "Modèle simplifié : dans un vrai milieu, chaque animal a plusieurs proies et prédateurs.",
+    vue: p => { const T = { Rien: [40, 26, 13, "Un équilibre", "Chaque niveau dépend de celui d'en dessous."], Herbe: [0, 5, 3, "Tout s'effondre", "Sans producteurs, les lapins n'ont plus de nourriture, puis les renards non plus."], Lapin: [50, 0, 4, "L'herbe gagne, les renards perdent", "Les renards doivent trouver d'autres proies ou partir."], Renard: [14, 46, 0, "Trop de lapins", "Sans prédateur, les lapins se multiplient, broutent toute l'herbe… et finissent par manquer de nourriture."] }[p.e]; return { svg: svgBox(400, 150, ["Herbe", "Lapins", "Renards"].map((n, i) => txt(80, 32 + i * 48, n, 'text-anchor="end"') + rect(92, 12 + i * 48, T[i] * 5.4, 30, `rx="5" fill="${COUL[[2, 1, 3][i]]}"`) + (T[i] ? "" : txt(98, 32 + i * 48, "absent", ""))).join("")), txt: [T[3], T[4]] }; } }],
+  [SV + "S10"]: [{ t: "carte", fond: "monde", titre: "Séismes et volcans célèbres", consigne: "Regarde où ils se trouvent : la plupart dessinent le bord des plaques.", hors: "",
+    pts: [["tohoku", "Japon, 2011 (séisme)", "Magnitude 9,1. Le tsunami provoque l'accident nucléaire de Fukushima."], ["chili", "Chili, 1960 (séisme)", "Magnitude 9,5 : le plus puissant jamais mesuré. Zone de subduction."], ["sumatra", "Sumatra, 2004 (séisme)", "Le tsunami fait plus de 220 000 morts autour de l'océan Indien."], ["haiti", "Haïti, 2010 (séisme)", "Magnitude 7,0. Un bilan très lourd : constructions fragiles et population dense."], ["turquie", "Turquie, 2023 (séisme)", "Magnitude 7,8. Deux plaques coulissent l'une contre l'autre."], ["vesuve", "Vésuve, 79 (volcan)", "Éruption explosive qui ensevelit Pompéi."], ["pelee", "Montagne Pelée, 1902 (volcan)", "Une nuée ardente détruit Saint-Pierre, en Martinique."], ["fournaise", "Piton de la Fournaise (volcan)", "Volcan effusif de La Réunion, au milieu d'une plaque : c'est un point chaud."], ["islande", "Islande (volcans)", "Ici, deux plaques s'écartent : la dorsale est visible à la surface."]] },
+    { s: 1, t: "schema", titre: "Coupe d'un volcan", h: 230, svg: `<polygon points="60,190 175,60 225,60 340,190" fill="${COUL[1]}" fill-opacity=".22" stroke="currentColor" stroke-width="1.5"/><path d="M200 215 V62" stroke="${COUL[3]}" stroke-width="13"/><path d="M200 62 C205 36 235 40 250 24 M200 62 C195 36 165 40 150 24" stroke="${COUL[3]}" stroke-width="3" fill="none"/><path d="M222 60 L285 128" stroke="${COUL[3]}" stroke-width="6"/><ellipse cx="200" cy="212" rx="78" ry="16" fill="${COUL[3]}"/>`,
+      pts: [[95, 212, "Chambre magmatique", "Le magma s'y accumule. Il contient des gaz, comme une boisson gazeuse."], [200, 135, "Cheminée", "Le magma remonte par ce conduit quand la pression augmente."], [170, 60, "Cratère", "L'ouverture par laquelle sortent gaz, cendres et lave."], [285, 112, "Coulée de lave", "Lave fluide : éruption effusive. Lave visqueuse : elle bouche le cratère et l'éruption est explosive."]] }],
+  /* ===== Technologie ===== */
+  [TE + "T1"]: [{ s: 1, t: "tri", titre: "Une trottinette électrique : range chaque phrase", cats: ["Fonction d'usage", "Fonction d'estime", "Fonction technique", "Contrainte"], items: [["Se déplacer en ville sans effort", 0, "C'est le service rendu à l'utilisateur."], ["Une peinture mate à la mode", 1, "Ce qui plaît, sans améliorer le service."], ["Freiner la roue", 2, "Une action interne nécessaire. Une solution : un frein à disque."], ["Ne pas dépasser 25 km/h", 3, "Imposé par la réglementation."], ["Stocker l'énergie électrique", 2, "Une solution : une batterie lithium-ion."], ["Coûter moins de 400 €", 3, "Une limite de prix fixée au départ."]] }],
+  [TE + "T2"]: [{ t: "tri", titre: "Quelle famille de matériaux ?", cats: ["Métaux", "Plastiques", "Bois et fibres naturelles", "Verres et céramiques"], items: [["Le cuivre d'un câble", 0, "Il conduit très bien l'électricité."], ["Une bouteille en PET", 1, "Légère, moulable et recyclable."], ["Le carton d'emballage", 2, "Il vient du bois."], ["Une tasse en porcelaine", 3, "Dure, mais elle casse au choc."], ["Le cadre en aluminium d'un vélo", 0, "Léger et résistant à la corrosion."], ["Une planche de chêne", 2, "Renouvelable et isolante."]] }],
+  [TE + "T3"]: [{ s: 2, t: "tri", titre: "Portail automatique : information ou énergie ?", cats: ["Chaîne d'information", "Chaîne d'énergie"], items: [["Le badge détecte la voiture.", 0, "Acquérir."], ["La carte électronique décide d'ouvrir.", 0, "Traiter."], ["Le voyant orange clignote.", 0, "Communiquer."], ["Le secteur fournit l'électricité.", 1, "Alimenter."], ["Le relais laisse passer le courant.", 1, "Distribuer."], ["Le moteur tourne.", 1, "Convertir l'énergie électrique en énergie mécanique."], ["La crémaillère entraîne le portail.", 1, "Transmettre."]] }],
+  [TE + "T4"]: [{ s: 1, t: "schema", titre: "Dans une centrale thermique", w: 560, h: 200, svg: boiteS(15, 90, 110, "Chaudière", 3) + boiteS(165, 90, 100, "Turbine", 0) + boiteS(305, 90, 110, "Alternateur", 1) + boiteS(450, 90, 95, "Réseau", 2) + fleche(126, 112, 164, 112) + fleche(266, 112, 304, 112) + fleche(416, 112, 449, 112) + `<path d="M215 136 V175 H70 V138" fill="none" stroke="${COUL[2]}" stroke-width="2.5" stroke-dasharray="6 5"/>`,
+    pts: [[70, 64, "Produire de la vapeur", "La chaleur vient du gaz, du charbon ou de la fission de l'uranium. Elle transforme l'eau en vapeur."], [215, 64, "Turbine", "La vapeur sous pression la fait tourner, comme le vent un moulin."], [360, 64, "Alternateur", "Il convertit l'énergie mécanique en énergie électrique."], [497, 64, "Réseau", "Un transformateur élève la tension, puis les lignes transportent l'électricité."], [145, 175, "Retour de l'eau", "La vapeur est refroidie, redevient liquide et repart vers la chaudière."]] }],
+  [TE + "T5"]: [{ s: 1, t: "sim", titre: "Fais tourner l'algorithme du ventilateur", p: [{ k: "t", n: "Température mesurée", min: 15, max: 35, v: 22, u: "°C" }, { k: "s", n: "Seuil réglé", min: 20, max: 30, v: 25, u: "°C" }],
+    vue: p => { const on = p.t > p.s, v = COUL[0]; return { svg: svgBox(400, 215, boiteS(125, 6, 150, "Lire la température") + ligne(200, 50, 200, 66) + `<polygon points="200,66 292,104 200,142 108,104" fill="${COUL[1]}" fill-opacity=".18" stroke="${COUL[1]}" stroke-width="1.5"/>` + txt(200, 109, `${p.t} > ${p.s} ?`) + `<path d="M108 104 H70 V165" fill="none" stroke="${on ? v : GRIS}" stroke-width="${on ? 4 : 2}"/><path d="M292 104 H330 V165" fill="none" stroke="${on ? GRIS : v}" stroke-width="${on ? 2 : 4}"/>` + txt(88, 97, "oui") + txt(312, 97, "non") + rect(15, 165, 110, 40, `rx="10" fill="${on ? v : GRIS}"`) + rect(275, 165, 110, 40, `rx="10" fill="${on ? GRIS : v}"`) + txt(70, 190, "MARCHE", `text-anchor="middle" fill="${on ? "#fff" : "#444"}"`) + txt(330, 190, "ARRÊT", `text-anchor="middle" fill="${on ? "#444" : "#fff"}"`)), txt: [on ? "Le ventilateur tourne" : "Le ventilateur est arrêté", p.t === p.s ? "Cas limite : la température est égale au seuil. Avec « > », la réponse est non. Avec « ≥ », ce serait oui !" : `La condition « température > ${p.s} » est ${on ? "vraie" : "fausse"}.`] }; } }],
+  [TE + "T6"]: [{ t: "schema", titre: "De ta tablette au serveur", w: 580, h: 170, svg: boiteS(10, 65, 90, "Tablette", 0) + boiteS(150, 65, 90, "Box", 1) + boiteS(300, 65, 110, "Internet", 2) + boiteS(470, 65, 100, "Serveur", 3) + ligne(100, 87, 150, 87, 'stroke="currentColor" stroke-width="2" stroke-dasharray="4 5"') + fleche(240, 87, 299, 87) + fleche(410, 87, 469, 87),
+    pts: [[55, 40, "Tablette", "Elle demande une page. Elle a une adresse IP sur ton réseau local."], [125, 125, "Wi-Fi", "Une liaison sans fil, par ondes radio."], [195, 40, "Box", "Elle contient un routeur, qui relie le réseau de la maison à Internet."], [355, 40, "Internet", "Des milliers de routeurs. Les paquets peuvent prendre des chemins différents."], [520, 40, "Serveur", "Un ordinateur qui envoie la page, découpée en paquets numérotés."]] }],
+  [TE + "T7"]: [{ s: 1, t: "tri", titre: "Modéliser, simuler ou prototyper ?", cats: ["Modéliser", "Simuler", "Prototyper"], items: [["Dessiner la pièce en 3D sur ordinateur", 0, "On crée une représentation de l'objet."], ["Faire calculer où le support va plier", 1, "On teste le modèle sans rien fabriquer."], ["Imprimer la pièce en 3D pour l'essayer", 2, "On fabrique un premier objet réel."], ["Faire un croquis coté à la main", 0, "C'est aussi un modèle, plus rapide."], ["Lancer le programme sur un robot virtuel", 1, "On vérifie l'algorithme à l'écran."], ["Mesurer la masse de la coque découpée", 2, "On compare l'objet réel au cahier des charges."]] }],
+  /* ===== Mathématiques ===== */
+  [MA + "M1"]: [{ s: 1, t: "sim", titre: "Additionner deux fractions", p: [{ k: "a", n: "Première fraction : 1 sur", min: 2, max: 6, v: 2 }, { k: "b", n: "Deuxième fraction : 1 sur", min: 2, max: 6, v: 3 }],
+    vue: p => { const m = p.a * p.b / pgcd(p.a, p.b), x = m / p.a, y = m / p.b, L = 360; let s = ""; const barre = (yy, n, k, c, d = 0) => { for (let i = 0; i < n; i++) s += rect((20 + i * L / n).toFixed(1), yy, (L / n - 2).toFixed(1), 28, `rx="3" fill="${i >= d && i < d + k ? c : GRIS}" ${i >= d && i < d + k ? "" : 'fill-opacity=".5"'}`); }; barre(8, p.a, 1, COUL[0]); barre(46, p.b, 1, COUL[1]); barre(98, m, x, COUL[0]); for (let i = x; i < x + y; i++) s += rect((20 + i * L / m).toFixed(1), 98, (L / m - 2).toFixed(1), 28, `rx="3" fill="${COUL[1]}"`); const g = pgcd(x + y, m);
+      return { svg: svgBox(400, 135, s), txt: [`1/${p.a} + 1/${p.b} = ${x}/${m} + ${y}/${m} = ${x + y}/${m}${g > 1 ? ` = ${(x + y) / g === m / g ? 1 : (x + y) / g + "/" + m / g}` : ""}`, `Même découpage pour les deux barres : ${m} parts.`] }; } }],
+  [MA + "M10"]: [{ s: 1, t: "sim", titre: "Pente et ordonnée à l'origine", p: [{ k: "a", n: "a (pente)", min: -3, max: 3, pas: .5, v: 1 }, { k: "b", n: "b (ordonnée à l'origine)", min: -4, max: 4, v: 2 }],
+    vue: p => { const X = x => 200 + x * 25, Y = y => 125 - y * 20; let s = ""; for (let i = -7; i <= 7; i++) s += ligne(X(i), 5, X(i), 245, 'stroke="currentColor" stroke-opacity=".1"'); for (let i = -6; i <= 6; i++) s += ligne(25, Y(i), 375, Y(i), 'stroke="currentColor" stroke-opacity=".1"'); s += fleche(25, 125, 378, 125) + fleche(200, 245, 200, 4) + txt(372, 118, "x") + txt(212, 14, "y") + txt(X(1), 141, "1") + txt(190, Y(1) + 4, "1"); const c = `clip${Math.abs(p.a * 2)}${p.b + 4}`; s += `<clipPath id="${c}"><rect x="25" y="5" width="350" height="240"/></clipPath><g clip-path="url(#${c})">` + ligne(X(-7), Y(-7 * p.a + p.b), X(7), Y(7 * p.a + p.b), `stroke="${COUL[0]}" stroke-width="3.5"`) + ligne(X(0), Y(p.b), X(1), Y(p.b), `stroke="${COUL[2]}" stroke-width="3"`) + ligne(X(1), Y(p.b), X(1), Y(p.b + p.a), `stroke="${COUL[2]}" stroke-width="3"`) + "</g>" + cercle(X(0), Y(p.b), 6, `fill="${COUL[1]}"`); const aa = p.a === 0 ? "" : (p.a === 1 ? "" : p.a === -1 ? "−" : f1(p.a).replace("-", "−")) + "x", bb = p.b === 0 ? (p.a ? "" : "0") : p.a ? (p.b > 0 ? " + " + p.b : " − " + -p.b) : String(p.b).replace("-", "−");
+      return { svg: svgBox(400, 250, s), txt: [`f(x) = ${aa}${bb}`, p.a > 0 ? "La droite monte." : p.a < 0 ? "La droite descend." : "La droite est horizontale : la fonction est constante.", `Point orange : f(0) = ${String(p.b).replace("-", "−")}. ` + (p.b ? "" : "La droite passe par l'origine : la fonction est linéaire.")] }; } }],
+  [MA + "M11"]: [{ t: "sim", titre: "L'égalité de Pythagore en carrés", p: [{ k: "b", n: "AB", min: 2, max: 6, v: 3 }, { k: "c", n: "AC", min: 2, max: 6, v: 4 }],
+    vue: p => { const u = 15, ax = 150, ay = 150, B = [ax, ay - p.b * u], C = [ax + p.c * u, ay], dx = C[0] - B[0], dy = C[1] - B[1]; const h2 = p.b ** 2 + p.c ** 2, r = Math.sqrt(h2), e = Number.isInteger(r); const s = rect(ax - p.b * u, ay - p.b * u, p.b * u, p.b * u, `fill="${COUL[0]}" fill-opacity=".25" stroke="${COUL[0]}"`) + rect(ax, ay, p.c * u, p.c * u, `fill="${COUL[1]}" fill-opacity=".25" stroke="${COUL[1]}"`) + `<polygon points="${B} ${C} ${C[0] + dy},${C[1] - dx} ${B[0] + dy},${B[1] - dx}" fill="${COUL[2]}" fill-opacity=".25" stroke="${COUL[2]}"/><polygon points="${ax},${ay} ${B} ${C}" fill="#fff" stroke="currentColor" stroke-width="2.5"/>` + rect(ax, ay - 9, 9, 9, 'fill="none" stroke="currentColor"') + txt(ax - 10, ay + 15, "A", 'font-weight="700"') + txt(B[0] - 12, B[1] - 4, "B", 'font-weight="700"') + txt(C[0] + 5, C[1] + 15, "C", 'font-weight="700"') + txt(ax - p.b * u / 2, ay - p.b * u / 2 + 5, p.b ** 2) + txt(ax + p.c * u / 2, ay + p.c * u / 2 + 5, p.c ** 2) + txt((B[0] + C[0] + dy) / 2, (B[1] + C[1] - dx) / 2 + 5, h2);
+      return { svg: svgBox(400, 250, `<g transform="translate(20 0)">${s}</g>`), txt: [`BC² = AB² + AC² = ${p.b ** 2} + ${p.c ** 2} = ${h2}`, `BC = √${h2} ${e ? "= " + r : "≈ " + f2(r)}`] }; } }],
+  [MA + "M12"]: [{ t: "sim", titre: "Fais glisser M sur [AB]", p: [{ k: "k", n: "AM", min: 1, max: 9, v: 4, u: "cm" }], note: "Les droites (MN) et (BC) sont parallèles. AB = 10 cm, AC = 8 cm, BC = 12 cm.",
+    vue: p => { const A = [150, 22], B = [40, 205], C = [345, 205], k = p.k / 10, P = (Q) => [A[0] + (Q[0] - A[0]) * k, A[1] + (Q[1] - A[1]) * k].map(x => +x.toFixed(1)), M = P(B), N = P(C), g = 'font-weight="700" font-size="15"'; return { svg: svgBox(400, 230, `<polygon points="${A} ${B} ${C}" fill="${GRIS}" fill-opacity=".35" stroke="currentColor" stroke-width="2"/><polygon points="${A} ${M} ${N}" fill="${COUL[0]}" fill-opacity=".25" stroke="${COUL[0]}" stroke-width="3"/>` + txt(A[0] - 5, 16, "A", g) + txt(B[0] - 16, 220, "B", g) + txt(C[0] + 6, 220, "C", g) + txt(M[0] - 20, M[1] + 5, "M", g) + txt(N[0] + 8, N[1] + 5, "N", g)), txt: [`AM/AB = AN/AC = MN/BC = ${f1(k)}`, `AN = 8 × ${f1(k)} = ${f1(8 * k)} cm`, `MN = 12 × ${f1(k)} = ${f1(12 * k)} cm`] }; } }],
+  [MA + "M13"]: [{ t: "sim", titre: "Change l'angle, regarde les rapports", p: [{ k: "a", n: "Angle au point B", min: 10, max: 75, pas: 5, v: 35, u: "°" }],
+    vue: p => { const t = p.a * Math.PI / 180, L = 190, B = [70, 205], A = [70 + L * Math.cos(t), 205], C = [A[0], 205 - L * Math.sin(t)], g = 'font-weight="700" font-size="15"'; const r = [A, C].map(q => q.map(x => +x.toFixed(1))); return { svg: svgBox(400, 235, ligne(...B, ...r[0], `stroke="${COUL[2]}" stroke-width="4"`) + ligne(...r[0], ...r[1], `stroke="${COUL[1]}" stroke-width="4"`) + ligne(...B, ...r[1], `stroke="${COUL[0]}" stroke-width="4"`) + rect(r[0][0] - 10, 195, 10, 10, 'fill="none" stroke="currentColor"') + txt(56, 220, "B", g) + txt(r[0][0] + 6, 222, "A", g) + txt(r[1][0] + 6, r[1][1] + 2, "C", g) + rect(262, 30, 12, 12, `rx="3" fill="${COUL[0]}"`) + txt(280, 40, "hypoténuse BC", "") + rect(262, 50, 12, 12, `rx="3" fill="${COUL[1]}"`) + txt(280, 60, "côté opposé AC", "") + rect(262, 70, 12, 12, `rx="3" fill="${COUL[2]}"`) + txt(280, 80, "côté adjacent AB", "")), txt: [`Angle de ${p.a}°`, `cos = AB/BC ≈ ${f2(Math.cos(t))}`, `sin = AC/BC ≈ ${f2(Math.sin(t))}`, `tan = AC/AB ≈ ${f2(Math.tan(t))}`] }; } }]
+};
+
+
+/* =====================================================================
+   Récré (23/12/2026, demandé par David) : six jeux de logique, sans IA ni publicité.
+   Une carte « Récré » par jour travaillé est glissée au milieu des cartes du planning ;
+   elle se coche seule dès qu'une partie est terminée et disparaît si elle n'est pas faite
+   (une pause n'est jamais « en retard »).
+   État : progres/<eleve>_defis { jours:{date:{jeu:n}}, gagnes:{jeu:n}, enigmes:{id:1} }.
+   ===================================================================== */
+const RECRE_MAX = 3; // parties par jour avant d'inviter à reprendre le travail
+const JEUX = {
+  suites: { nom: "Suites logiques", ic: "1·2·4", texte: "Trouve la règle, puis le nombre suivant.", min: 4 },
+  enigmes: { nom: "Énigmes", ic: "?", texte: "Une question courte où la première idée est souvent fausse.", min: 4 },
+  compte: { nom: "Le compte est bon", ic: "+ ×", texte: "Atteins le nombre cible avec les nombres donnés.", min: 5 },
+  code: { nom: "Code secret", ic: "● ▲", texte: "Déduis la combinaison en huit essais.", min: 5 },
+  sudoku: { nom: "Mini-sudoku", ic: "6×6", texte: "Chaque ligne, colonne et bloc contient les chiffres de 1 à 6.", min: 6 },
+  lumieres: { nom: "Tout éteindre", ic: "○ ●", texte: "Toucher une case change aussi ses voisines.", min: 4 }
+};
+const ENIGMES = [
+  { id: "nenuphar", q: "Un nénuphar double de surface chaque jour. Il couvre tout le lac en 30 jours. Au bout de combien de jours couvrait-il la moitié du lac ?", r: ["29"], i: "Pars de la fin et recule d'un jour.", s: "La veille du 30e jour, il en couvrait la moitié : 29 jours." },
+  { id: "balle", q: "Une raquette et une balle coûtent 11 € ensemble. La raquette coûte 10 € de plus que la balle. Combien coûte la balle, en euros ?", r: ["0,5", "0,50"], i: "Si la balle coûtait 1 €, la raquette coûterait 11 €. Total : 12 €. C'est trop.", s: "Balle : 0,50 €. Raquette : 10,50 €. Total : 11 €." },
+  { id: "machines", q: "5 machines fabriquent 5 objets en 5 minutes. Combien de minutes faut-il à 100 machines pour fabriquer 100 objets ?", r: ["5"], i: "Combien de temps met une seule machine pour un seul objet ?", s: "Chaque machine fait un objet en 5 minutes. 100 machines font donc 100 objets en 5 minutes." },
+  { id: "escargot", q: "Un escargot est au fond d'un puits de 10 m. Le jour, il monte de 3 m. La nuit, il glisse de 2 m. Quel jour sort-il du puits ? (donne le numéro du jour)", r: ["8"], i: "Que se passe-t-il le jour où il atteint le bord ?", s: "Après 7 jours et 7 nuits, il est à 7 m. Le 8e jour, il monte de 3 m et sort." },
+  { id: "neufs", q: "On écrit tous les nombres de 1 à 100. Combien de fois écrit-on le chiffre 9 ?", r: ["20"], i: "Compte les unités, puis les dizaines.", s: "10 fois aux unités (9, 19… 99) et 10 fois aux dizaines (90 à 99) : 20." },
+  { id: "mains", q: "6 amis se serrent tous la main une fois. Combien de poignées de main y a-t-il ?", r: ["15"], i: "Le premier en serre 5, le deuxième 4 nouvelles…", s: "5 + 4 + 3 + 2 + 1 = 15." },
+  { id: "age", q: "Un père a 40 ans, sa fille en a 10. Dans combien d'années aura-t-il exactement le double de son âge ?", r: ["20"], i: "Leur différence d'âge reste toujours 30 ans.", s: "Dans 20 ans : 60 ans et 30 ans." },
+  { id: "oiseau", q: "Deux trains distants de 100 km roulent l'un vers l'autre à 50 km/h. Un oiseau vole à 80 km/h de l'un à l'autre jusqu'à leur rencontre. Combien de kilomètres parcourt-il ?", r: ["80"], i: "Pendant combien de temps vole-t-il ?", s: "Les trains se rencontrent après 1 h. L'oiseau a donc volé 1 h : 80 km." },
+  { id: "chaussettes", q: "Un tiroir contient 10 chaussettes noires et 10 blanches, mélangées. Dans le noir, combien dois-tu en prendre au minimum pour être sûr d'avoir une paire de la même couleur ?", r: ["3"], i: "Imagine que tu n'as pas de chance.", s: "Avec 2, tu peux avoir une noire et une blanche. La 3e forme forcément une paire." },
+  { id: "carres", q: "Combien de carrés, de toutes les tailles, vois-tu dans une grille de 3 cases sur 3 ?", r: ["14"], i: "Il y a des carrés de côté 1, 2 et 3.", s: "9 petits + 4 moyens + 1 grand = 14." },
+  { id: "anniv", q: "« Avant-hier, j'avais 14 ans. L'année prochaine, j'en aurai 17. » C'est vrai ! Quel jour cette personne parle-t-elle ?", c: ["Le 1er janvier", "Le 31 décembre", "Le 29 février"], r: ["0"], i: "Son anniversaire est tout à la fin de l'année.", s: "Son anniversaire est le 31 décembre. Le 1er janvier, « avant-hier » est le 30 décembre : 14 ans. Elle a eu 15 ans hier, aura 16 ans cette année et 17 l'année prochaine." },
+  { id: "boites", q: "Une clé est cachée dans une boîte. Rouge : « La clé est ici. » Bleue : « La clé n'est pas ici. » Verte : « La clé n'est pas dans la rouge. » Une seule étiquette dit vrai. Où est la clé ?", c: ["Dans la rouge", "Dans la bleue", "Dans la verte"], r: ["1"], i: "Essaie chaque boîte et compte les phrases vraies.", s: "Si la clé est dans la bleue, seule la verte dit vrai. Dans les deux autres cas, deux étiquettes disent vrai." },
+  { id: "pont", q: "Quatre personnes traversent un pont la nuit avec une seule lampe. Deux personnes au plus à la fois, au rythme de la plus lente. Elles mettent 1, 2, 5 et 10 minutes. Quelle est la durée minimale ?", r: ["17"], i: "Fais traverser les deux plus lentes ensemble.", s: "1 et 2 passent (2), 1 revient (1), 5 et 10 passent (10), 2 revient (2), 1 et 2 passent (2) : 17 minutes." },
+  { id: "pieces", q: "Parmi 8 pièces identiques, une est plus légère. Avec une balance à deux plateaux, combien de pesées suffisent toujours pour la trouver ?", r: ["2"], i: "Compare 3 pièces à 3 pièces.", s: "3 contre 3 : si c'est égal, compare les 2 restantes. Sinon, compare 2 des 3 pièces du côté léger. Deux pesées." },
+  { id: "aiguilles", q: "Entre midi et minuit (minuit non compris, midi compris), combien de fois les deux aiguilles d'une horloge se superposent-elles ?", r: ["11"], i: "Elles ne se croisent pas une fois par heure exactement.", s: "Elles se superposent toutes les 65 minutes et demie environ : 11 fois en 12 heures." },
+  { id: "coffre", q: "Le code d'un coffre a 3 chiffres. Leur somme est 11. Le premier est le double du deuxième. Le troisième vaut un de plus que le premier. Quel est ce code ?", r: ["425"], i: "Appelle x le deuxième chiffre et écris une équation.", s: "2x + x + (2x + 1) = 11, donc 5x = 10 et x = 2. Le code est 425." },
+  { id: "animaux", q: "Ana, Bilel et Chloé ont chacun un animal : un chat, un chien ou un poisson. Ana est allergique aux poils. Bilel n'a pas de chien. À qui est le chien ?", c: ["Ana", "Bilel", "Chloé"], r: ["2"], i: "Commence par Ana.", s: "Ana a le poisson. Bilel n'a pas le chien, il a donc le chat. Le chien est à Chloé." },
+  { id: "gauss", q: "Combien vaut 1 + 2 + 3 + … + 99 + 100 ?", r: ["5050"], i: "Associe 1 et 100, 2 et 99, 3 et 98…", s: "50 paires qui valent 101 : 50 × 101 = 5 050." },
+  { id: "pages", q: "On numérote les pages d'un livre de 1 à 120. Combien de chiffres écrit-on en tout ?", r: ["252"], i: "Sépare les nombres à 1, 2 et 3 chiffres.", s: "9 × 1 + 90 × 2 + 21 × 3 = 9 + 180 + 63 = 252." },
+  { id: "cube", q: "On peint un cube, puis on le découpe en 27 petits cubes (3 × 3 × 3). Combien ont exactement deux faces peintes ?", r: ["12"], i: "Ils sont sur les arêtes, mais pas dans les coins.", s: "Un petit cube au milieu de chaque arête, et un cube a 12 arêtes : 12." },
+  { id: "allumettes", q: "Avec 3 allumettes, on fait un triangle. Avec 5, deux triangles côte à côte. Combien d'allumettes faut-il pour 10 triangles en ligne ?", r: ["21"], i: "Combien d'allumettes ajoute chaque nouveau triangle ?", s: "3 pour le premier, puis 2 par triangle : 3 + 9 × 2 = 21." },
+  { id: "vitesse", q: "Tu montes une côte à 30 km/h et tu la redescends à 60 km/h. Quelle est ta vitesse moyenne sur l'aller-retour, en km/h ?", r: ["40"], i: "Ce n'est pas 45. Choisis une côte de 60 km et calcule les durées.", s: "Pour 60 km : 2 h à l'aller, 1 h au retour. 120 km en 3 h : 40 km/h." },
+  { id: "angle", q: "Il est 3 h 15. Quel est l'angle, en degrés, entre les deux aiguilles ?", r: ["7,5"], i: "La petite aiguille n'est plus exactement sur le 3.", s: "En 15 minutes, la petite aiguille avance d'un quart de 30° : 7,5°. La grande est sur le 3." },
+  { id: "fratrie", q: "Léa a autant de frères que de sœurs. Son frère Tom a deux fois plus de sœurs que de frères. Combien y a-t-il d'enfants dans la famille ?", r: ["7"], i: "Essaie avec 3 garçons.", s: "4 filles et 3 garçons. Léa : 3 sœurs, 3 frères. Tom : 4 sœurs, 2 frères. Total : 7." }
+];
+const auHasard = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const melange = t => { const a = [...t]; for (let i = a.length - 1; i > 0; i--) { const j = auHasard(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- État enregistré ---------- */
+function etatDefis() { return { jours: {}, gagnes: {}, enigmes: {}, ...(lireProgresLocal("defis") || {}) }; }
+function partiesDuJour(d = aujourdhui()) { return Object.values(etatDefis().jours[d] || {}).reduce((s, n) => s + n, 0); }
+function finPartie(jeu, gagne, enigme) {
+  const e = JSON.parse(JSON.stringify(etatDefis())), d = aujourdhui(); (e.jours[d] ||= {})[jeu] = (e.jours[d][jeu] || 0) + 1;
+  if (gagne) e.gagnes[jeu] = (e.gagnes[jeu] || 0) + 1; if (enigme) e.enigmes[enigme] = 1;
+  const js = Object.keys(e.jours).sort(); while (js.length > 120) delete e.jours[js.shift()];
+  saveProgres("defis", e);
+}
+function serieRecre() { let n = 0, d = aujourdhui(); if (!partiesDuJour(d)) d = plusJ(d, -1); while (partiesDuJour(d)) { n++; d = plusJ(d, -1); } return n; }
+function jeuDuJour(d = aujourdhui()) { const k = Object.keys(JEUX), n = Math.round(deIso(d) / 864e5); return k[((n % k.length) + k.length) % k.length]; }
+
+/* ---------- Fabrique des parties ---------- */
+function nouvelleSuite(niv) {
+  const T = [
+    () => { const a = auHasard(2, 20), r = auHasard(3, 12); return [[0, 1, 2, 3, 4, 5].map(i => a + r * i), `On ajoute ${r} à chaque fois.`]; },
+    () => { const a = auHasard(1, 5), r = auHasard(2, 3); return [[0, 1, 2, 3, 4, 5].map(i => a * r ** i), `On multiplie par ${r} à chaque fois.`]; },
+    () => { const a = auHasard(60, 120), r = auHasard(4, 11); return [[0, 1, 2, 3, 4, 5].map(i => a - r * i), `On enlève ${r} à chaque fois.`]; },
+    () => { const k = auHasard(1, 4), c = auHasard(0, 3); return [[0, 1, 2, 3, 4, 5].map(i => (i + k) ** 2 + c), `Ce sont des carrés${c ? ` auxquels on ajoute ${c}` : ""}.`]; },
+    () => { const a = auHasard(1, 8), d = auHasard(1, 3); const s = [a]; for (let i = 1; i < 6; i++) s.push(s[i - 1] + d + i); return [s, `L'écart augmente de 1 à chaque fois : +${d + 1}, +${d + 2}, +${d + 3}…`]; },
+    () => { const s = [auHasard(1, 4), auHasard(3, 7)]; while (s.length < 6) s.push(s.at(-1) + s.at(-2)); return [s, "Chaque nombre est la somme des deux précédents."]; },
+    () => { const s = [auHasard(1, 4)], k = auHasard(1, 3); while (s.length < 6) s.push(s.at(-1) * 2 + k); return [s, `On multiplie par 2, puis on ajoute ${k}.`]; },
+    () => { const a = auHasard(2, 9), b = auHasard(30, 50), r = auHasard(2, 5), q = auHasard(2, 5); return [[a, b, a + r, b - q, a + 2 * r, b - 2 * q], `Deux suites alternent : l'une avance de ${r}, l'autre recule de ${q}.`]; }
+  ], plage = [[0, 3], [2, 5], [4, 7]][niv];
+  const [s, regle] = T[auHasard(...plage)](); return { vus: s.slice(0, 5), rep: s[5], regle };
+}
+function nouveauCompte(n) {
+  for (let essai = 0; essai < 400; essai++) {
+    const nb = Array.from({ length: n }, () => Math.random() < .25 ? [10, 25, 50][auHasard(0, 2)] : auHasard(2, 10)); let pile = melange(nb); const et = [];
+    while (pile.length > 1) {
+      const [a, b] = [Math.max(pile[0], pile[1]), Math.min(pile[0], pile[1])], ops = ["+", "+", "×", "−"].filter(o => (o !== "−" || a > b) && (o !== "×" || a * b <= 400)), o = ops[auHasard(0, ops.length - 1)];
+      const r = o === "+" ? a + b : o === "×" ? a * b : a - b; et.push(`${a} ${o} ${b} = ${r}`); pile = melange([r, ...pile.slice(2)]);
+    }
+    if (pile[0] >= 24 && pile[0] <= 400 && !nb.includes(pile[0])) return { nb, cible: pile[0], sol: et };
+  }
+  return { nb: [2, 5, 10, 4], cible: 104, sol: ["10 × 5 = 50", "50 + 2 = 52", "…"] };
+}
+const blocSud = i => Math.floor(Math.floor(i / 6) / 2) * 2 + Math.floor((i % 6) / 3);
+function permisSud(g, i, v) { for (let k = 0; k < 36; k++) if (k !== i && g[k] === v && (Math.floor(k / 6) === Math.floor(i / 6) || k % 6 === i % 6 || blocSud(k) === blocSud(i))) return false; return true; }
+function solutionsSud(g, max = 2) {
+  let best = -1, cb = null; for (let i = 0; i < 36; i++) if (!g[i]) { const c = [1, 2, 3, 4, 5, 6].filter(v => permisSud(g, i, v)); if (!cb || c.length < cb.length) { best = i; cb = c; } }
+  if (best < 0) return 1; let n = 0; for (const v of cb) { g[best] = v; n += solutionsSud(g, max - n); g[best] = 0; if (n >= max) break; } return n;
+}
+function nouveauSudoku(trous) {
+  const ch = melange([1, 2, 3, 4, 5, 6]), L = melange([0, 1, 2]).flatMap(b => melange([0, 1]).map(x => b * 2 + x)), C = melange([0, 1]).flatMap(b => melange([0, 1, 2]).map(x => b * 3 + x));
+  const sol = []; for (const l of L) for (const c of C) sol.push(ch[((l % 2) * 3 + Math.floor(l / 2) + c) % 6]);
+  const g = [...sol]; let n = 0; for (const i of melange([...Array(36).keys()])) { if (n >= trous) break; const v = g[i]; g[i] = 0; if (solutionsSud([...g]) === 1) n++; else g[i] = v; }
+  return { sol, fixe: g.map(Boolean), g };
+}
+function basculer(l, i) { const x = i % 4, y = Math.floor(i / 4); [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const X = x + a, Y = y + b; if (X >= 0 && X < 4 && Y >= 0 && Y < 4) l[Y * 4 + X] = !l[Y * 4 + X]; }); }
+const SYMB = [["●", "rond"], ["▲", "triangle"], ["■", "carré"], ["◆", "losange"], ["★", "étoile"], ["✚", "croix"]];
+
+function nouvellePartie(jeu) {
+  const g = etatDefis().gagnes[jeu] || 0, niv = g < 3 ? 0 : g < 8 ? 1 : 2, p = { jeu, niv, fini: false };
+  if (jeu === "suites") return { ...p, i: 0, ok: 0, l: Array.from({ length: 5 }, () => nouvelleSuite(niv)), rep: null };
+  if (jeu === "enigmes") { const faites = etatDefis().enigmes, reste = ENIGMES.filter(e => !faites[e.id]), l = reste.length ? reste : ENIGMES; return { ...p, e: reste.length ? l[0] : l[auHasard(0, l.length - 1)], indice: false, faux: 0 }; }
+  if (jeu === "compte") { const c = nouveauCompte(4 + (niv > 1 ? 1 : 0)); return { ...p, ...c, cases: [...c.nb], hist: [], sel: null, op: null }; }
+  if (jeu === "code") return { ...p, secret: Array.from({ length: 4 }, () => auHasard(0, 5)), essais: [], cours: [] };
+  if (jeu === "sudoku") return { ...p, ...nouveauSudoku([16, 20, 23][niv]), sel: null };
+  const l = Array(16).fill(false); melange([...Array(16).keys()]).slice(0, [3, 4, 6][niv]).forEach(i => basculer(l, i)); if (!l.some(Boolean)) basculer(l, 5);
+  return { ...p, l, depart: [...l], coups: 0 };
+}
+function noterCode(secret, e) { let bien = 0; const a = Array(6).fill(0), b = Array(6).fill(0); e.forEach((x, i) => { if (x === secret[i]) bien++; else { a[x]++; b[secret[i]]++; } }); return [bien, a.reduce((s, n, k) => s + Math.min(n, b[k]), 0)]; }
+
+/* ---------- Écrans ---------- */
+let PARTIE = null;
+function viewRecre() {
+  if (S.param && JEUX[S.param]) return ecranJeu(S.param);
+  const e = etatDefis(), jour = jeuDuJour(), n = partiesDuJour(), serie = serieRecre();
+  const carte = (k, big) => h("button", { type: "button", class: "card jeu" + (big ? " jeu-jour" : ""), onclick: () => { PARTIE = null; go("recre", k); } }, h("span", { class: "jeu-ic", "aria-hidden": "true" }, JEUX[k].ic),
+    h("span", { class: "jeu-t" }, big ? h("span", { class: "jeu-j" }, "Le défi du jour") : null, h("b", null, JEUX[k].nom), h("span", null, JEUX[k].texte), h("small", null, `${JEUX[k].min} min${e.gagnes[k] ? ` · ${e.gagnes[k]} réussi${e.gagnes[k] > 1 ? "s" : ""}` : ""}`)));
+  return [h("section", null, h("div", { class: "head" }, h("div", null, h("h2", null, "Récré")), serie > 1 ? h("span", { class: "chip c3" }, `${serie} jours de suite`) : null),
+    h("p", { class: "muted" }, "Cinq minutes de logique entre deux révisions. Ici, pas de note : seulement le plaisir de chercher.")),
+  n >= RECRE_MAX ? finDeRecre() : null, carte(jour, true), h("div", { class: "jeux" }, Object.keys(JEUX).filter(k => k !== jour).map(k => carte(k)))].filter(Boolean);
+}
+function finDeRecre() { return h("div", { class: "card fin-recre" }, h("b", null, `${partiesDuJour()} parties aujourd'hui : la récré est finie.`), h("span", null, "Garde les autres défis pour demain."), h("button", { type: "button", class: "btn small primary", onclick: () => go("planning") }, "Retour au planning")); }
+function ecranJeu(jeu) {
+  if (!PARTIE || PARTIE.jeu !== jeu || PARTIE.eleve !== sid()) PARTIE = { ...nouvellePartie(jeu), eleve: sid() };
+  const boite = h("div", { class: "card jeu-corps" });
+  const maj = () => { const P = PARTIE; boite.replaceChildren(...[].concat({ suites: jeuSuites, enigmes: jeuEnigme, compte: jeuCompte, code: jeuCode, sudoku: jeuSudoku, lumieres: jeuLumieres }[jeu](P, maj, finir)).filter(Boolean), ...(P.fini ? bilan(P) : [])); };
+  const finir = (gagne, texte) => { if (PARTIE.fini) return; PARTIE.fini = true; PARTIE.gagne = gagne; PARTIE.texte = texte; finPartie(jeu, gagne, jeu === "enigmes" ? PARTIE.e.id : null); maj(); };
+  const bilan = P => [h("div", { class: "vi-info bilan", role: "status" }, h("b", null, P.gagne ? "Bravo !" : "Partie terminée."), P.texte ? h("span", null, P.texte) : null),
+    partiesDuJour() >= RECRE_MAX ? finDeRecre() : h("div", { class: "form-row" }, h("button", { type: "button", class: "btn primary", onclick: () => go("planning") }, "Retour au planning"), h("button", { type: "button", class: "btn", onclick: () => { PARTIE = { ...nouvellePartie(jeu), eleve: sid() }; maj(); } }, "Encore une"))];
+  maj();
+  return [h("section", null, h("button", { type: "button", class: "link", onclick: () => go("recre") }, "‹ Récré"), h("h2", null, JEUX[jeu].nom), h("p", { class: "muted" }, JEUX[jeu].texte)), boite];
+}
+const nombreFr = t => String(t).trim().replace(/\s/g, "").replace(".", ",").replace(/[€°]|euros?$/gi, "");
+function champ(valider, libelle) {
+  const inp = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": libelle || "Ta réponse" }), f = () => { if (inp.value.trim()) valider(nombreFr(inp.value)); };
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") f(); });
+  return h("div", { class: "trou" }, inp, h("button", { type: "button", class: "btn primary", onclick: f }, "Valider"));
+}
+function jeuSuites(P, maj, finir) {
+  const x = P.l[P.i], r = P.rep;
+  return [h("span", { class: "muted" }, `${P.i + 1} / 5`), h("div", { class: "suite" }, x.vus.map(n => h("span", null, n)), h("span", { class: "q" }, r ? x.rep : "?")),
+    r ? h("div", { class: "vi-info" }, h("b", null, r.ok ? "Juste." : `C'était ${x.rep}.`), h("span", null, x.regle)) : champ(v => { const ok = v === String(x.rep); if (ok) P.ok++; P.rep = { ok }; maj(); if (P.i === 4) finir(P.ok >= 3, `${P.ok} sur 5.`); }, "Nombre suivant"),
+    r && P.i < 4 ? h("button", { type: "button", class: "btn primary", onclick: () => { P.i++; P.rep = null; maj(); } }, "Suite suivante") : null];
+}
+function jeuEnigme(P, maj, finir) {
+  const e = P.e, tenter = v => { if (P.fini) return; if (e.r.includes(v)) finir(true, e.s); else { P.faux++; P.indice = true; maj(); } };
+  return [h("p", { class: "enigme" }, e.q),
+    P.fini ? null : e.c ? h("div", { class: "opts" }, e.c.map((c, i) => h("button", { type: "button", onclick: () => tenter(String(i)) }, c))) : champ(tenter),
+    P.faux && !P.fini ? h("p", { class: "fb ko" }, "Ce n'est pas ça. Relis l'énigme et essaie encore.") : null,
+    P.indice && !P.fini ? h("div", { class: "vi-info" }, h("b", null, "Indice"), h("span", null, e.i)) : null,
+    P.fini ? null : h("div", { class: "form-row" }, P.indice ? null : h("button", { type: "button", class: "btn small", onclick: () => { P.indice = true; maj(); } }, "Un indice"), h("button", { type: "button", class: "link", onclick: () => finir(false, e.s) }, "Voir la solution"))];
+}
+function jeuCompte(P, maj, finir) {
+  const jouer = i => {
+    if (P.fini) return; if (P.sel === null || !P.op) { P.sel = P.sel === i ? null : i; maj(); return; } if (P.sel === i) { P.sel = null; P.op = null; maj(); return; }
+    const a = P.cases[P.sel], b = P.cases[i], r = { "+": a + b, "−": a - b, "×": a * b, "÷": a / b }[P.op];
+    if (!(r > 0) || !Number.isInteger(r)) { P.msg = `${a} ${P.op} ${b} ne donne pas un nombre entier positif.`; P.sel = P.op = null; maj(); return; }
+    P.hist.push({ avant: [...P.cases], l: `${a} ${P.op} ${b} = ${r}` }); P.cases = P.cases.filter((_, k) => k !== P.sel && k !== i).concat(r); P.sel = P.op = null; P.msg = ""; if (r === P.cible) finir(true, "Le compte est bon."); else maj();
+  };
+  return [h("div", { class: "cible" }, h("span", null, "Cible"), h("b", null, P.cible)),
+    h("div", { class: "nbs" }, P.cases.map((n, i) => h("button", { type: "button", "aria-pressed": String(P.sel === i), disabled: P.fini, onclick: () => jouer(i) }, n))),
+    h("div", { class: "nbs ops" }, ["+", "−", "×", "÷"].map(o => h("button", { type: "button", "aria-pressed": String(P.op === o), disabled: P.sel === null || P.fini, onclick: () => { P.op = o; maj(); } }, o))),
+    h("p", { class: "muted" }, P.msg || (P.sel === null ? "Touche un nombre, une opération, puis un autre nombre." : P.op ? "Touche le deuxième nombre." : "Choisis une opération.")),
+    P.hist.length ? h("div", { class: "etapes" }, P.hist.map(x => h("span", null, x.l))) : null,
+    P.fini ? null : h("div", { class: "form-row" }, P.hist.length ? h("button", { type: "button", class: "btn small", onclick: () => { P.cases = P.hist.pop().avant; P.sel = P.op = null; maj(); } }, "Annuler le dernier calcul") : null, h("button", { type: "button", class: "link", onclick: () => finir(false, "Une solution : " + P.sol.join(" ; ") + ".") }, "Voir une solution"))];
+}
+function jeuCode(P, maj, finir) {
+  const pion = k => h("span", { class: "pion p" + k, "aria-label": k == null ? "vide" : SYMB[k][1] }, k == null ? "" : SYMB[k][0]);
+  const ligneE = (e, n) => h("div", { class: "code-l" }, [0, 1, 2, 3].map(i => pion(e[i])), n ? h("span", { class: "code-n" }, h("b", null, n[0]), n[0] > 1 ? " bien placés, " : " bien placé, ", h("b", null, n[1]), n[1] > 1 ? " mal placés" : " mal placé") : h("span", { class: "code-n" }, `essai ${P.essais.length + 1} sur 8`));
+  const valider = () => { const n = noterCode(P.secret, P.cours); P.essais.push([P.cours, n]); P.cours = []; if (n[0] === 4) finir(true, `Trouvé en ${P.essais.length} essai${P.essais.length > 1 ? "s" : ""}.`); else if (P.essais.length === 8) finir(false, "Le code était " + P.secret.map(k => SYMB[k][1]).join(", ") + "."); else maj(); };
+  return [h("p", { class: "muted" }, "Un symbole peut apparaître plusieurs fois."), ...P.essais.map(([e, n]) => ligneE(e, n)), P.fini ? null : ligneE(P.cours),
+    P.fini ? null : h("div", { class: "nbs" }, SYMB.map(([s, nom], k) => h("button", { type: "button", class: "pion p" + k, "aria-label": nom, disabled: P.cours.length === 4, onclick: () => { P.cours.push(k); maj(); } }, s))),
+    P.fini ? null : h("div", { class: "form-row" }, h("button", { type: "button", class: "btn primary", disabled: P.cours.length < 4, onclick: valider }, "Tester"), h("button", { type: "button", class: "btn", disabled: !P.cours.length, onclick: () => { P.cours.pop(); maj(); } }, "Effacer"))];
+}
+function jeuSudoku(P, maj, finir) {
+  const mettre = v => { if (P.sel === null || P.fini) return; P.g[P.sel] = v; if (P.g.every((x, i) => x && permisSud(P.g, i, x))) finir(true, "Grille complète."); else maj(); };
+  return [h("div", { class: "sud", role: "grid" }, P.g.map((v, i) => h("button", { type: "button", class: "sc" + (P.fixe[i] ? " fixe" : "") + (P.sel === i ? " sel" : "") + (v && !P.fixe[i] && !permisSud(P.g, i, v) ? " conflit" : "") + (i % 6 === 2 ? " bd" : "") + ([1, 3].includes(Math.floor(i / 6)) ? " bb" : ""), "aria-label": `ligne ${Math.floor(i / 6) + 1}, colonne ${i % 6 + 1}, ${v || "vide"}`, onclick: () => { if (!P.fixe[i] && !P.fini) { P.sel = i; maj(); } } }, v || ""))),
+    P.fini ? null : h("div", { class: "nbs" }, [1, 2, 3, 4, 5, 6].map(v => h("button", { type: "button", disabled: P.sel === null, onclick: () => mettre(v) }, v)), h("button", { type: "button", class: "eff", disabled: P.sel === null, onclick: () => mettre(0) }, "Effacer")),
+    P.fini ? null : h("p", { class: "muted" }, P.sel === null ? "Touche une case vide, puis un chiffre." : "Un chiffre rouge est déjà dans la ligne, la colonne ou le bloc."),
+    P.fini ? null : h("button", { type: "button", class: "link", onclick: () => { P.g = [...P.sol]; finir(false, "Voici la grille complète."); } }, "Voir la solution")];
+}
+function jeuLumieres(P, maj, finir) {
+  return [h("p", { class: "muted" }, "But : éteindre les 16 cases. Chaque case touchée s'inverse, ainsi que celles du dessus, du dessous, de gauche et de droite."),
+    h("div", { class: "lum" }, P.l.map((a, i) => h("button", { type: "button", class: a ? "on" : "", "aria-label": `case ${i + 1}, ${a ? "allumée" : "éteinte"}`, disabled: P.fini, onclick: () => { basculer(P.l, i); P.coups++; if (!P.l.some(Boolean)) finir(true, `Éteint en ${P.coups} coup${P.coups > 1 ? "s" : ""}.`); else maj(); } }))),
+    P.fini ? null : h("div", { class: "form-row" }, h("span", { class: "muted" }, `${P.coups} coup${P.coups > 1 ? "s" : ""}`), h("button", { type: "button", class: "btn small", onclick: () => { P.l = [...P.depart]; P.coups = 0; maj(); } }, "Remettre au départ"), h("button", { type: "button", class: "link", onclick: () => finir(false, "Astuce : règle les lignes de haut en bas, en touchant la case juste sous chaque lumière.") }, "J'arrête là"))];
+}
+
+/* ---------- Dans le planning ---------- */
+function ajouterRecres(cartes) {
+  // une pause par jour de travail, placée après la moitié des cartes
+  const auj = aujourdhui(), parJour = {}; cartes.forEach(c => (parJour[c.date] ||= []).push(c));
+  return Object.keys(parJour).sort().flatMap(d => {
+    const l = parJour[d], id = "recre_" + d, faite = partiesDuJour(d) > 0 || planning().statuts?.[id]?.s === "fait";
+    if (!l.some(c => c.duree) || (d < auj && !faite)) return l;
+    const j = jeuDuJour(d), k = Math.ceil(l.length / 2);
+    return [...l.slice(0, k), { id, date: d, type: "recre", jeu: j, titre: "Récré : " + JEUX[j].nom.toLowerCase(), duree: JEUX[j].min, texte: l.length > 1 ? "Une pause pour jouer, puis on reprend." : "Le travail d'abord, le jeu ensuite.", auto: () => partiesDuJour(d) > 0 }, ...l.slice(k)];
+  });
+}
+
+
+/* =====================================================================
+   Conversations guidées en anglais et en italien (23/12/2026, demandé par David)
+   Aucune IA : chaque personnage suit un dialogue écrit à l'avance et réagit à des mots-clés.
+   L'élève répond librement ; l'application vérifie ce qu'on attend de la réponse et signale
+   les fautes fréquentes des francophones. Voix : synthèse du navigateur. Enregistrement de la
+   voix : sur l'appareil seulement, jamais envoyé. Dictée vocale : désactivée par défaut, réglable
+   par le parent, car le navigateur envoie alors le son à son propre service de reconnaissance.
+   État : progres/<eleve>_conv { faites:{sceneId:{n,date,score}}, copies:[{scene,date,l:[…]}], micro }.
+   Tour : d réplique, t traduction, c consigne, e éléments attendus [regex, libellé], m modèles, r réactions [regex, réplique], s réaction par défaut.
+   ===================================================================== */
+const SCENES = [
+  { id: "en-ami", langue: "Anglais", niv: "Facile", titre: "Une nouvelle élève", qui: "Emma", lieu: "Emma arrive de Bristol pour un échange dans ton collège.", mots: ["I'm keen on… : j'adore", "I've got : j'ai", "once a week : une fois par semaine"], tours: [
+    { d: "Hi! I'm Emma, I'm from Bristol. What's your name, and how old are you?", t: "Salut ! Je suis Emma, je viens de Bristol. Comment t'appelles-tu, et quel âge as-tu ?", c: "Donne ton prénom et ton âge.", e: [["\\b(i'?m|i am|my name|name's|call me)\\b", "te présenter (I'm…, My name is…)"], ["\\b(1[0-9]|(thir|four|fif|six|seven)teen)\\b", "dire ton âge"]], m: ["Hi Emma! I'm Raphaël and I'm fourteen.", "Hello! My name is Raphaël. I'm 14 years old."], s: "Nice to meet you!" },
+    { d: "Have you got any brothers or sisters?", t: "As-tu des frères et sœurs ?", c: "Réponds avec I've got… ou I haven't got…", e: [["\\b(have|haven'?t|'ve|got|only child|no)\\b", "utiliser have got"]], m: ["Yes, I've got one sister. She's ten.", "No, I haven't. I'm an only child."], r: [["\\b(no|haven'?t|only)\\b", "Oh, you must have some peace and quiet at home!"], ["sister|brother", "Lucky you! I've got a little brother, he's so noisy."]], s: "I see!" },
+    { d: "What do you like doing after school?", t: "Qu'aimes-tu faire après l'école ?", c: "Cite une activité avec like, love ou enjoy + verbe en -ing.", e: [["\\b(like|love|enjoy|keen|fond|prefer)\\b", "un verbe de goût (like, love, enjoy)"], ["\\w{3,}ing\\b", "un verbe en -ing"]], m: ["I like playing video games and reading about science.", "I love riding my bike with my friends."], r: [["game", "Cool! What a good way to relax. My favourite game is Minecraft."], ["foot|sport|bike|swim|run|tennis|basket", "Great, you're sporty! I play netball."], ["read|book|scien", "Nice, you must know a lot of things!"], ["music|guitar|piano|sing", "Brilliant! I play the drums, really badly."]], s: "That sounds fun!" },
+    { d: "How often do you do it?", t: "Tu le fais tous les combien ?", c: "Indique une fréquence.", e: [["every|once|twice|times|often|usually|always|sometimes|week|weekend|day", "une fréquence (every day, twice a week…)"]], m: ["I do it twice a week.", "Almost every evening, after my homework."], s: "Good for you!" },
+    { d: "I don't know anyone here. Now it's your turn: ask me a question!", t: "Je ne connais personne ici. À toi : pose-moi une question !", c: "Pose une question complète à Emma.", e: [["\\b(do|does|did|are|is|have|has|can|what|where|when|why|who|how|which)\\b", "un mot interrogatif ou un auxiliaire"], ["\\?", "le point d'interrogation"]], m: ["Do you like living in Bristol?", "What's your favourite subject at school?"], r: [["subject|school", "My favourite subject is history. But I hate getting up early!"], ["bristol|live|city|town|from", "Yes, Bristol is great. It's by the river, and there's street art everywhere."], ["food|eat|french", "I love French bread! But I miss my mum's roast dinner."], ["old|age", "I'm fifteen. My birthday's in March."]], s: "Good question! I'll tell you everything at lunch." },
+    { d: "Shall we have lunch together tomorrow?", t: "On déjeune ensemble demain ?", c: "Accepte ou refuse poliment, et donne une précision.", e: [["yes|yeah|sure|of course|love to|great|good idea|sorry|can'?t|would", "accepter ou refuser poliment"], ["tomorrow|at|because|but|canteen|meet|see you|noon|twelve|half", "une précision (heure, lieu, raison)"]], m: ["Yes, I'd love to! Let's meet at the canteen at twelve.", "Sorry, I can't tomorrow, but I'm free on Friday."], r: [["sorry|can'?t", "No worries, another day then! Bye!"]], s: "Perfect. See you tomorrow, bye!" }] },
+  { id: "en-cafe", langue: "Anglais", niv: "Facile", titre: "Commander au café", qui: "Tom", lieu: "Tu as faim. Tom est serveur dans un café de Londres.", mots: ["I'd like… : je voudrais", "a slice of : une part de", "to take away : à emporter"], tours: [
+    { d: "Good afternoon! What can I get you?", t: "Bonjour ! Qu'est-ce que je vous sers ?", c: "Commande quelque chose à manger, poliment.", e: [["i'?d like|i would like|could i|can i|may i|i'?ll have", "une demande polie (I'd like…, Could I have…)"], ["please", "please"]], m: ["Good afternoon! I'd like a cheese sandwich, please.", "Hello, could I have a slice of chocolate cake, please?"], r: [["cake|muffin|scone|cookie|brownie", "Lovely choice, it's homemade."], ["sandwich|burger|soup|toast|salad", "Good choice, it's our bestseller."]], s: "No problem at all." },
+    { d: "Anything to drink with that?", t: "Et avec ceci, à boire ?", c: "Commande une boisson, ou refuse poliment.", e: [["water|juice|tea|coffee|chocolate|lemonade|coke|cola|milk|smoothie|no|drink", "une boisson ou un refus"], ["please|thank", "please ou thank you"]], m: ["Yes, an orange juice, please.", "No, thank you. Just some tap water, please."], r: [["tea", "A proper British choice!"]], s: "Sure." },
+    { d: "Eat in or take away?", t: "Sur place ou à emporter ?", c: "Choisis, et donne une raison.", e: [["eat in|here|take ?away|to go|sit", "sur place ou à emporter"]], m: ["Take away, please, because my train leaves soon.", "I'd like to eat in, please. I'm tired!"], r: [["away|go", "I'll put it in a bag for you."]], s: "Take any table you like." },
+    { d: "That's nine pounds fifty, please. How would you like to pay?", t: "Cela fait 9,50 £. Comment souhaitez-vous payer ?", c: "Dis comment tu paies.", e: [["card|cash|phone|contactless", "un moyen de paiement (by card, in cash)"]], m: ["By card, please.", "In cash. Here you are."], r: [["cash", "Thank you. Here's your change."]], s: "Thank you, that's gone through." },
+    { d: "Oh dear, I've brought you the wrong order! Is everything all right?", t: "Oh là là, je me suis trompé de commande ! Tout va bien ?", c: "Explique poliment le problème : ce n'est pas ce que tu as commandé.", e: [["sorry|excuse|afraid|actually|worry|problem", "une formule polie (I'm afraid…, Excuse me…)"], ["order|asked|wanted|wrong|not|didn'?t|mine", "le problème"]], m: ["I'm afraid this isn't what I ordered. I asked for a cheese sandwich.", "Excuse me, I didn't order this."], s: "I'm so sorry! Here's the right one, and a free cookie." },
+    { d: "Have a lovely day!", t: "Passez une bonne journée !", c: "Remercie et dis au revoir.", e: [["thank|cheers", "un remerciement"], ["bye|too|see you|have a", "une formule pour partir"]], m: ["Thank you, you too! Goodbye!", "Thanks a lot. Have a nice day!"], s: "Cheers, bye!" }] },
+  { id: "en-chemin", langue: "Anglais", niv: "Moyen", titre: "Perdu à Édimbourg", qui: "Mrs Campbell", lieu: "Ton téléphone n'a plus de batterie. Tu cherches le château.", mots: ["Could you tell me… : pourriez-vous me dire", "straight on : tout droit", "opposite : en face de"], tours: [
+    { d: "Hello dear, are you lost?", t: "Bonjour mon petit, tu es perdu ?", c: "Dis que tu es perdu et demande le chemin du château.", e: [["lost|looking for|find|way|get to|where", "expliquer ce que tu cherches"], ["castle", "le château (the castle)"]], m: ["Yes, I'm lost. Could you tell me the way to the castle, please?", "Hello! I'm looking for the castle."], s: "Don't worry, it isn't far." },
+    { d: "Go straight on, turn left at the church, and it's opposite the big bookshop. Can you say that back to me?", t: "Va tout droit, tourne à gauche à l'église, c'est en face de la grande librairie. Tu peux me le répéter ?", c: "Répète l'itinéraire avec tes mots.", e: [["straight", "tout droit (straight on)"], ["left", "à gauche (left)"], ["church", "l'église (church)"], ["opposite|bookshop|in front", "le repère final (opposite the bookshop)"]], m: ["So I go straight on, I turn left at the church and the castle is opposite the bookshop."], s: "That's it, well done!" },
+    { d: "Do you want to walk or take the bus?", t: "Tu veux marcher ou prendre le bus ?", c: "Choisis et compare : c'est plus rapide, moins cher…", e: [["walk|foot|bus", "ton choix"], ["\\b\\w+er\\b|more|less|because", "une comparaison ou une raison (faster, cheaper, because)"]], m: ["I'd rather walk because it's cheaper.", "I'll take the bus, it's faster."], r: [["walk|foot", "Good idea, the view is wonderful."], ["bus", "Then take number 23, just over there."]], s: "Fine!" },
+    { d: "Where do you come from? Your English is very good!", t: "D'où viens-tu ? Ton anglais est très bon !", c: "Remercie, puis dis d'où tu viens et depuis quand tu apprends l'anglais.", e: [["thank", "un remerciement"], ["from|france|french", "ton pays"], ["for|since|learn", "la durée (for four years, since…)"]], m: ["Thank you! I'm from France. I've been learning English for five years."], s: "Lovely! I went to Paris once, a long time ago." },
+    { d: "What are you going to do after the castle?", t: "Que vas-tu faire après le château ?", c: "Parle de ton projet avec going to ou will.", e: [["going to|gonna|will|'ll", "un futur (going to, will)"]], m: ["I'm going to visit the museum and buy some souvenirs.", "I'll meet my parents at the station."], s: "What a nice plan! Enjoy Scotland, dear. Goodbye!" }] },
+  { id: "en-weekend", langue: "Anglais", niv: "Moyen", titre: "Raconte ton week-end", qui: "Liam", lieu: "Lundi matin, Liam t'écrit. Tout se passe au passé.", mots: ["went : suis allé", "saw : ai vu", "ago : il y a"], tours: [
+    { d: "Hey! How was your weekend? What did you do?", t: "Salut ! C'était comment, ton week-end ? Tu as fait quoi ?", c: "Raconte une chose au prétérit.", e: [["\\b(went|saw|played|watched|did|had|was|were|visited|ate|met|made|read|stayed|slept|bought|won|lost|\\w{3,}ed)\\b", "un verbe au prétérit (went, watched, played…)"]], m: ["It was great! I went to the cinema with my cousin.", "It was quiet. I stayed at home and played chess."], r: [["cinema|film|movie", "Nice! I haven't been to the cinema for ages."], ["home|stayed", "Sometimes that's the best kind of weekend."], ["match|foot|won|lost|played", "Awesome! I love a good game."]], s: "Sounds good!" },
+    { d: "Who were you with?", t: "Tu étais avec qui ?", c: "Dis avec qui tu étais.", e: [["with|alone|myself|friend|family|mother|father|mum|dad|brother|sister|cousin", "la ou les personnes"]], m: ["I was with my father and my best friend.", "I was alone, but I called my friends."], s: "Cool." },
+    { d: "And what was the best moment?", t: "Et c'était quoi, le meilleur moment ?", c: "Donne le meilleur moment et explique pourquoi.", e: [["best|when|moment|favourite", "le moment (The best moment was when…)"], ["because|so|it was", "une raison"]], m: ["The best moment was when we ate a huge pizza, because I was starving!"], s: "Ha ha, I wish I had been there!" },
+    { d: "Was there anything you didn't like?", t: "Il y a quelque chose que tu n'as pas aimé ?", c: "Utilise une phrase négative au passé : I didn't…", e: [["didn'?t|did not|wasn'?t|weren'?t|was not|nothing|no\\b", "une négation au passé (didn't + verbe)"]], m: ["I didn't like the weather, it was raining.", "No, nothing! It was perfect."], s: "Fair enough." },
+    { d: "By the way, ask me about my weekend!", t: "Au fait, demande-moi comment était mon week-end !", c: "Pose une question au passé avec did ou was.", e: [["\\b(did|was|were)\\b", "did, was ou were"], ["\\?", "le point d'interrogation"]], m: ["What did you do on Saturday?", "How was your weekend? Did you see your friends?"], s: "I tried surfing on Sunday. I fell twenty times! See you at school!" }] },
+  { id: "en-avenir", langue: "Anglais", niv: "Moyen", titre: "Ton futur métier", qui: "Ms Patel", lieu: "Ms Patel est ingénieure. Elle visite ton collège.", mots: ["an engineer : un ingénieur", "to be good at : être doué en", "to design : concevoir"], tours: [
+    { d: "Good morning! I'm an engineer. I design bridges. What would you like to be?", t: "Bonjour ! Je suis ingénieure, je conçois des ponts. Que voudrais-tu devenir ?", c: "Utilise I'd like to be a / an…", e: [["i'?d like|i would like|want to|dream", "exprimer un souhait (I'd like to…)"], ["\\ban? \\w+|don'?t know|not sure", "un métier avec a ou an"]], m: ["I'd like to be an engineer because I love science.", "I'm not sure yet, but I'd like to work with computers."], r: [["engineer", "Excellent! We need curious minds like yours."], ["not sure|don'?t know", "That's perfectly fine, you have time."]], s: "What an interesting job!" },
+    { d: "What are you good at?", t: "En quoi es-tu doué ?", c: "Utilise I'm good at + nom ou verbe en -ing.", e: [["good at|best at|not bad at", "good at"]], m: ["I'm good at maths and at solving problems.", "I'm quite good at building things."], s: "Those skills are very useful." },
+    { d: "And what do you find difficult?", t: "Et qu'est-ce que tu trouves difficile ?", c: "Nomme une difficulté et une solution.", e: [["difficult|hard|not good|bad|struggle|find|trouble", "une difficulté"], ["but|so|practi[sc]e|work|try|help|every", "ce que tu fais pour progresser"]], m: ["I find writing difficult, but I practise every week."], s: "That's exactly the right attitude." },
+    { d: "Where will you be in ten years?", t: "Où seras-tu dans dix ans ?", c: "Imagine : utilise will ou might.", e: [["will|'ll|might|won'?t", "will ou might"]], m: ["In ten years, I'll be twenty-four. I'll live near the sea.", "I might work abroad, maybe in Canada."], s: "I hope you'll send me a postcard!" },
+    { d: "Do you have a question for me about my job?", t: "As-tu une question sur mon métier ?", c: "Pose une question polie.", e: [["\\b(do|does|did|is|are|can|could|what|why|how|when|where|which)\\b", "une question complète"], ["\\?", "le point d'interrogation"]], m: ["What do you like most about your job?", "Is it difficult to become an engineer?"], r: [["difficult|hard|study|become", "It takes about five years of study, but it's worth it."], ["like|love|best|most", "Seeing people cross a bridge I designed. It's magical."]], s: "Good question! Every day is different, so I'm never bored." }] },
+  { id: "en-debat", langue: "Anglais", niv: "Avancé", titre: "Débat : les téléphones au collège", qui: "Zoe", lieu: "Zoe pense qu'il faut autoriser les téléphones au collège. Et toi ?", mots: ["I agree : je suis d'accord", "however : cependant", "on the one hand : d'un côté"], tours: [
+    { d: "I think phones should be allowed at school. Do you agree?", t: "Je pense que les téléphones devraient être autorisés au collège. Es-tu d'accord ?", c: "Donne ton avis et une raison.", e: [["i (don'?t |do not |totally |partly |completely )?(agree|think|believe|disagree)|opinion", "un avis (I agree, I don't think…)"], ["because|since|as\\b", "une raison (because)"]], m: ["I don't agree, because phones distract students.", "I partly agree, because they can be useful for research."], r: [["don'?t|disagree|not", "Really? I didn't expect that!"]], s: "I'm glad you think so!" },
+    { d: "But phones help us learn. We can look things up in seconds!", t: "Mais les téléphones nous aident à apprendre. On trouve tout en quelques secondes !", c: "Réponds avec une nuance : however, but, although…", e: [["however|but|although|though|on the other hand|that'?s true|maybe", "une nuance (however, but)"]], m: ["That's true. However, people also check their messages in class.", "Maybe, but we already have computers at school."], s: "Hmm, you've got a point." },
+    { d: "Can you give me an example?", t: "Peux-tu me donner un exemple ?", c: "Donne un exemple précis.", e: [["for example|for instance|such as|like|once|last|when", "introduire un exemple (for example)"]], m: ["For example, last week a phone rang during a test.", "For instance, some students film their classmates."], s: "OK, that would annoy me too." },
+    { d: "So what rule would you make?", t: "Alors, quelle règle créerais-tu ?", c: "Propose une règle avec should, must ou would.", e: [["should|must|would|could|have to|can\\b|allowed", "un modal (should, must, would)"]], m: ["Students should leave their phones in a box during lessons.", "I would allow phones only at lunchtime."], s: "That's a fair compromise." },
+    { d: "Let's finish. Can you sum up your opinion in one sentence?", t: "Terminons. Peux-tu résumer ton avis en une phrase ?", c: "Conclus avec to conclude, in short ou to sum up.", e: [["conclu|in short|sum up|finally|so\\b|all in all", "un connecteur de conclusion"], ["phone", "le sujet (phones)"]], m: ["To sum up, phones can be useful, but not during lessons."], s: "Great debate! You almost convinced me." }] },
+  { id: "it-amico", langue: "Italien", niv: "Facile", titre: "Un nuovo amico", qui: "Marco", lieu: "Marco habite à Bologne. Il est ton nouveau correspondant.", mots: ["mi chiamo : je m'appelle", "ho … anni : j'ai … ans", "mi piace : j'aime"], tours: [
+    { d: "Ciao! Mi chiamo Marco. E tu, come ti chiami? Quanti anni hai?", t: "Salut ! Je m'appelle Marco. Et toi, comment t'appelles-tu ? Quel âge as-tu ?", c: "Donne ton prénom et ton âge.", e: [["mi chiamo|sono", "te présenter (Mi chiamo…)"], ["ho .*anni|quattordici|quindici", "ton âge (Ho … anni)"]], m: ["Ciao Marco! Mi chiamo Raphaël e ho quattordici anni.", "Ciao! Sono Raphaël. Ho 14 anni."], s: "Piacere!" },
+    { d: "Io abito a Bologna. Dove abiti?", t: "J'habite à Bologne. Où habites-tu ?", c: "Dis où tu habites.", e: [["abito|vivo", "abito ou vivo"], ["\\b(a|in|vicino)\\b", "la préposition (a + ville, in + pays)"]], m: ["Abito in Francia, in una città tranquilla.", "Vivo in Francia, vicino a una grande città."], s: "Che bello! Vorrei visitare la Francia." },
+    { d: "Hai fratelli o sorelle?", t: "As-tu des frères ou des sœurs ?", c: "Réponds avec ho ou non ho.", e: [["\\bho\\b|figli[oa] unic", "ho, non ho, ou figlio unico"]], m: ["Sì, ho una sorella. Ha dieci anni.", "No, non ho fratelli. Sono figlio unico."], r: [["\\bno\\b|non ho|unic", "Allora la casa è tranquilla!"], ["sorell|fratell", "Anch'io ho un fratello. È molto simpatico."]], s: "Ho capito!" },
+    { d: "Che cosa ti piace fare nel tempo libero?", t: "Qu'aimes-tu faire pendant ton temps libre ?", c: "Utilise mi piace + verbe à l'infinitif.", e: [["mi piace|mi piacciono|adoro|preferisco", "mi piace"], ["\\w+(are|ere|ire)\\b|calcio|musica|sport|videogioc|libri|film|scienz", "une activité"]], m: ["Mi piace giocare ai videogiochi e leggere.", "Mi piace andare in bicicletta con i miei amici."], r: [["calcio", "Anche a me! Tifo per il Bologna."], ["video|gioc", "Forte! Giochiamo insieme online?"], ["legg|libr", "Bravo! Io leggo soprattutto fumetti."]], s: "Interessante! A me piace suonare la chitarra." },
+    { d: "Adesso fammi tu una domanda!", t: "Maintenant, pose-moi une question !", c: "Pose une question à Marco.", e: [["\\b(che|chi|come|dove|quando|quant\\w|qual\\w*|perch[eé]|hai|sei|ti|vuoi)\\b|cosa", "un mot interrogatif ou un verbe à « tu »"], ["\\?", "le point d'interrogation"]], m: ["Qual è la tua materia preferita?", "Ti piace vivere a Bologna?"], r: [["materia|scuola", "La mia materia preferita è la storia."], ["bologna|citt", "Sì, moltissimo! Bologna è bellissima, e si mangia benissimo."], ["anni", "Ho quindici anni."]], s: "Bella domanda! Ti rispondo domani con una foto." },
+    { d: "Adesso devo andare. A presto!", t: "Maintenant je dois y aller. À bientôt !", c: "Dis au revoir.", e: [["ciao|presto|domani|arrivederci|dopo", "une formule pour partir (A presto!, Ciao!)"]], m: ["Ciao Marco, a presto!", "A domani! Buona serata!"], s: "Ciao ciao!" }] },
+  { id: "it-gelato", langue: "Italien", niv: "Facile", titre: "In gelateria", qui: "Signora Rosa", lieu: "Il fait chaud à Rome. Tu entres chez un glacier.", mots: ["vorrei : je voudrais", "un cono : un cornet", "una coppetta : un petit pot"], tours: [
+    { d: "Buongiorno! Che cosa desidera?", t: "Bonjour ! Que désirez-vous ?", c: "Salue et commande une glace avec vorrei.", e: [["buongiorno|salve|buonasera", "saluer"], ["vorrei|prendo|per me", "vorrei (je voudrais)"], ["gelato|cono|coppetta", "la glace (un gelato)"]], m: ["Buongiorno! Vorrei un gelato, per favore."], s: "Certo!" },
+    { d: "Cono o coppetta?", t: "Cornet ou petit pot ?", c: "Choisis, poliment.", e: [["cono|coppetta", "cono ou coppetta"], ["per favore|grazie|per piacere", "une formule polie (per favore)"]], m: ["Un cono, per favore.", "Una coppetta, grazie."], s: "Benissimo." },
+    { d: "Quali gusti vuole? Oggi abbiamo cioccolato, fragola, limone, pistacchio e nocciola.", t: "Quels parfums voulez-vous ? Aujourd'hui : chocolat, fraise, citron, pistache et noisette.", c: "Choisis deux parfums avec « e ».", e: [["cioccolato|fragola|limone|pistacchio|nocciola", "un parfum de la liste"], ["\\be\\b", "relier deux parfums avec « e »"]], m: ["Vorrei cioccolato e fragola, per favore.", "Limone e pistacchio, grazie."], r: [["pistacchio", "Ottima scelta! Il pistacchio viene dalla Sicilia."], ["cioccolato", "Il cioccolato è il più amato!"]], s: "Buonissimo!" },
+    { d: "Vuole anche la panna?", t: "Voulez-vous aussi de la chantilly ?", c: "Accepte ou refuse, puis demande le prix : Quanto costa ?", e: [["\\b(s[iì]|no)\\b|grazie", "sì ou no"], ["quanto|quant'", "demander le prix (Quanto costa?)"]], m: ["Sì, grazie. Quanto costa?", "No, grazie. Quant'è?"], s: "Sono tre euro e cinquanta." },
+    { d: "Ecco a Lei! Le piace?", t: "Voici ! Cela vous plaît ?", c: "Dis que c'est très bon, remercie et salue.", e: [["buon|squisit|delizios|piace", "ton avis (È buonissimo!)"], ["grazie", "grazie"]], m: ["È buonissimo! Grazie mille, arrivederci!", "Sì, mi piace molto. Grazie e buona giornata!"], s: "Grazie a Lei! Torni presto!" }] },
+  { id: "it-strada", langue: "Italien", niv: "Moyen", titre: "Perso a Firenze", qui: "Signor Bianchi", lieu: "Tu cherches le Ponte Vecchio, à Florence.", mots: ["scusi : excusez-moi", "a destra : à droite", "sempre dritto : tout droit"], tours: [
+    { d: "Buongiorno, posso aiutarti?", t: "Bonjour, je peux t'aider ?", c: "Demande où est le Ponte Vecchio, poliment.", e: [["scusi|buongiorno|per favore|s[iì]", "une formule polie (Scusi…)"], ["dov|cerco|come|arriv", "dov'è, cerco ou come arrivo"], ["ponte", "le pont (il Ponte Vecchio)"]], m: ["Buongiorno, scusi, dov'è il Ponte Vecchio?", "Sì, grazie! Cerco il Ponte Vecchio."], s: "Non è lontano!" },
+    { d: "Vai sempre dritto, poi gira a destra dopo il museo. Hai capito? Ripeti!", t: "Va tout droit, puis tourne à droite après le musée. Tu as compris ? Répète !", c: "Répète l'itinéraire : vado…, giro…", e: [["dritto", "tout droit (sempre dritto)"], ["destra", "à droite (a destra)"], ["museo", "le musée (il museo)"]], m: ["Vado sempre dritto e poi giro a destra dopo il museo."], s: "Perfetto!" },
+    { d: "Vuoi andare a piedi o in autobus?", t: "Tu veux y aller à pied ou en bus ?", c: "Choisis et explique avec perché.", e: [["piedi|autobus", "a piedi ou in autobus"], ["perch[eé]", "une raison (perché)"]], m: ["A piedi, perché è più bello.", "In autobus, perché sono stanco."], r: [["piedi", "Bravo! Così vedi la città."], ["autobus", "Allora prendi il numero sei."]], s: "Va bene." },
+    { d: "Parli bene italiano! Da quanto tempo lo studi?", t: "Tu parles bien italien ! Depuis combien de temps l'étudies-tu ?", c: "Remercie et réponds avec da + durée.", e: [["grazie", "grazie"], ["\\bda\\b", "da + durée (da tre anni)"]], m: ["Grazie! Studio l'italiano da tre anni."], s: "Complimenti! Continua così." },
+    { d: "Che cosa vuoi vedere a Firenze?", t: "Que veux-tu voir à Florence ?", c: "Utilise voglio ou vorrei + infinitif.", e: [["voglio|vorrei|mi piacerebbe", "voglio ou vorrei"], ["vedere|visitare|mangiare|comprare|andare|fare|\\w+(are|ere|ire)\\b", "un infinitif"]], m: ["Vorrei visitare la Galleria degli Uffizi.", "Voglio vedere il Duomo e mangiare un gelato."], r: [["uffizi|museo|galleria", "Agli Uffizi c'è la Nascita di Venere di Botticelli!"], ["duomo", "La cupola del Brunelleschi è un capolavoro!"]], s: "Ottima idea! Buon viaggio!" }] },
+  { id: "it-weekend", langue: "Italien", niv: "Moyen", titre: "Il fine settimana", qui: "Giulia", lieu: "Lundi, Giulia t'écrit. On raconte au passato prossimo.", mots: ["sono andato : je suis allé", "ho visto : j'ai vu", "ieri : hier"], tours: [
+    { d: "Ciao! Che cosa hai fatto nel fine settimana?", t: "Salut ! Qu'as-tu fait ce week-end ?", c: "Raconte une action au passato prossimo.", e: [["\\b(ho|abbiamo) \\w+(to|tto|so|sto|rso)\\b|\\b(sono|siamo) \\w+[aeio]t[oaie]\\b|\\b(ho|abbiamo) \\w+", "un passato prossimo (ho visto, sono andato…)"]], m: ["Sono andato al cinema con mio cugino.", "Ho giocato a scacchi e ho letto un libro."], r: [["cinema|film", "Bello! Quale film hai visto? Io adoro i film gialli."], ["gioc", "Che forte! Hai vinto?"], ["casa|dormit", "Anche riposare fa bene!"]], s: "Che bello!" },
+    { d: "Con chi eri?", t: "Tu étais avec qui ?", c: "Réponds avec con.", e: [["\\bcon\\b|\\bcol\\b|solo|sola", "con… ou da solo"]], m: ["Ero con mio padre e il mio migliore amico.", "Ero da solo, ma ho chiamato i miei amici."], s: "Ho capito." },
+    { d: "Che cosa hai mangiato di buono?", t: "Qu'as-tu mangé de bon ?", c: "Réponds avec ho mangiato.", e: [["mangiato|bevuto", "ho mangiato"], ["un[oa']?\\b|la|il|i|le|del\\w*|gli|pizza|pasta", "un aliment"]], m: ["Ho mangiato una pizza ai funghi.", "Ho mangiato la torta di mia nonna."], r: [["pizza", "La pizza! Sempre una buona idea."], ["pasta|lasagn", "Mmm, come a casa mia!"]], s: "Mmm, che fame!" },
+    { d: "E com'era il tempo?", t: "Et quel temps faisait-il ?", c: "Décris le temps à l'imparfait : faceva, c'era, pioveva…", e: [["faceva|c'era|pioveva|nevicava|era\\b", "un imparfait (faceva freddo, c'era il sole)"]], m: ["Faceva freddo, ma c'era il sole.", "Pioveva tutto il giorno!"], s: "Qui invece c'era la nebbia." },
+    { d: "Io sono andata al mare con mia sorella. Fammi una domanda!", t: "Moi, je suis allée à la mer avec ma sœur. Pose-moi une question !", c: "Pose une question au passé.", e: [["hai|sei|avete|siete|era|com'|dove|quando|che", "un verbe au passé ou un mot interrogatif"], ["\\?", "le point d'interrogation"]], m: ["Avete fatto il bagno?", "Com'era il mare?"], r: [["bagno|nuot", "No, l'acqua era gelata!"]], s: "È stato bellissimo, abbiamo camminato tanto. A domani!" }] },
+  { id: "it-vacanze", langue: "Italien", niv: "Moyen", titre: "Progetti per le vacanze", qui: "Luca", lieu: "Luca prépare l'été avec toi. On parle au futur.", mots: ["andrò : j'irai", "farò : je ferai", "quest'estate : cet été"], tours: [
+    { d: "Finalmente l'estate! Dove andrai in vacanza?", t: "Enfin l'été ! Où iras-tu en vacances ?", c: "Réponds avec andrò ou resterò.", e: [["andr[oòe]|rester[oòe]|partir[oòe]|vado", "un futur (andrò, resterò, partirò)"], ["\\b(a|al|in|da|dai|allo|alla)\\b", "un lieu avec sa préposition"]], m: ["Andrò al mare con la mia famiglia.", "Resterò a casa e andrò dai miei nonni."], r: [["mare", "Che fortuna! Io andrò in montagna."], ["montagna", "Anch'io! Forse ci vedremo."]], s: "Bella idea!" },
+    { d: "Che cosa farai lì?", t: "Que feras-tu là-bas ?", c: "Donne deux activités au futur.", e: [["\\w+(er|ir|r)[òo]\\b|far[oò]", "un verbe au futur (farò, nuoterò, visiterò)"], ["\\be\\b|poi|anche", "relier deux idées (e, poi, anche)"]], m: ["Nuoterò tutti i giorni e leggerò molti libri.", "Visiterò la città e poi mangerò un gelato."], s: "Non ti annoierai di sicuro!" },
+    { d: "Preferisci il mare o la montagna? Perché?", t: "Préfères-tu la mer ou la montagne ? Pourquoi ?", c: "Compare avec più… et explique avec perché.", e: [["preferisco|mi piace", "preferisco"], ["mare|montagna", "mare ou montagna"], ["perch[eé]|pi[uù]", "une raison ou une comparaison"]], m: ["Preferisco il mare perché è più divertente.", "Preferisco la montagna perché fa meno caldo."], s: "Capisco. Io amo camminare nei boschi." },
+    { d: "Vuoi venire a trovarmi in Italia ad agosto?", t: "Veux-tu venir me voir en Italie en août ?", c: "Accepte ou refuse, puis pose une condition ou une question.", e: [["s[iì]\\b|volentieri|certo|purtroppo|non posso|mi piacerebbe|magari", "accepter ou refuser (Volentieri!, Purtroppo…)"], ["chied|genitori|se\\b|ma\\b|quando|\\?|devo", "une précision (devo chiedere ai miei genitori)"]], m: ["Volentieri! Ma devo chiedere ai miei genitori.", "Purtroppo non posso ad agosto. E a luglio?"], s: "Perfetto, allora ne parliamo presto. Ciao!" }] },
+  { id: "it-scuola", langue: "Italien", niv: "Avancé", titre: "La scuola, che ne pensi?", qui: "Professoressa Conti", lieu: "Une professeure italienne interroge des élèves français sur l'école.", mots: ["secondo me : selon moi", "sono d'accordo : je suis d'accord", "invece : en revanche"], tours: [
+    { d: "In Italia molti studenti vanno a scuola anche il sabato. Che ne pensi?", t: "En Italie, beaucoup d'élèves vont en cours aussi le samedi. Qu'en penses-tu ?", c: "Donne ton avis avec secondo me ou penso che, et une raison.", e: [["secondo me|penso|credo|per me|d'accordo", "un avis (Secondo me…)"], ["perch[eé]", "une raison (perché)"]], m: ["Secondo me è faticoso, perché abbiamo bisogno di riposo.", "Per me è una buona idea, perché i pomeriggi sono liberi."], s: "Interessante!" },
+    { d: "Qual è la tua materia preferita, e quale trovi difficile?", t: "Quelle est ta matière préférée, et laquelle trouves-tu difficile ?", c: "Nomme les deux, avec ma ou invece.", e: [["preferit|piace", "la matière préférée"], ["difficile|fatico", "la matière difficile"], ["\\bma\\b|invece|mentre", "un mot d'opposition (ma, invece)"]], m: ["La mia materia preferita è la fisica, ma trovo difficile la grammatica."], s: "Con un po' di esercizio migliorerai." },
+    { d: "A che ora ti alzi per andare a scuola?", t: "À quelle heure te lèves-tu pour aller au collège ?", c: "Utilise mi alzo alle…", e: [["mi alzo|mi sveglio", "mi alzo"], ["all[ea]|sett|sei|\\d", "l'heure (alle sette)"]], m: ["Mi alzo alle sette e un quarto.", "Mi sveglio alle sei e mezza."], s: "Presto! Anche i miei studenti si lamentano." },
+    { d: "Se potessi cambiare una cosa nella tua scuola, che cosa cambieresti?", t: "Si tu pouvais changer une chose dans ton collège, que changerais-tu ?", c: "Réponds au conditionnel : cambierei, vorrei, sarebbe…", e: [["\\w+(rei|rebbe|remmo)\\b", "un conditionnel (cambierei, vorrei, sarebbe)"]], m: ["Cambierei gli orari: vorrei cominciare alle nove.", "Vorrei più laboratori di scienze."], s: "È una proposta sensata." },
+    { d: "Grazie per la conversazione. Hai un consiglio per i miei studenti che studiano il francese?", t: "Merci pour cette conversation. As-tu un conseil pour mes élèves qui étudient le français ?", c: "Donne un conseil avec dovete, potete ou bisogna.", e: [["dov|pote|bisogna|consiglio|guard|ascolt|legg|parl", "un conseil (dovete, potete, bisogna)"]], m: ["Dovete ascoltare canzoni francesi ogni giorno.", "Bisogna parlare senza paura di sbagliare."], s: "Ottimo consiglio, glielo dirò. Arrivederci!" }] }
+];
+// Fautes fréquentes des francophones, signalées sans bloquer la conversation
+const FAUTES = {
+  Anglais: [["\\bi have (\\d+|\\w+teen)( years)?", "L'âge se dit avec be : I am fourteen."], ["\\bi am agree|\\bi'm agree", "On dit I agree, sans am."], ["\\b(he|she|it) (like|go|play|want|have|do|work|live|love)\\b", "Avec he, she ou it, le verbe prend un -s au présent (she likes, he goes)."], ["\\bdidn'?t \\w+(ed|ent|aw)\\b", "Après didn't, le verbe reste à la base verbale : I didn't go."], ["\\bsince (\\w+) (years|months|weeks|days)", "Une durée se dit avec for : for five years."], ["\\bmore (big|small|fast|cheap|easy|good|nice)\\b", "Un adjectif court prend -er : faster, cheaper. Pour good : better."], ["\\binformations\\b|\\bhomeworks\\b|\\badvices\\b", "Ce nom est indénombrable : pas de -s (homework, advice, information)."], ["\\bi want that (you|he|she)\\b", "On dit I want you to + verbe."], ["\\ba (engineer|apple|hour|orange|idea|example)\\b", "Devant un son voyelle, on met an."], ["\\bi (will|can|must|should) to\\b", "Après un modal, pas de to : I can go."], ["\\bpeople is\\b", "People est pluriel : people are."]],
+  Italien: [["\\bsono (\\d+|quattordici|quindici|tredici) anni", "L'âge se dit avec avere : ho quattordici anni."], ["\\bmi piace (i|gli|le) \\w+", "Avec un pluriel, on dit mi piacciono : mi piacciono i libri."], ["\\bho andat|\\bho partit|\\bho arrivat|\\bho uscit", "Andare, partire, arrivare et uscire se conjuguent avec essere : sono andato."], ["\\bperche\\b", "N'oublie pas l'accent : perché."], ["\\bpiu\\b", "N'oublie pas l'accent : più."], ["\\bcitta\\b", "N'oublie pas l'accent : città."], ["\\bin (roma|bologna|firenze|parigi|milano|venezia|napoli)\\b", "Devant une ville, on met a : a Roma. « In » sert pour les pays."], ["\\ba (francia|italia|spagna)\\b", "Devant un pays, on met in : in Italia."], ["\\bd'accord\\b", "On écrit d'accordo."], ["\\bla mia (padre|fratello|nonno)|\\bil mio (padre|fratello|nonno)\\b", "Pas d'article devant la famille proche au singulier : mio padre."]]
+};
+const CODE_LANGUE = { Anglais: "en-GB", Italien: "it-IT" };
+
+function etatConv() { return { faites: {}, copies: [], ...(lireProgresLocal("conv") || {}) }; }
+function direLangue(txt, langue, vitesse = .9) {
+  if (!window.speechSynthesis) return; speechSynthesis.cancel();
+  const code = CODE_LANGUE[langue], u = new SpeechSynthesisUtterance(txt), vs = speechSynthesis.getVoices(); u.lang = code; u.rate = vitesse;
+  const v = vs.find(x => x.lang.replace("_", "-") === code) || vs.find(x => x.lang.startsWith(code.slice(0, 2))); if (v) u.voice = v; speechSynthesis.speak(u);
+}
+// \b et \w tiennent compte des lettres accentuées (sì, farò, perché)
+const _rx = {}; const rx = r => _rx[r] ||= new RegExp(r.replace(/\\b/g, "(?:(?<![\\p{L}\\d_])(?=[\\p{L}\\d_])|(?<=[\\p{L}\\d_])(?![\\p{L}\\d_]))").replace(/\\w/g, "[\\p{L}\\d_]"), "iu");
+const propre = t => String(t).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
+function analyserReponse(tour, texte, langue) {
+  const x = propre(texte), manque = [], ok = []; tour.e.forEach(([r, lib]) => (rx(r).test(x) ? ok : manque).push(lib));
+  const fautes = FAUTES[langue].filter(([r]) => rx(r).test(x)).map(f => f[1]);
+  if (langue === "Anglais" && /(^|[\s,.!?])i([\s']|$)/.test(String(texte).replace(/[’‘]/g, "'"))) fautes.push("Le pronom I s'écrit toujours avec une majuscule.");
+  return { ok, manque, fautes, mots: x.split(" ").filter(Boolean).length };
+}
+function reactionDe(tour, texte) { const x = propre(texte); return (tour.r || []).find(([r]) => rx(r).test(x))?.[1] || tour.s; }
+function ouvrirConversation(langue, scene) { S.matiere = langue; S.revMode = "conv"; try { localStorage.setItem("cr.matiere", langue); localStorage.setItem("cr.revmode", "conv"); } catch (_) {} CONV = scene ? nouvelleConv(scene) : null; go("reviser"); }
+
+let CONV = null; // conversation en cours : gardée si l'écran se redessine
+function nouvelleConv(id) { const s = SCENES.find(x => x.id === id); return { id, eleve: sid(), i: 0, fil: [{ qui: 0, t: s.tours[0].d, tr: s.tours[0].t }], essai: null, aide: 0, parfaits: 0, brouillon: "", fin: false }; }
+function viewConversation(s, modes) {
+  const L = S.matiere, scenes = SCENES.filter(x => x.langue === L), e = etatConv();
+  if (CONV && (CONV.eleve !== sid() || !scenes.some(x => x.id === CONV.id))) CONV = null;
+  const tete = h("section", null, h("div", { class: "head" }, h("div", null, h("h2", null, "Conversation en " + L.toLowerCase())), modes));
+  if (CONV) return [tete, ecranConv(scenes.find(x => x.id === CONV.id))];
+  const conseil = sceneConseillee(L);
+  return [tete, h("p", { class: "muted" }, "Choisis une situation et réponds avec tes mots. Les personnages suivent un dialogue écrit à l'avance : ils réagissent à tes mots-clés, et l'application t'aide à corriger."),
+    h("div", { class: "scenes" }, scenes.map(x => h("button", { type: "button", class: "card scene", onclick: () => { CONV = nouvelleConv(x.id); render(); } }, h("span", { class: "kmeta" }, h("span", null, x.niv), h("span", null, `${x.tours.length} répliques`), e.faites[x.id] ? h("span", { class: "chip c3" }, `Faite, ${e.faites[x.id].score} %`) : x.id === conseil ? h("span", { class: "chip c2" }, "Conseillée") : null), h("b", null, x.titre), h("span", { class: "muted" }, x.lieu)))),
+    e.copies.some(c => scenes.some(x => x.id === c.scene)) ? h("details", { class: "card" }, h("summary", { class: "link" }, "Relire mes dernières conversations"), e.copies.filter(c => scenes.some(x => x.id === c.scene)).slice(-5).reverse().map(c => h("div", { class: "conv-copie" }, h("b", null, scenes.find(x => x.id === c.scene).titre + " · " + dateFr(c.date)), c.l.map(m => h("p", { class: m.qui ? "moi" : "" }, m.t))))) : null,
+    S.role === "parent" ? reglageMicro(e) : null].filter(Boolean);
+}
+function reglageMicro(e) {
+  return h("div", { class: "card" }, h("h3", null, "Dictée vocale (réglage parent)"), h("p", { class: "muted" }, "Elle permet de répondre en parlant. Le navigateur envoie alors la voix à son propre service de reconnaissance (Google, dans Chrome). Elle est désactivée par défaut."),
+    h("label", { class: "crit" }, h("input", { type: "checkbox", checked: !!e.micro, onchange: ev => { saveProgres("conv", { ...etatConv(), micro: ev.target.checked }); } }), "Autoriser la dictée vocale en anglais et en italien"));
+}
+function sceneConseillee(langue) { const f = etatConv().faites, l = SCENES.filter(x => x.langue === langue); return (l.find(x => !f[x.id]) || [...l].sort((a, b) => String(f[a.id].date).localeCompare(String(f[b.id].date)))[0]).id; }
+
+function ecranConv(sc) {
+  const L = sc.langue, boite = h("div", { class: "card conv" });
+  const maj = (parler) => {
+    const C = CONV, T = sc.tours[C.i], fil = h("div", { class: "fil", role: "log", "aria-live": "polite" }, C.fil.map(bulle));
+    boite.replaceChildren(h("div", { class: "conv-tete" }, h("div", null, h("b", null, sc.qui), h("span", { class: "muted" }, sc.lieu)), h("button", { type: "button", class: "btn small", onclick: () => { stopVoix(); CONV = null; render(); } }, "Quitter")),
+      C.i === 0 && !C.fin ? h("p", { class: "conv-mots" }, sc.mots.join("  ·  ")) : "", fil, C.fin ? bilanConv(C) : saisie(C, T));
+    if (parler) direLangue(C.fil.filter(m => !m.qui).at(-1).t, L);
+    if (C.i) boite.querySelector(".fil > :last-child")?.scrollIntoView({ block: "nearest" });
+  };
+  const bulle = m => m.qui ? h("div", { class: "bulle moi" }, h("p", null, m.t), (m.fautes || []).map(f => h("small", null, "À noter : " + f)))
+    : h("div", { class: "bulle" }, h("p", { lang: CODE_LANGUE[L] }, m.t), m.vu ? h("small", null, m.tr) : null, h("div", { class: "bulle-a" }, h("button", { type: "button", class: "link", onclick: () => direLangue(m.t, L) }, "Écouter"), h("button", { type: "button", class: "link", onclick: () => direLangue(m.t, L, .6) }, "Lentement"), m.tr ? h("button", { type: "button", class: "link", onclick: () => { m.vu = !m.vu; maj(); } }, m.vu ? "Cacher la traduction" : "Traduire") : null));
+  const avancer = (C, T, texte, a) => {
+    C.fil.push({ qui: 1, t: texte, fautes: a.fautes }); if (!a.manque.length && !C.aide) C.parfaits++;
+    const suite = sc.tours[C.i + 1], rep = reactionDe(T, texte); C.fil.push({ qui: 0, t: suite ? rep + " " + suite.d : rep, tr: suite ? suite.t : null });
+    C.essai = null; C.aide = 0; C.brouillon = ""; if (suite) C.i++; else { C.fin = true; terminerConv(C, sc); } maj(true);
+  };
+  const saisie = (C, T) => {
+    const ta = h("textarea", { rows: 2, lang: CODE_LANGUE[L], autocapitalize: "sentences", autocorrect: "off", spellcheck: "false", "aria-label": "Ta réponse", placeholder: L === "Anglais" ? "Write your answer…" : "Scrivi la tua risposta…", oninput: () => { C.brouillon = ta.value; } }); ta.value = C.brouillon;
+    const envoyer = () => { const t = ta.value.trim(); if (!t) return; const a = analyserReponse(T, t, L); if (!a.manque.length || C.essai) avancer(C, T, t, a); else { C.essai = a; maj(); boite.querySelector("textarea")?.focus(); } };
+    ta.addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); envoyer(); } });
+    return h("div", { class: "conv-saisie" }, h("p", { class: "conv-c" }, h("b", null, `${C.i + 1}/${sc.tours.length} `), T.c),
+      C.essai ? h("div", { class: "vi-info" }, C.essai.ok.length ? h("span", null, "Bien : " + C.essai.ok.join(", ") + ".") : null, h("b", null, "Il manque : " + C.essai.manque.join(", ") + "."), ...C.essai.fautes.map(f => h("span", null, "À corriger : " + f)), h("span", null, "Complète ta réponse, ou envoie-la telle quelle.")) : null,
+      C.aide ? h("div", { class: "vi-info" }, h("span", null, "Exemple de réponse, à adapter :"), T.m.slice(0, C.aide).map(m => h("b", { lang: CODE_LANGUE[L] }, m)), h("div", { class: "bulle-a" }, h("button", { type: "button", class: "link", onclick: () => direLangue(T.m[Math.min(C.aide, T.m.length) - 1], L) }, "Écouter l'exemple"))) : null,
+      ta, h("div", { class: "form-row" }, h("button", { type: "button", class: "btn primary", onclick: envoyer }, C.essai ? "Envoyer quand même" : "Envoyer"),
+        C.aide < T.m.length ? h("button", { type: "button", class: "btn", onclick: () => { C.aide++; maj(); } }, C.aide ? "Un autre exemple" : "Besoin d'aide") : null, boutonDictee(L, t => { C.brouillon = (C.brouillon + " " + t).trim(); maj(); }), boutonEcho()));
+  };
+  const bilanConv = C => { const n = sc.tours.length, f = [...new Set(C.fil.flatMap(m => m.fautes || []))];
+    return h("div", { class: "vi-info bilan" }, h("b", null, `Conversation terminée : ${C.parfaits} réponse${C.parfaits > 1 ? "s" : ""} complète${C.parfaits > 1 ? "s" : ""} sur ${n}, sans aide.`), f.length ? h("span", null, "À retenir pour la prochaine fois :") : h("span", null, "Aucune faute fréquente repérée. L'application ne vérifie pas tout : relis-toi à voix haute."), f.length ? h("ul", { class: "ul" }, f.map(x => h("li", null, x))) : null,
+      h("div", { class: "form-row" }, h("button", { type: "button", class: "btn primary", onclick: () => { CONV = null; render(); } }, "Choisir une autre situation"), h("button", { type: "button", class: "btn", onclick: () => { CONV = nouvelleConv(sc.id); maj(true); } }, "Recommencer"))); };
+  maj(); return boite;
+}
+function terminerConv(C, sc) {
+  const e = JSON.parse(JSON.stringify(etatConv())), score = Math.round(C.parfaits / sc.tours.length * 100), at = new Date().toISOString(), av = e.faites[sc.id];
+  e.faites[sc.id] = { n: (av?.n || 0) + 1, date: at, score: Math.max(score, av?.score || 0) };
+  e.copies = [...e.copies, { scene: sc.id, date: at, l: C.fil.map(m => ({ qui: m.qui, t: m.t.slice(0, 400) })) }].slice(-12); saveProgres("conv", e);
+}
+function boutonDictee(L, recu) {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || !etatConv().micro) return null;
+  const b = h("button", { type: "button", class: "btn", onclick: () => { stopVoix(); const r = new R(); r.lang = CODE_LANGUE[L]; b.disabled = true; b.textContent = "Je t'écoute…"; const fin = t => { b.disabled = false; b.textContent = t; }; r.onresult = ev => recu(ev.results[0][0].transcript); r.onerror = () => fin("Je n'ai pas entendu, réessaie"); r.onend = () => fin("Répondre en parlant"); try { r.start(); } catch (_) { fin("Répondre en parlant"); } } }, "Répondre en parlant"); return b;
+}
+let _echo = null;
+function boutonEcho() {
+  // s'enregistrer puis se réécouter : le son reste en mémoire sur l'appareil
+  if (!window.MediaRecorder || !navigator.mediaDevices) return null; const zone = h("span", { class: "echo" });
+  const b = h("button", { type: "button", class: "btn", onclick: async () => {
+    if (_echo?.state === "recording") { _echo.stop(); return; }
+    try { stopVoix(); const flux = await navigator.mediaDevices.getUserMedia({ audio: true }), m = [], r = _echo = new MediaRecorder(flux); r.ondataavailable = ev => m.push(ev.data);
+      r.onstop = () => { flux.getTracks().forEach(t => t.stop()); b.textContent = "M'enregistrer"; zone.replaceChildren(h("audio", { controls: true, src: URL.createObjectURL(new Blob(m, { type: r.mimeType })) })); };
+      r.start(); b.textContent = "Arrêter l'enregistrement"; setTimeout(() => r.state === "recording" && r.stop(), 30000);
+    } catch (_) { zone.textContent = "Micro non autorisé."; } } }, "M'enregistrer"); return h("span", { class: "echo-b" }, b, zone);
+}
+function cartesConversation(lundi) {
+  // une conversation par semaine, le samedi : anglais et italien en alternance
+  const n = Math.round(deIso(lundi) / 604800000), langue = Math.abs(n) % 2 ? "Anglais" : "Italien", d = plusJ(lundi, 5);
+  if (lundi < "2026-12-21") return [];
+  const faite = () => etatConv().copies.some(c => { const j = isoJ(new Date(c.date)); return j >= lundi && j < plusJ(lundi, 7) && c.scene.startsWith(langue === "Anglais" ? "en-" : "it-"); });
+  return [{ id: "conv_" + lundi, date: d, type: "conv", langue, scene: sceneConseillee(langue), titre: "Conversation en " + langue.toLowerCase(), duree: 8, texte: SCENES.find(x => x.id === sceneConseillee(langue)).titre, auto: faite }];
 }
 
 

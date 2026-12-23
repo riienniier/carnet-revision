@@ -208,9 +208,11 @@ function cartesSemaine(lundi) {
   if (typeof cartesPrepaSemaine === "function") cartesPrepaSemaine(lundi).forEach(add);
   if (typeof cartesPixSemaine === "function") cartesPixSemaine(lundi).forEach(add);
   for (const x of planning().perso || []) if (x.date >= lundi && x.date < fin) add({ ...x, type: "perso" });
-  return cartes.sort((a, b) => a.date.localeCompare(b.date) || ordreType(a) - ordreType(b));
+  if (typeof cartesConversation === "function") cartesConversation(lundi).forEach(add);
+  cartes.sort((a, b) => a.date.localeCompare(b.date) || ordreType(a) - ordreType(b));
+  return typeof ajouterRecres === "function" ? ajouterRecres(cartes) : cartes;
 }
-function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "prepa", "pix", "pix-interro", "pix-memo", "ia", "photos", "ctl-copie", "perso"].indexOf(c.type); }
+function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "prepa", "pix", "pix-interro", "pix-memo", "ia", "conv", "photos", "ctl-copie", "perso"].indexOf(c.type); }
 
 function ouvrirFiche(chapitre) { const [m] = chapitre.split(":"); S.matiere = m; try { localStorage.setItem("cr.matiere", m); } catch (_) {} S.revMode = "prog"; go("reviser", chapitre); }
 function actionsCarte(c) {
@@ -230,6 +232,8 @@ function actionsCarte(c) {
     case "pix": case "ia": return [b("Ouvrir la fiche", () => go("numerique", c.doc), "btn small primary")];
     case "pix-interro": return [b("Commencer", () => { S.interroPix = null; S.interroPixN = c.n || 10; go("numerique", "interro"); }, "btn small primary")];
     case "pix-memo": return [b("Fiche mémo", () => go("numerique", "memo"), "btn small primary")];
+    case "recre": return [b("Jouer", () => { PARTIE = null; go("recre", c.jeu); }, "btn small primary")];
+    case "conv": return [b("Commencer", () => ouvrirConversation(c.langue, c.scene), "btn small primary")];
     default: return [];
   }
 }
@@ -255,11 +259,11 @@ function viewPlanning() {
   const total = cartes.length, faits = cartes.filter(c => st(c.id) === "fait").length;
   const head = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Organisation"), h("h2", null, "Mon planning de révisions")),
     h("div", { class: "dict-prog", style: "min-width:180px" }, h("div", { class: "dict-track" }, h("div", { class: "dict-fill", style: `width:${total ? faits / total * 100 : 0}%` })), h("span", { class: "muted" }, `${faits}/${total} fait${faits > 1 ? "s" : ""}`))),
-    h("p", { class: "muted" }, "Construit à partir de ton emploi du temps : chaque soir, tu prépares les cours du lendemain. Les contrôles annoncés ajoutent leurs propres révisions. La Prépa (1 h par semaine) et le programme Pix y sont aussi : leurs cartes se cochent toutes seules quand le travail est fait."), nav);
+    h("p", { class: "muted" }, "Construit à partir de ton emploi du temps : chaque soir, tu prépares les cours du lendemain. Les contrôles annoncés ajoutent leurs propres révisions. La Prépa (1 h par semaine) et le programme Pix y sont aussi : leurs cartes se cochent toutes seules quand le travail est fait. Entre deux révisions, une carte « Récré » propose un défi de logique."), nav);
 
   const carte = c => {
     const s = st(c.id), retard = s !== "fait" && c.date < today && c.type !== "ctl-jour";
-    return h("div", { class: "kcard" + (c.date === today ? " today" : "") + (c.type.startsWith("ctl") ? " ctl" : "") + (s === "fait" ? " done" : "") },
+    return h("div", { class: "kcard" + (c.date === today ? " today" : "") + (c.type.startsWith("ctl") ? " ctl" : c.type === "recre" ? " recre" : "") + (s === "fait" ? " done" : "") },
       h("div", { class: "kmeta" }, h("span", null, c.date === today ? "Aujourd'hui" : jourCourt(c.date)), c.duree ? h("span", null, c.duree + " min") : null, retard ? h("span", { class: "chip c0" }, "en retard") : null),
       h("b", null, c.titre), c.sous ? h("span", { class: "muted", style: "font-size:.85rem" }, c.sous) : null,
       c.texte ? h("span", { class: "muted", style: "font-size:.85rem" }, c.texte) : null,
