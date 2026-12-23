@@ -72,9 +72,10 @@ js = rep(js, 'autocapitalize:"off",spellcheck:"false","aria-label":"Ta réponse"
 js = rep(js, 'h("span",null,`${n+1}. `,items[k])', 'h("span",null,`${n+1}. `,rt(items[k]))')
 js = rep(js, 'disabled:!!(a||pick.includes(k))},items[k])', 'disabled:!!(a||pick.includes(k))},rt(items[k]))')
 js = rep(js, '["planning","Planning"],', '["planning","Planning"],["recre","Récré"],')
-js = rep(js, "const ICONS={", "const ICONS={recre:'<path d=\"M10 3h4v3a2 2 0 1 0 4 0h3v5h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V6h6z\"/>',")
-js = rep(js, '"prepa","culture","numerique"].includes(nv[0])', '"prepa","culture","numerique","recre"].includes(nv[0])')
-js = rep(js, "numerique:viewNumerique};", "numerique:viewNumerique,recre:viewRecre};")
+js = rep(js, '["cours","Mes cours"],', '["cours","Mes cours"],["cahier","Cahier"],')
+js = rep(js, "const ICONS={", "const ICONS={cahier:'<path d=\"M6 3h13v18H6zM6 3v18M9.5 8h6M9.5 12h6M9.5 16h4\"/>',recre:'<path d=\"M10 3h4v3a2 2 0 1 0 4 0h3v5h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V6h6z\"/>',")
+js = rep(js, '"prepa","culture","numerique"].includes(nv[0])', '"prepa","culture","numerique","recre","cahier"].includes(nv[0])')
+js = rep(js, "numerique:viewNumerique};", "numerique:viewNumerique,recre:viewRecre,cahier:viewCahier};")
 js = rep(js, 'const rm=["perso","brevet","interro"].includes(S.revMode)?S.revMode:"prog";', 'const lv=S.matiere==="Anglais"||S.matiere==="Italien",rm=["perso","brevet","interro"].concat(lv?["conv"]:[]).includes(S.revMode)?S.revMode:"prog";')
 js = rep(js, '[["prog","Programme de 3e"],["interro","Interro adaptée"]', '[["prog","Programme de 3e"],...(lv?[["conv","Conversation"]]:[]),["interro","Interro adaptée"]')
 js = rep(js, 'if(rm==="interro")return viewInterro(s,modes);', 'if(rm==="conv")return viewConversation(s,modes);if(rm==="interro")return viewInterro(s,modes);')
@@ -82,7 +83,7 @@ js = rep(js, 'if(rm==="interro")return viewInterro(s,modes);', 'if(rm==="conv")r
 shim = (ROOT / "src/shim.js").read_text(encoding="utf-8")
 over = (ROOT / "src/overrides.js").read_text(encoding="utf-8")
 extras = (ROOT / "src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/officiel.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/prepa.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/culture.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/numerique.js").read_text(encoding="utf-8")
-for _f in ["maths", "visuels", "visuels-data", "visuels-images", "defis", "conversation", "banque"]:
+for _f in ["maths", "visuels", "visuels-data", "visuels-images", "defis", "conversation", "banque", "cahier"]:
     extras += "\n\n" + (ROOT / f"src/{_f}.js").read_text(encoding="utf-8")
 app_js = js + "\n\n" + shim + "\n\n" + extras + "\n\n" + over
 

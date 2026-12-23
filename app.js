@@ -54,7 +54,7 @@ function levelOf(avg){if(avg==null)return null;return avg<.75?0:avg<1.5?1:avg<2.
 
 /* ========== État ========== */
 const S={progress:[],db:null,assets:null,sample:null,limits:null,students:[],evals:[],revs:[],results:[],studentId:null,view:"dash",param:null,ready:false,dbMissing:false,draft:null};
-try{S.studentId=localStorage.getItem("cr.student");S.matiere=localStorage.getItem("cr.matiere");S.revMode=localStorage.getItem("cr.revmode");const nv=JSON.parse(localStorage.getItem("cr.nav")||"null");if(Array.isArray(nv)&&["dash","copies","reviser","programme","parent","dictee","cours","planning","prepa","culture","numerique","recre"].includes(nv[0])){S.view=nv[0];S.param=nv[1]??null;}}catch(e){}
+try{S.studentId=localStorage.getItem("cr.student");S.matiere=localStorage.getItem("cr.matiere");S.revMode=localStorage.getItem("cr.revmode");const nv=JSON.parse(localStorage.getItem("cr.nav")||"null");if(Array.isArray(nv)&&["dash","copies","reviser","programme","parent","dictee","cours","planning","prepa","culture","numerique","recre","cahier"].includes(nv[0])){S.view=nv[0];S.param=nv[1]??null;}}catch(e){}
 if(!MATIERES.includes(S.matiere))S.matiere="Français";
 
 /* ========== Utilitaires DOM ========== */
@@ -90,8 +90,8 @@ function priorities(st){
 function errorCounts(){const m={};for(const e of myEvals())for(const q of e.questions||[]){const t=q.typeErreur;if(t&&t!=="aucune")m[t]=(m[t]||0)+1;}return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
 
 /* ========== Navigation ========== */
-const TABS=[["dash","Accueil"],["copies","Copies"],["reviser","Réviser"],["planning","Planning"],["recre","Récré"],["prepa","Prépa"],["culture","Culture"],["numerique","Numérique"],["dictee","Dictées"],["cours","Mes cours"],["programme","Programme"]];
-const ICONS={recre:'<path d="M10 3h4v3a2 2 0 1 0 4 0h3v5h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V6h6z"/>',numerique:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>',culture:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',prepa:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M7 10.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>',planning:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',dictee:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',cours:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',parent:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',copies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',ajout:'<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><circle cx="12" cy="12" r="3.5"/>',reviser:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/>',programme:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
+const TABS=[["dash","Accueil"],["copies","Copies"],["reviser","Réviser"],["planning","Planning"],["recre","Récré"],["prepa","Prépa"],["culture","Culture"],["numerique","Numérique"],["dictee","Dictées"],["cours","Mes cours"],["cahier","Cahier"],["programme","Programme"]];
+const ICONS={cahier:'<path d="M6 3h13v18H6zM6 3v18M9.5 8h6M9.5 12h6M9.5 16h4"/>',recre:'<path d="M10 3h4v3a2 2 0 1 0 4 0h3v5h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V6h6z"/>',numerique:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>',culture:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',prepa:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M7 10.5v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/>',planning:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',dictee:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',cours:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',parent:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',copies:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',ajout:'<path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2"/><circle cx="12" cy="12" r="3.5"/>',reviser:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/>',programme:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
 function icon(n){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.8");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");s.innerHTML=ICONS[n]||"";return s;}
 function go(view,param=null){S.view=view;S.param=param;try{localStorage.setItem("cr.nav",JSON.stringify([view,param]))}catch(_){}render();window.scrollTo(0,0);}
 function renderChrome(){
@@ -115,7 +115,7 @@ function render(){
   if(S.view==="parent"&&S.role==="parent"&&S.students.length){v.replaceChildren(...viewParent(),footer());return;}
   if(!S.students.length||S.view==="eleve"){v.replaceChildren(viewStudentForm());return;}
   if(!student()){S.studentId=S.students[0].id;}
-  const map={dash:viewDash,copies:viewCopies,copie:viewCopie,ajout:viewAjout,reviser:viewReviser,programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning,prepa:viewPrepa,culture:viewCulture,numerique:viewNumerique,recre:viewRecre};
+  const map={dash:viewDash,copies:viewCopies,copie:viewCopie,ajout:viewAjout,reviser:viewReviser,programme:viewProgramme,dictee:viewDictee,cours:viewCours,planning:viewPlanning,prepa:viewPrepa,culture:viewCulture,numerique:viewNumerique,recre:viewRecre,cahier:viewCahier};
   v.replaceChildren(...[].concat((map[S.view]||viewDash)()),footer());
 }
 
@@ -4482,6 +4482,91 @@ function questionsBanque(revs) {
     return r ? qs.map((q, i) => ({ q, cle: "banque-" + chapitre + "#" + i, origine: "banque", matiere: matiereDe(r), chapitre, comp: r.competence, titre: r.titre })) : [];
   });
 }
+
+
+/* =====================================================================
+   CAHIER (23/12/2026) : les cours photographiés, remis au propre
+   Contenu privé, dans la base : docs coll `cours`, champ `cahier` =
+   [{matiere, chapitre, titre, date, ordre, pages:[n° de photo, à partir de 1], blocs:[…]}]
+   Blocs : {h} sous-titre, {p} texte, {l:[…]} liste, {n:[…]} liste numérotée, {d} à retenir,
+   {f} formule, {x} exemple ou exercice, {tab:[[…]]} tableau (1re ligne = titres), {s} schéma ou document décrit.
+   Sur un bloc : r = texte d'origine du cahier (passage reformulé), e = texte d'origine quand il contenait une erreur (corrigée), v = ce qui reste à vérifier.
+   ===================================================================== */
+const CAH = { q: "", mat: "", photos: false };
+function leconsCahier() {
+  const out = [];
+  for (const c of S.cours || []) if (c.eleveId === sid()) (c.cahier || []).forEach((l, i) => out.push({ ...l, matiere: l.matiere || c.matiere, cle: c.id + "~" + i, source: c }));
+  const rang = l => { const i = (CHAPITRES[l.matiere] || []).findIndex(([id]) => l.matiere + ":" + id === l.chapitre); return i < 0 ? 99 : i; };
+  return out.sort((a, b) => MATIERES.indexOf(a.matiere) - MATIERES.indexOf(b.matiere) || (a.ordre ?? 99) - (b.ordre ?? 99) || rang(a) - rang(b) || String(a.titre).localeCompare(String(b.titre)));
+}
+function nomChapitre(l) { const c = (CHAPITRES[l.matiere] || []).find(([id]) => l.matiere + ":" + id === l.chapitre); return c ? c[1] : ""; }
+function texteLecon(l) {
+  return [l.titre, l.matiere, nomChapitre(l), ...(l.blocs || []).flatMap(b => [b.h, b.p, b.d, b.f, b.x, b.s, ...(b.l || []), ...(b.n || []), ...(b.tab || []).flat()])].filter(Boolean).join(" \n ");
+}
+const sansAcc = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function chercheCahier(ls, q) {
+  const mots = sansAcc(q).split(/\s+/).filter(Boolean); if (!mots.length) return ls;
+  return ls.filter(l => { const t = sansAcc(texteLecon(l)); return mots.every(m => t.includes(m)); });
+}
+function extraitCahier(l, q) {
+  const mot = sansAcc(q).split(/\s+/).filter(Boolean)[0]; if (!mot) return "";
+  const t = texteLecon(l).replace(/\*\*/g, "").split("\n").find((x, i) => i > 0 && sansAcc(x).includes(mot)); if (!t) return "";
+  const i = Math.max(0, sansAcc(t).indexOf(mot) - 50); return (i ? "…" : "") + t.trim().slice(i, i + 140) + (t.length > i + 140 ? "…" : "");
+}
+function viewCahier() {
+  const tout = leconsCahier();
+  if (S.param) { const i = tout.findIndex(l => l.cle === S.param); if (i >= 0) return pageCahier(tout, i); }
+  const tete = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Tous les cours remis au propre"), h("h2", null, "Cahier"))));
+  if (!tout.length) return [tete, h("div", { class: "card" }, h("p", null, "Ton cahier est encore vide."), h("p", { class: "muted" }, "Photographie tes cours dans « Mes cours » : ils arrivent ici, remis au propre et classés par matière."), h("div", null, h("button", { class: "btn primary", type: "button", onclick: () => go("cours") }, "Ajouter un cours")))];
+  const mats = MATIERES.filter(m => tout.some(l => l.matiere === m));
+  if (CAH.mat && !mats.includes(CAH.mat)) CAH.mat = "";
+  const zone = h("div", { class: "cah-liste" }), filtres = h("div", { class: "cah-mats", role: "group", "aria-label": "Matière" });
+  const peint = () => {
+    filtres.replaceChildren(...[["", "Toutes"], ...mats.map(m => [m, m])].map(([v, l]) => h("button", { type: "button", class: "btn small" + (CAH.mat === v ? " primary" : ""), "aria-pressed": String(CAH.mat === v), onclick: () => { CAH.mat = v; peint(); } }, l)));
+    const vus = chercheCahier(tout.filter(l => !CAH.mat || l.matiere === CAH.mat), CAH.q);
+    zone.replaceChildren(...(vus.length ? mats.filter(m => vus.some(l => l.matiere === m)).map(m => {
+      const ls = vus.filter(l => l.matiere === m);
+      return h("div", { class: "card cah-mat" }, h("div", { class: "cah-mat-t" }, h("h3", null, m), h("span", { class: "muted" }, ls.length + " leçon" + (ls.length > 1 ? "s" : ""))),
+        h("div", { class: "side cah-lecons" }, ls.map(l => h("button", { type: "button", onclick: () => go("cahier", l.cle) }, h("span", null, h("b", null, l.titre), nomChapitre(l) ? h("small", { class: "muted" }, nomChapitre(l)) : null, CAH.q ? h("small", { class: "muted" }, extraitCahier(l, CAH.q)) : null), h("span", { class: "muted", "aria-hidden": "true" }, "›")))));
+    }) : [h("p", { class: "muted" }, "Aucune leçon ne contient ces mots.")]));
+  };
+  const champ = h("input", { type: "search", placeholder: "Chercher un mot dans les cours", "aria-label": "Chercher dans le cahier", autocomplete: "off" });
+  champ.value = CAH.q; champ.addEventListener("input", () => { CAH.q = champ.value; peint(); });
+  peint();
+  const attente = mesCours().filter(c => !(c.cahier || []).length && !c.cahierDoublon).length;
+  return [tete, h("div", { class: "cah-outils" }, champ, filtres), zone,
+    attente ? h("p", { class: "muted" }, attente + " cours envoyé" + (attente > 1 ? "s" : "") + " pas encore remis au propre.") : null].filter(Boolean);
+}
+function blocCahier(b) {
+  const corps = b.h ? h("h3", { class: "cah-h" }, rt(b.h))
+    : b.l ? h("ul", { class: "ul" }, b.l.map(x => h("li", null, rt(x))))
+    : b.n ? h("ol", { class: "cah-ol" }, b.n.map(x => h("li", null, rt(x))))
+    : b.d ? h("div", { class: "cah-def" }, String(b.d).split("\n").map(x => h("p", null, rt(x))))
+    : b.f ? h("div", { class: "fml" }, String(b.f).split("\n").map(x => h("span", { class: "fml-f" }, rt(x))))
+    : b.x ? h("div", { class: "cah-ex" }, String(b.x).split("\n").map(x => h("p", null, rt(x))))
+    : b.tab ? h("div", { class: "cah-tab" }, h("table", null, h("thead", null, h("tr", null, b.tab[0].map(x => h("th", { scope: "col" }, rt(x))))), h("tbody", null, b.tab.slice(1).map(li => h("tr", null, li.map(x => h("td", null, rt(x))))))))
+    : b.s ? h("p", { class: "cah-doc" }, h("b", null, "Document ou schéma : "), rt(b.s))
+    : h("div", { class: "cah-p" }, String(b.p || "").split("\n").map(x => h("p", null, rt(x))));
+  if (!b.r && !b.v && !b.e) return corps;
+  return h("div", { class: "cah-note" + (b.v ? " av" : "") }, corps,
+    ...[["r", "Reformulé"], ["e", "Corrigé"]].filter(([k]) => b[k]).map(([k, t]) => h("details", { class: "cah-orig " + k }, h("summary", null, t), h("p", null, h("b", null, "Dans le cahier : "), "« " + b[k] + " »"))),
+    b.v ? h("p", { class: "cah-verif" }, h("b", null, "À vérifier : "), rt(b.v)) : null);
+}
+function pageCahier(tout, i) {
+  const l = tout[i], bs = l.blocs || [], nr = bs.filter(b => b.r || b.e).length, nv = bs.filter(b => b.v).length;
+  const voisin = d => { const x = tout[i + d]; return x && x.matiere === l.matiere ? h("button", { type: "button", class: "btn small", onclick: () => go("cahier", x.cle) }, d < 0 ? "‹ " + x.titre : x.titre + " ›") : h("span"); };
+  const photos = (l.pages || []).map(n => [n, (l.source.photos || [])[n - 1]]).filter(x => x[1]);
+  const revoir = l.chapitre && nomChapitre(l) ? h("button", { type: "button", class: "btn small", onclick: () => { S.matiere = l.matiere; S.revMode = "prog"; go("reviser", l.chapitre); } }, "Réviser ce chapitre") : null;
+  return [h("section", { class: "cah-tete" }, h("button", { class: "link", type: "button", onclick: () => go("cahier") }, "← Toutes les leçons"),
+    h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, l.matiere + (nomChapitre(l) ? " · " + nomChapitre(l) : "")), h("h2", null, rtTitre(l))),
+      h("div", { class: "cah-act" }, revoir, h("button", { class: "btn small", type: "button", onclick: () => window.print() }, "Imprimer")))),
+    nr || nv ? h("p", { class: "muted cah-info" }, [nr ? nr + (nr > 1 ? " passages reformulés ou corrigés" : " passage reformulé ou corrigé") + " : touche l'étiquette pour lire la phrase du cahier." : "", nv ? nv + (nv > 1 ? " passages à vérifier" : " passage à vérifier") + " avec le cahier ou le professeur." : ""].filter(Boolean).join(" ")) : null,
+    h("article", { class: "card cah-page" }, avecMatiere(l.matiere, () => bs.map(blocCahier))),
+    photos.length ? h("div", { class: "card cah-photos" }, h("div", null, h("button", { type: "button", class: "btn small", "aria-expanded": String(CAH.photos), onclick: () => { CAH.photos = !CAH.photos; render(); } }, (CAH.photos ? "Masquer" : "Voir") + (photos.length > 1 ? ` les ${photos.length} pages d'origine` : " la page d'origine"))),
+      CAH.photos ? h("div", { class: "thumbs" }, photos.map(([n, p]) => { const u = blobUrl(p); return u ? h("a", { class: "thumb", href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: "Page " + n })) : h("div", { class: "thumb" }); })) : null) : null,
+    h("div", { class: "cah-nav" }, voisin(-1), voisin(1))].filter(Boolean);
+}
+function rtTitre(l) { return avecMatiere(l.matiere, () => rt(l.titre)); }
 
 
 /* ===== Création du compte élève par le parent (remplace la version de l'artifact) ===== */
