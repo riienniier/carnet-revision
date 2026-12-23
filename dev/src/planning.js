@@ -93,6 +93,7 @@ function banqueQuestions() {
     (r.contenu?.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "#" + i, origine: r.type === "chapitre" ? "fiche" : "perso" }));
     (r.contenu?.enClasse || []).forEach((b, bi) => (b.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "_classe" + bi + "#" + i, origine: "classe", cours: b.titre || null, dateCours: b.date || null })));
   }
+  out.push(...questionsBanque(mesRevsToutes()));
   // chapitres dont un cours photographié est en attente (pas encore de questions) : on renforce leur fiche
   const recents = new Set(cours.filter(c => c.chapitre && coursRecent(c.createdAt)).map(c => c.chapitre));
   out.forEach(x => { if (x.chapitre && recents.has(x.chapitre)) x.coursRecent = true; });
@@ -123,6 +124,7 @@ function choisirQuestions({ matiere = null, chapitre = null, n = 10 } = {}) {
     if (x.origine === "classe") { w += 2.5; why.push("classe"); if (coursRecent(x.dateCours)) w += 1.5; }
     if (x.coursRecent) { w += 1.2; why.push("classe"); }
     if (x.origine === "perso") { w += 1.5; why.push("copie"); }
+    if (x.origine === "banque" && !h) { w += 1.5; why.push("nouvelle"); }
     if (!h) w += 1; else if (h.dernier === false) { w += 4; why.push("erreur"); } else w = Math.max(0.15, w - 0.6 * h.juste + 0.8 * h.faux);
     const nc = niv[x.comp]; if (nc != null && nc < 1.5) { w += 2; why.push("faible"); } else if (nc != null && nc < 2.2) w += 0.8;
     if (x.chapitre && faibles.has(x.chapitre)) { w += 2; why.push("faible"); }
@@ -144,7 +146,7 @@ function choisirQuestions({ matiere = null, chapitre = null, n = 10 } = {}) {
 /* ---------- Écran Interro adaptée (Réviser → Interro adaptée) ---------- */
 function ouvrirInterro(cfg) { S.interroCfg = { matiere: null, chapitre: null, n: 10, ...cfg }; S.revMode = "interro"; try { localStorage.setItem("cr.revmode", "interro"); } catch (_) {} go("reviser"); }
 function cleInterro(cfg) { return aujourdhui().replace(/-/g, "") + "-" + [cfg.matiere ? ABREV[cfg.matiere] : "tout", cfg.chapitre ? cfg.chapitre.split(":")[1] : "", cfg.n].filter(Boolean).join("-").replace(/[^A-Za-z0-9-]/g, ""); }
-const VERSION_TIRAGE = 2;
+const VERSION_TIRAGE = 3;
 function interroCommencee(key) {
   const id = sid() + "_adapt-" + key;
   if (Object.keys(S.progress.find(p => p.id === id)?.answers || {}).length) return true;
@@ -179,7 +181,7 @@ function viewInterro(s, modes) {
   const banque = Object.fromEntries(banqueQuestions().map(x => [x.cle, x]));
   const qs = def.sources.map(k => banque[k]).filter(Boolean);
   const comptes = def.why.reduce((o, w) => (w && (o[w] = (o[w] || 0) + 1), o), {});
-  const libel = { classe: "vu en classe", erreur: "déjà raté", faible: "point faible", controle: "pour le contrôle", copie: "erreur de copie" };
+  const libel = { classe: "vu en classe", erreur: "déjà raté", faible: "point faible", controle: "pour le contrôle", copie: "erreur de copie", nouvelle: "nouvelle" };
   corps.append(h("div", { class: "head" }, h("h3", null, (cfg.matiere || "Toutes matières") + (cfg.chapitre ? " · " + cfg.chapitre.split(":")[1] : "") + ` · ${qs.length} questions`),
     h("button", { class: "btn small", type: "button", onclick: () => majPlanning(pl => { delete pl.interros[key]; }) }, "Autres questions")),
     h("div", { class: "pourquoi" }, Object.entries(comptes).map(([w, n]) => h("span", { class: "chip c2" }, `${n} ${libel[w] || w}`))),

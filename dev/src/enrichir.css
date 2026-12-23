@@ -95,3 +95,5 @@ sup.mx,sub.mx{font-size:.72em;line-height:0}
 .q-src{display:block;font-size:.8rem;color:var(--muted)}
 .q-ctx{margin:6px 0 8px;padding:10px 12px;border-radius:12px;background:var(--blue-soft);font-size:.95rem;line-height:1.5}
 .force{white-space:nowrap}.force sub{font-size:.82em;margin-left:2px}.force .m-trou{min-width:3em}
+.fbs{display:flex;flex-direction:column;gap:8px}
+.fb-detail{margin:0;padding:10px 12px;border-radius:12px;background:var(--blue-soft);font-size:.95rem;line-height:1.55}

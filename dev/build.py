@@ -65,7 +65,7 @@ js = rep(js, 'if(f){panel.append(h("div",{class:"card"},renderChapitre(f.contenu
 
 # ===== 23/12/2026 : écriture mathématique dans les quiz, visuels, récré, conversations =====
 js = rep(js, 'h("button",{type:"button",id:`${r.id}_${i}_${j}`},t)', 'h("button",{type:"button",id:`${r.id}_${i}_${j}`},rt(t))')
-js = rep(js, 'a.ok?null:`Réponse : ${opts[good]}.`', 'a.ok?null:h("span",null,"Réponse : ",rt(opts[good]),". ")')
+js = rep(js, 'a.ok?null:`Réponse : ${opts[good]}.`', 'a.ok?null:h("span",null,"Réponse : ",rt(String(opts[good]).replace(/\\.$/,"")),". ")')
 js = rep(js, 'a.ok?null:`Réponse attendue : ${acc[0]}.`', 'a.ok?null:h("span",null,"Réponse attendue : ",rt(acc[0]),". ")')
 js = rep(js, 'return h("p",{class:"fb "+(ok?"ok":"ko")},h("b",null,ok?"Juste. ":"Pas tout à fait. "),extra?extra+" ":null,', 'return h("p",{class:"fb "+(ok?"ok":"ko")},h("b",null,ok?"Juste. ":"Pas tout à fait. "),extra||null," ",')
 js = rep(js, 'autocapitalize:"off",spellcheck:"false","aria-label":"Ta réponse"', 'autocapitalize:acc.every(x=>/^[A-Z]{1,4}$/.test(x))?"characters":"off",spellcheck:"false","aria-label":"Ta réponse"')
@@ -82,7 +82,7 @@ js = rep(js, 'if(rm==="interro")return viewInterro(s,modes);', 'if(rm==="conv")r
 shim = (ROOT / "src/shim.js").read_text(encoding="utf-8")
 over = (ROOT / "src/overrides.js").read_text(encoding="utf-8")
 extras = (ROOT / "src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/officiel.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/prepa.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/culture.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/numerique.js").read_text(encoding="utf-8")
-for _f in ["maths", "visuels", "visuels-data", "visuels-images", "defis", "conversation"]:
+for _f in ["maths", "visuels", "visuels-data", "visuels-images", "defis", "conversation", "banque"]:
     extras += "\n\n" + (ROOT / f"src/{_f}.js").read_text(encoding="utf-8")
 app_js = js + "\n\n" + shim + "\n\n" + extras + "\n\n" + over
 
