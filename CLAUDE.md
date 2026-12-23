@@ -49,6 +49,7 @@ L'ancien code reste dans le dépôt privé `ScolarIA-App` (branche `master`).
 - **Visuels** (`dev/src/visuels.js` moteur, `dev/src/visuels-data.js` contenu) : `VISUELS["Matière:Chapitre"]` = liste de cartes, schémas, simulateurs, tris, textes annotés, arbres, images ; `s` = numéro de la partie de la fiche. Fonds de carte dans `donnees/cartes.json` (Natural Earth, domaine public ; régions IGN/Etalab via france-geojson) : frontières actuelles, à signaler sur les cartes historiques.
 - **Récré** (onglet, `dev/src/defis.js`) : six jeux de logique sans IA ; `ajouterRecres` insère une carte « Récré » par jour travaillé dans le planning, jamais « en retard ». Invitation à reprendre après 3 parties. État `progres/<eleve>_defis`.
 - **Conversations** (Réviser → « Conversation », anglais et italien, `dev/src/conversation.js`) : dialogues écrits à l'avance (`SCENES`), pas d'IA ni de chat libre. Dictée vocale désactivée par défaut (le navigateur envoie la voix à Google), réglage parent. État `progres/<eleve>_conv`. Une carte par semaine dans le planning, le samedi, langues en alternance.
+- **Images** (`dev/src/visuels-images.js`, fichiers dans `images/`) : copies réduites de Wikimedia Commons, auteur et licence affichés sous chaque image.
 
 ## Règles
 - L'utilisateur, David, n'est pas développeur : expliquer en français simple, faire valider chaque étape.

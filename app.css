@@ -408,7 +408,7 @@ sup.mx,sub.mx{font-size:.72em;line-height:0}
 .tri-c.right{background:var(--l3-soft);border-color:var(--l3)}.tri-c.wrong{background:var(--l0-soft);border-color:var(--l0)}
 .vi-texte{font-size:1.12rem;line-height:2}
 .mot{border:0;background:var(--tint-soft);border-radius:6px;padding:2px 5px;cursor:pointer;display:inline}.mot.vu{background:var(--l3-soft)}.mot.on{background:var(--tint);color:#fff}
-.vi-img img{width:100%;max-height:460px;object-fit:contain;border-radius:var(--r-in);background:var(--surface)}
+.vi-photos{display:flex;gap:8px}.vi-img .vi-photos img{flex:1;min-width:0;width:100%;max-height:460px;object-fit:contain;border-radius:var(--r-in);background:var(--surface)}
 /* Récré */
 .conv .vi-info,.jeu-corps .vi-info{background:var(--paper)}
 .kcard.recre{border-left-color:#0E9F8E;background:#F1FBF9}

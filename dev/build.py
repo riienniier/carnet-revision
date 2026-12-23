@@ -82,7 +82,7 @@ js = rep(js, 'if(rm==="interro")return viewInterro(s,modes);', 'if(rm==="conv")r
 shim = (ROOT / "src/shim.js").read_text(encoding="utf-8")
 over = (ROOT / "src/overrides.js").read_text(encoding="utf-8")
 extras = (ROOT / "src/extras.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/planning.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/officiel.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/prepa.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/culture.js").read_text(encoding="utf-8") + "\n\n" + (ROOT / "src/numerique.js").read_text(encoding="utf-8")
-for _f in ["maths", "visuels", "visuels-data", "defis", "conversation"]:
+for _f in ["maths", "visuels", "visuels-data", "visuels-images", "defis", "conversation"]:
     extras += "\n\n" + (ROOT / f"src/{_f}.js").read_text(encoding="utf-8")
 app_js = js + "\n\n" + shim + "\n\n" + extras + "\n\n" + over
 

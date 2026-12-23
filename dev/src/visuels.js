@@ -128,7 +128,7 @@ function visArbre(v) {
   aller(v.n, []); return corps;
 }
 function visImage(v) {
-  const img = h("img", { src: v.src, alt: v.alt, loading: "lazy", onerror: e => e.target.closest("figure")?.remove() });
+  const img = h("div", { class: "vi-photos" }, [].concat(v.src).map((x, i) => h("img", { src: x, alt: i ? "" : v.alt, loading: "lazy", onerror: e => e.target.closest("figure")?.remove() })));
   return h("div", { class: "vi-corps vi-img" }, img, h("p", { class: "vi-n" }, v.credit), (v.q || []).map(([q, r]) => h("details", { class: "ex" }, h("summary", null, h("b", null, "Observe : "), q), h("p", null, r))));
 }
 function visCalli(v) {
