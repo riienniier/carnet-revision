@@ -51,6 +51,9 @@ L'ancien code reste dans le dépôt privé `ScolarIA-App` (branche `master`).
 - **Conversations** (Réviser → « Conversation », anglais et italien, `dev/src/conversation.js`) : dialogues écrits à l'avance (`SCENES`), pas d'IA ni de chat libre. Dictée vocale désactivée par défaut (le navigateur envoie la voix à Google), réglage parent. État `progres/<eleve>_conv`. Une carte par semaine dans le planning, le samedi, langues en alternance.
 - **Images** (`dev/src/visuels-images.js`, fichiers dans `images/`) : copies réduites de Wikimedia Commons, auteur et licence affichés sous chaque image.
 
+- **Questions autonomes** (23/12/2026, retour de David) : une question doit pouvoir être résolue sans avoir le cours, le texte ou l'image sous les yeux, car l'interro adaptée la ressort des semaines plus tard, seule. Si elle dépend d'un document (texte, vidéo, tableau, expérience, figure, copie), ajouter le champ `contexte` (1 à 3 phrases, affiché « Rappel. » au-dessus), nommer l'œuvre et l'auteur, ne jamais écrire « le groupe souligné » ou « l'auteur » sans préciser, et ne pas donner la réponse dans le rappel. Expliquer toute notation (F acteur/receveur). Corriger une question sur place : ne jamais en supprimer ni changer l'ordre, les réponses sont repérées par leur numéro.
+- **Tirage de l'interro** (`choisirQuestions`) : seulement les chapitres vus (`chapitresVus` : cours, copie, test ou contrôle), sauf chapitre choisi à la main. Les cours datés jusqu'au 22/12/2026 portent la date de la photo : pas de bonus « récent ». Changer `VERSION_TIRAGE` pour retirer au sort les interros non commencées.
+
 ## Règles
 - L'utilisateur, David, n'est pas développeur : expliquer en français simple, faire valider chaque étape.
 - Mineur : garder les garde-fous (consigne système, pas de chat libre, quota, journal, mention IA). Données minimales, pas de nom de famille, hébergement UE.

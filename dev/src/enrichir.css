@@ -90,3 +90,8 @@ sup.mx,sub.mx{font-size:.72em;line-height:0}
 @media (max-width:560px){.fml-f{font-size:1.15rem}.pose{font-size:1.02rem}.vi{padding:12px}.jeu-ic{width:56px;height:56px;font-size:1rem}.jeu-jour .jeu-ic{width:72px;height:72px;font-size:1.2rem}}
 @media (prefers-reduced-motion:reduce){.pays,.lum button{transition:none}}
 @media (max-width:560px){.who{min-width:0;max-width:100%}.who select{min-width:0;flex:1 1 0}}
+
+/* Questions : provenance, rappel du texte ou du document, notation des forces */
+.q-src{display:block;font-size:.8rem;color:var(--muted)}
+.q-ctx{margin:6px 0 8px;padding:10px 12px;border-radius:12px;background:var(--blue-soft);font-size:.95rem;line-height:1.5}
+.force{white-space:nowrap}.force sub{font-size:.82em;margin-left:2px}.force .m-trou{min-width:3em}

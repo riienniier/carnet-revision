@@ -852,17 +852,17 @@ function renderQuiz(r){
   async function complete(){finished=true;persist();const ok=Object.values(ans).filter(a=>a&&a.ok).length;st.textContent=`Test terminé : ${ok}/${qs.length}. Score enregistré.`;try{await S.db.collection("resultats").add({eleveId:S.studentId,competence:r.competence,revisionId:r.id,score:ok,total:qs.length,date:new Date().toISOString()});}catch(_){st.textContent=`Test terminé : ${ok}/${qs.length}.`;}}
   function answer(i,v,ok){if(ans[i])return;ans[i]={v,ok};persist();paintScore();if(Object.keys(ans).length===qs.length&&!finished)complete();build();}
   function fb(q,ok,extra){return h("p",{class:"fb "+(ok?"ok":"ko")},h("b",null,ok?"Juste. ":"Pas tout à fait. "),extra?extra+" ":null,rt(q.explication||""));}
-  function build(){root.replaceChildren(...qs.map((q,i)=>{const a=ans[i];const box=h("div",{class:"q"});const lab={qcm:"Choix multiple",vf:"Vrai ou faux",trou:"Complète",ordre:"Remets dans l'ordre"}[q.type];
-    box.append(h("span",{class:"qtype"},`${i+1} / ${qs.length} · ${lab}`),h("b",null,rt(q.q)));
+  function build(){root.replaceChildren(...qs.map((q,i)=>avecMatiere(q.matiere,()=>{const a=ans[i];const box=h("div",{class:"q"});const lab={qcm:"Choix multiple",vf:"Vrai ou faux",trou:"Complète",ordre:"Remets dans l'ordre"}[q.type];
+    box.append(h("span",{class:"qtype"},`${i+1} / ${qs.length} · ${lab}`),...(q.source?[h("span",{class:"q-src"},q.source)]:[]),...(q.contexte?[h("p",{class:"q-ctx"},h("b",null,"Rappel. "),rt(q.contexte))]:[]),h("b",null,rt(q.q)));
     if(q.type==="qcm"||q.type==="vf"){const opts=q.type==="vf"?["Vrai","Faux"]:q.options.map(String);const good=q.type==="vf"?([true,"true","vrai","Vrai"].includes(q.answer)?0:1):Number(q.answer);
       const o=h("div",{class:"opts"});opts.forEach((t,j)=>{const b=h("button",{type:"button",id:`${r.id}_${i}_${j}`},t);if(a){b.disabled=true;if(j===good)b.classList.add("right");else if(j===a.v)b.classList.add("wrong");}else b.addEventListener("click",()=>answer(i,j,j===good));o.append(b);});box.append(o);
       if(a)box.append(fb(q,a.ok,a.ok?null:`Réponse : ${opts[good]}.`));}
     else if(q.type==="trou"){const acc=(Array.isArray(q.answer)?q.answer:[q.answer]).map(String);const inp=h("input",{type:"text",id:`${r.id}_${i}_t`,autocomplete:"off",autocapitalize:"off",spellcheck:"false","aria-label":"Ta réponse"});const ok1=()=>{const v=inp.value.trim();if(v)answer(i,v,acc.some(x=>normTxt(x)===normTxt(v)));};inp.addEventListener("keydown",e=>{if(e.key==="Enter")ok1();});
       if(a){inp.value=a.v;inp.disabled=true;}box.append(h("div",{class:"trou"},inp,a?null:h("button",{class:"btn primary",type:"button",onclick:ok1},"Valider")));if(a)box.append(fb(q,a.ok,a.ok?null:`Réponse attendue : ${acc[0]}.`));}
     else{const items=q.items.map(String);const mix=items.map((t,k)=>[hashStr(t+i),k]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);const pick=a?[...a.v]:[];const seq=h("div",{class:"seq"}),pool=h("div",{class:"ord"});
-      const paint=()=>{seq.replaceChildren(...pick.map((k,n)=>h("span",null,`${n+1}. `,items[k])));pool.replaceChildren(...mix.map(k=>{const b=h("button",{type:"button",disabled:!!(a||pick.includes(k))},items[k]);if(!a)b.addEventListener("click",()=>{pick.push(k);if(pick.length===items.length)answer(i,pick,pick.every((x,n)=>x===n));else paint();});return b;}));};paint();
+      const paint=()=>avecMatiere(q.matiere,()=>{seq.replaceChildren(...pick.map((k,n)=>h("span",null,`${n+1}. `,items[k])));pool.replaceChildren(...mix.map(k=>{const b=h("button",{type:"button",disabled:!!(a||pick.includes(k))},items[k]);if(!a)b.addEventListener("click",()=>{pick.push(k);if(pick.length===items.length)answer(i,pick,pick.every((x,n)=>x===n));else paint();});return b;}));});paint();
       box.append(h("p",{class:"muted",style:"font-size:.88rem"},"Touche les étiquettes dans le bon ordre."),pool,seq);if(!a)box.append(h("button",{class:"link",type:"button",onclick:()=>{pick.length=0;paint();}},"Effacer"));else box.append(fb(q,a.ok,a.ok?null:"Bon ordre : "+items.join(" → ")+"."));}
-    return box;}));}
+    return box;})));}
   const reset=h("button",{class:"btn small",type:"button",onclick:()=>{ans={};finished=false;persist();st.textContent="";paintScore();build();}},"Recommencer le test");
   paintScore();build();
   return h("div",null,score,st,root,h("div",{style:"margin-top:10px"},reset));

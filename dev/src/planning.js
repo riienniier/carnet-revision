@@ -91,22 +91,36 @@ function banqueQuestions() {
     if (r.type === "annale") continue;
     const m = matiereDe(r), base = { matiere: m, chapitre: r.chapitre || null, comp: r.competence, titre: r.titre };
     (r.contenu?.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "#" + i, origine: r.type === "chapitre" ? "fiche" : "perso" }));
-    (r.contenu?.enClasse || []).forEach((b, bi) => (b.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "_classe" + bi + "#" + i, origine: "classe", dateCours: b.date || null })));
+    (r.contenu?.enClasse || []).forEach((b, bi) => (b.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "_classe" + bi + "#" + i, origine: "classe", cours: b.titre || null, dateCours: b.date || null })));
   }
   // chapitres dont un cours photographié est en attente (pas encore de questions) : on renforce leur fiche
-  const recents = new Set(cours.filter(c => c.chapitre && (Date.now() - new Date(c.createdAt)) < 21 * 864e5).map(c => c.chapitre));
+  const recents = new Set(cours.filter(c => c.chapitre && coursRecent(c.createdAt)).map(c => c.chapitre));
   out.forEach(x => { if (x.chapitre && recents.has(x.chapitre)) x.coursRecent = true; });
   return out.filter(x => x.q && x.q.q);
+}
+// Les cours du 1er trimestre ont été photographiés d'un coup : leur date est celle de la photo, pas de la leçon.
+const FIN_RATTRAPAGE = "2026-12-22";
+function coursRecent(date) { return !!date && date > FIN_RATTRAPAGE && (Date.now() - new Date(date)) < 21 * 864e5; }
+function chapitresVus() {
+  // un chapitre compte comme vu s'il y a un cours, une copie ou un test fait dessus
+  const vus = new Set();
+  for (const r of mesRevsToutes()) if (r.chapitre && r.type !== "annale" && ((r.contenu?.enClasse || []).length || r.type === "quiz" || r.type === "fiche")) vus.add(r.chapitre);
+  for (const e of S.evals.filter(e => e.eleveId === sid())) if (e.chapitre) vus.add(e.chapitre);
+  for (const c of mesCours()) if (c.chapitre) vus.add(c.chapitre);
+  for (const c of planning().controles || []) if (c.chapitre) vus.add(c.chapitre);
+  for (const r of S.results.filter(r => r.eleveId === sid())) { const rev = S.revs.find(x => x.id === r.revisionId); if (rev?.chapitre) vus.add(rev.chapitre); }
+  return vus;
 }
 function choisirQuestions({ matiere = null, chapitre = null, n = 10 } = {}) {
   const H = historiqueQuestions(), niv = niveauxCompetences(), faibles = chapitresFaibles(), ctl = controlesAVenir(10);
   const demain = matieresDuJour(plusJ(aujourdhui(), 1));
   let pool = banqueQuestions();
   if (matiere) pool = pool.filter(x => x.matiere === matiere);
+  if (!chapitre) { const vus = chapitresVus(), p1 = pool.filter(x => vus.has(x.chapitre)); if (p1.length) pool = p1; }
   if (chapitre) { const p2 = pool.filter(x => x.chapitre === chapitre); if (p2.length >= Math.min(n, 4)) pool = p2; }
   const cand = pool.map(x => {
     const h = H[x.cle]; let w = 1; const why = [];
-    if (x.origine === "classe") { w += 2.5; why.push("classe"); if (x.dateCours && (Date.now() - new Date(x.dateCours)) < 21 * 864e5) w += 1.5; }
+    if (x.origine === "classe") { w += 2.5; why.push("classe"); if (coursRecent(x.dateCours)) w += 1.5; }
     if (x.coursRecent) { w += 1.2; why.push("classe"); }
     if (x.origine === "perso") { w += 1.5; why.push("copie"); }
     if (!h) w += 1; else if (h.dernier === false) { w += 4; why.push("erreur"); } else w = Math.max(0.15, w - 0.6 * h.juste + 0.8 * h.faux);
@@ -130,6 +144,14 @@ function choisirQuestions({ matiere = null, chapitre = null, n = 10 } = {}) {
 /* ---------- Écran Interro adaptée (Réviser → Interro adaptée) ---------- */
 function ouvrirInterro(cfg) { S.interroCfg = { matiere: null, chapitre: null, n: 10, ...cfg }; S.revMode = "interro"; try { localStorage.setItem("cr.revmode", "interro"); } catch (_) {} go("reviser"); }
 function cleInterro(cfg) { return aujourdhui().replace(/-/g, "") + "-" + [cfg.matiere ? ABREV[cfg.matiere] : "tout", cfg.chapitre ? cfg.chapitre.split(":")[1] : "", cfg.n].filter(Boolean).join("-").replace(/[^A-Za-z0-9-]/g, ""); }
+const VERSION_TIRAGE = 2;
+function interroCommencee(key) {
+  const id = sid() + "_adapt-" + key;
+  if (Object.keys(S.progress.find(p => p.id === id)?.answers || {}).length) return true;
+  try { return Object.keys(JSON.parse(localStorage.getItem("cr.p." + id) || "null")?.answers || {}).length > 0; } catch (_) { return false; }
+}
+// D'où vient la question : matière, puis cours ou chapitre
+function sourceQuestion(x) { return [ABREV[x.matiere] || x.matiere, x.cours || x.titre].filter(Boolean).join(" · "); }
 function viewInterro(s, modes) {
   const cfg = S.interroCfg ||= { matiere: null, chapitre: null, n: 10 };
   const head = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Révision personnalisée"), h("h2", null, "Interro adaptée")), modes),
@@ -144,11 +166,13 @@ function viewInterro(s, modes) {
 
   const p = planning(), key = cleInterro(cfg);
   let def = p.interros?.[key];
+  // interro tirée avec les anciennes règles et pas commencée : on la retire au sort
+  if (def && def.v !== VERSION_TIRAGE && !interroCommencee(key)) def = null;
   const corps = h("div", { class: "card" });
   if (!def) {
     const qs = choisirQuestions(cfg);
     if (!qs.length) { corps.append(h("p", { class: "muted" }, "Pas encore de questions pour ce choix. Les fiches et les cours vus en classe en ajouteront.")); return [head, reglages, corps]; }
-    def = { sources: qs.map(x => x.cle), why: qs.map(x => x.why[0] || ""), matiere: cfg.matiere, chapitre: cfg.chapitre, comp: plusFrequent(qs.map(x => x.comp)), createdAt: new Date().toISOString() };
+    def = { v: VERSION_TIRAGE, sources: qs.map(x => x.cle), why: qs.map(x => x.why[0] || ""), matiere: cfg.matiere, chapitre: cfg.chapitre, comp: plusFrequent(qs.map(x => x.comp)), createdAt: new Date().toISOString() };
     // on garde les 40 dernières interros
     majPlanningSilencieux(pl => { pl.interros[key] = def; const ks = Object.keys(pl.interros).sort(); while (ks.length > 40) delete pl.interros[ks.shift()]; });
   }
@@ -158,9 +182,9 @@ function viewInterro(s, modes) {
   const libel = { classe: "vu en classe", erreur: "déjà raté", faible: "point faible", controle: "pour le contrôle", copie: "erreur de copie" };
   corps.append(h("div", { class: "head" }, h("h3", null, (cfg.matiere || "Toutes matières") + (cfg.chapitre ? " · " + cfg.chapitre.split(":")[1] : "") + ` · ${qs.length} questions`),
     h("button", { class: "btn small", type: "button", onclick: () => majPlanning(pl => { delete pl.interros[key]; }) }, "Autres questions")),
-    Object.keys(comptes).length ? h("div", { class: "pourquoi" }, Object.entries(comptes).map(([w, n]) => h("span", { class: "chip c2" }, `${n} ${libel[w] || w}`))) : null,
+    h("div", { class: "pourquoi" }, Object.entries(comptes).map(([w, n]) => h("span", { class: "chip c2" }, `${n} ${libel[w] || w}`))),
     h("div", { class: "muted", style: "font-size:.85rem" }, qs.map((x, i) => (i ? " · " : "") + (i + 1) + ". " + (ABREV[x.matiere] || x.matiere) + (x.chapitre ? " " + x.chapitre.split(":")[1] : "")).join("")),
-    renderQuiz({ id: "adapt-" + key, competence: def.comp, contenu: { questions: qs.map(x => x.q) } }));
+    renderQuiz({ id: "adapt-" + key, competence: def.comp, contenu: { questions: qs.map(x => ({ ...x.q, matiere: x.matiere, source: sourceQuestion(x) })) } }));
   return [head, reglages, corps];
 }
 function plusFrequent(a) { const c = {}; a.forEach(x => x && (c[x] = (c[x] || 0) + 1)); return Object.entries(c).sort((x, y) => y[1] - x[1])[0]?.[0] || null; }

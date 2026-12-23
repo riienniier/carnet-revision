@@ -577,17 +577,17 @@ function renderQuiz(r){
   async function complete(){finished=true;persist();const ok=Object.values(ans).filter(a=>a&&a.ok).length;st.textContent=`Test terminé : ${ok}/${qs.length}. Score enregistré.`;try{await S.db.collection("resultats").add({eleveId:S.studentId,competence:r.competence,revisionId:r.id,score:ok,total:qs.length,date:new Date().toISOString()});}catch(_){st.textContent=`Test terminé : ${ok}/${qs.length}.`;}}
   function answer(i,v,ok){if(ans[i])return;ans[i]={v,ok};persist();paintScore();if(Object.keys(ans).length===qs.length&&!finished)complete();build();}
   function fb(q,ok,extra){return h("p",{class:"fb "+(ok?"ok":"ko")},h("b",null,ok?"Juste. ":"Pas tout à fait. "),extra||null," ",rt(q.explication||""));}
-  function build(){root.replaceChildren(...qs.map((q,i)=>{const a=ans[i];const box=h("div",{class:"q"});const lab={qcm:"Choix multiple",vf:"Vrai ou faux",trou:"Complète",ordre:"Remets dans l'ordre"}[q.type];
-    box.append(h("span",{class:"qtype"},`${i+1} / ${qs.length} · ${lab}`),h("b",null,rt(q.q)));
+  function build(){root.replaceChildren(...qs.map((q,i)=>avecMatiere(q.matiere,()=>{const a=ans[i];const box=h("div",{class:"q"});const lab={qcm:"Choix multiple",vf:"Vrai ou faux",trou:"Complète",ordre:"Remets dans l'ordre"}[q.type];
+    box.append(h("span",{class:"qtype"},`${i+1} / ${qs.length} · ${lab}`),...(q.source?[h("span",{class:"q-src"},q.source)]:[]),...(q.contexte?[h("p",{class:"q-ctx"},h("b",null,"Rappel. "),rt(q.contexte))]:[]),h("b",null,rt(q.q)));
     if(q.type==="qcm"||q.type==="vf"){const opts=q.type==="vf"?["Vrai","Faux"]:q.options.map(String);const good=q.type==="vf"?([true,"true","vrai","Vrai"].includes(q.answer)?0:1):Number(q.answer);
       const o=h("div",{class:"opts"});opts.forEach((t,j)=>{const b=h("button",{type:"button",id:`${r.id}_${i}_${j}`},rt(t));if(a){b.disabled=true;if(j===good)b.classList.add("right");else if(j===a.v)b.classList.add("wrong");}else b.addEventListener("click",()=>answer(i,j,j===good));o.append(b);});box.append(o);
       if(a)box.append(fb(q,a.ok,a.ok?null:h("span",null,"Réponse : ",rt(opts[good]),". ")));}
     else if(q.type==="trou"){const acc=(Array.isArray(q.answer)?q.answer:[q.answer]).map(String);const inp=h("input",{type:"text",id:`${r.id}_${i}_t`,autocomplete:"off",autocapitalize:acc.every(x=>/^[A-Z]{1,4}$/.test(x))?"characters":"off",spellcheck:"false","aria-label":"Ta réponse"});const ok1=()=>{const v=inp.value.trim();if(v)answer(i,v,acc.some(x=>normTxt(x)===normTxt(v)));};inp.addEventListener("keydown",e=>{if(e.key==="Enter")ok1();});
       if(a){inp.value=a.v;inp.disabled=true;}box.append(h("div",{class:"trou"},inp,a?null:h("button",{class:"btn primary",type:"button",onclick:ok1},"Valider")));if(a)box.append(fb(q,a.ok,a.ok?null:h("span",null,"Réponse attendue : ",rt(acc[0]),". ")));}
     else{const items=q.items.map(String);const mix=items.map((t,k)=>[hashStr(t+i),k]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);const pick=a?[...a.v]:[];const seq=h("div",{class:"seq"}),pool=h("div",{class:"ord"});
-      const paint=()=>{seq.replaceChildren(...pick.map((k,n)=>h("span",null,`${n+1}. `,rt(items[k]))));pool.replaceChildren(...mix.map(k=>{const b=h("button",{type:"button",disabled:!!(a||pick.includes(k))},rt(items[k]));if(!a)b.addEventListener("click",()=>{pick.push(k);if(pick.length===items.length)answer(i,pick,pick.every((x,n)=>x===n));else paint();});return b;}));};paint();
+      const paint=()=>avecMatiere(q.matiere,()=>{seq.replaceChildren(...pick.map((k,n)=>h("span",null,`${n+1}. `,rt(items[k]))));pool.replaceChildren(...mix.map(k=>{const b=h("button",{type:"button",disabled:!!(a||pick.includes(k))},rt(items[k]));if(!a)b.addEventListener("click",()=>{pick.push(k);if(pick.length===items.length)answer(i,pick,pick.every((x,n)=>x===n));else paint();});return b;}));});paint();
       box.append(h("p",{class:"muted",style:"font-size:.88rem"},"Touche les étiquettes dans le bon ordre."),pool,seq);if(!a)box.append(h("button",{class:"link",type:"button",onclick:()=>{pick.length=0;paint();}},"Effacer"));else box.append(fb(q,a.ok,a.ok?null:"Bon ordre : "+items.join(" → ")+"."));}
-    return box;}));}
+    return box;})));}
   const reset=h("button",{class:"btn small",type:"button",onclick:()=>{ans={};finished=false;persist();st.textContent="";paintScore();build();}},"Recommencer le test");
   paintScore();build();
   return h("div",null,score,st,root,h("div",{style:"margin-top:10px"},reset));
@@ -1582,22 +1582,36 @@ function banqueQuestions() {
     if (r.type === "annale") continue;
     const m = matiereDe(r), base = { matiere: m, chapitre: r.chapitre || null, comp: r.competence, titre: r.titre };
     (r.contenu?.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "#" + i, origine: r.type === "chapitre" ? "fiche" : "perso" }));
-    (r.contenu?.enClasse || []).forEach((b, bi) => (b.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "_classe" + bi + "#" + i, origine: "classe", dateCours: b.date || null })));
+    (r.contenu?.enClasse || []).forEach((b, bi) => (b.questions || []).forEach((q, i) => out.push({ ...base, q, cle: r.id + "_classe" + bi + "#" + i, origine: "classe", cours: b.titre || null, dateCours: b.date || null })));
   }
   // chapitres dont un cours photographié est en attente (pas encore de questions) : on renforce leur fiche
-  const recents = new Set(cours.filter(c => c.chapitre && (Date.now() - new Date(c.createdAt)) < 21 * 864e5).map(c => c.chapitre));
+  const recents = new Set(cours.filter(c => c.chapitre && coursRecent(c.createdAt)).map(c => c.chapitre));
   out.forEach(x => { if (x.chapitre && recents.has(x.chapitre)) x.coursRecent = true; });
   return out.filter(x => x.q && x.q.q);
+}
+// Les cours du 1er trimestre ont été photographiés d'un coup : leur date est celle de la photo, pas de la leçon.
+const FIN_RATTRAPAGE = "2026-12-22";
+function coursRecent(date) { return !!date && date > FIN_RATTRAPAGE && (Date.now() - new Date(date)) < 21 * 864e5; }
+function chapitresVus() {
+  // un chapitre compte comme vu s'il y a un cours, une copie ou un test fait dessus
+  const vus = new Set();
+  for (const r of mesRevsToutes()) if (r.chapitre && r.type !== "annale" && ((r.contenu?.enClasse || []).length || r.type === "quiz" || r.type === "fiche")) vus.add(r.chapitre);
+  for (const e of S.evals.filter(e => e.eleveId === sid())) if (e.chapitre) vus.add(e.chapitre);
+  for (const c of mesCours()) if (c.chapitre) vus.add(c.chapitre);
+  for (const c of planning().controles || []) if (c.chapitre) vus.add(c.chapitre);
+  for (const r of S.results.filter(r => r.eleveId === sid())) { const rev = S.revs.find(x => x.id === r.revisionId); if (rev?.chapitre) vus.add(rev.chapitre); }
+  return vus;
 }
 function choisirQuestions({ matiere = null, chapitre = null, n = 10 } = {}) {
   const H = historiqueQuestions(), niv = niveauxCompetences(), faibles = chapitresFaibles(), ctl = controlesAVenir(10);
   const demain = matieresDuJour(plusJ(aujourdhui(), 1));
   let pool = banqueQuestions();
   if (matiere) pool = pool.filter(x => x.matiere === matiere);
+  if (!chapitre) { const vus = chapitresVus(), p1 = pool.filter(x => vus.has(x.chapitre)); if (p1.length) pool = p1; }
   if (chapitre) { const p2 = pool.filter(x => x.chapitre === chapitre); if (p2.length >= Math.min(n, 4)) pool = p2; }
   const cand = pool.map(x => {
     const h = H[x.cle]; let w = 1; const why = [];
-    if (x.origine === "classe") { w += 2.5; why.push("classe"); if (x.dateCours && (Date.now() - new Date(x.dateCours)) < 21 * 864e5) w += 1.5; }
+    if (x.origine === "classe") { w += 2.5; why.push("classe"); if (coursRecent(x.dateCours)) w += 1.5; }
     if (x.coursRecent) { w += 1.2; why.push("classe"); }
     if (x.origine === "perso") { w += 1.5; why.push("copie"); }
     if (!h) w += 1; else if (h.dernier === false) { w += 4; why.push("erreur"); } else w = Math.max(0.15, w - 0.6 * h.juste + 0.8 * h.faux);
@@ -1621,6 +1635,14 @@ function choisirQuestions({ matiere = null, chapitre = null, n = 10 } = {}) {
 /* ---------- Écran Interro adaptée (Réviser → Interro adaptée) ---------- */
 function ouvrirInterro(cfg) { S.interroCfg = { matiere: null, chapitre: null, n: 10, ...cfg }; S.revMode = "interro"; try { localStorage.setItem("cr.revmode", "interro"); } catch (_) {} go("reviser"); }
 function cleInterro(cfg) { return aujourdhui().replace(/-/g, "") + "-" + [cfg.matiere ? ABREV[cfg.matiere] : "tout", cfg.chapitre ? cfg.chapitre.split(":")[1] : "", cfg.n].filter(Boolean).join("-").replace(/[^A-Za-z0-9-]/g, ""); }
+const VERSION_TIRAGE = 2;
+function interroCommencee(key) {
+  const id = sid() + "_adapt-" + key;
+  if (Object.keys(S.progress.find(p => p.id === id)?.answers || {}).length) return true;
+  try { return Object.keys(JSON.parse(localStorage.getItem("cr.p." + id) || "null")?.answers || {}).length > 0; } catch (_) { return false; }
+}
+// D'où vient la question : matière, puis cours ou chapitre
+function sourceQuestion(x) { return [ABREV[x.matiere] || x.matiere, x.cours || x.titre].filter(Boolean).join(" · "); }
 function viewInterro(s, modes) {
   const cfg = S.interroCfg ||= { matiere: null, chapitre: null, n: 10 };
   const head = h("section", null, h("div", { class: "head" }, h("div", null, h("span", { class: "eyebrow" }, "Révision personnalisée"), h("h2", null, "Interro adaptée")), modes),
@@ -1635,11 +1657,13 @@ function viewInterro(s, modes) {
 
   const p = planning(), key = cleInterro(cfg);
   let def = p.interros?.[key];
+  // interro tirée avec les anciennes règles et pas commencée : on la retire au sort
+  if (def && def.v !== VERSION_TIRAGE && !interroCommencee(key)) def = null;
   const corps = h("div", { class: "card" });
   if (!def) {
     const qs = choisirQuestions(cfg);
     if (!qs.length) { corps.append(h("p", { class: "muted" }, "Pas encore de questions pour ce choix. Les fiches et les cours vus en classe en ajouteront.")); return [head, reglages, corps]; }
-    def = { sources: qs.map(x => x.cle), why: qs.map(x => x.why[0] || ""), matiere: cfg.matiere, chapitre: cfg.chapitre, comp: plusFrequent(qs.map(x => x.comp)), createdAt: new Date().toISOString() };
+    def = { v: VERSION_TIRAGE, sources: qs.map(x => x.cle), why: qs.map(x => x.why[0] || ""), matiere: cfg.matiere, chapitre: cfg.chapitre, comp: plusFrequent(qs.map(x => x.comp)), createdAt: new Date().toISOString() };
     // on garde les 40 dernières interros
     majPlanningSilencieux(pl => { pl.interros[key] = def; const ks = Object.keys(pl.interros).sort(); while (ks.length > 40) delete pl.interros[ks.shift()]; });
   }
@@ -1649,9 +1673,9 @@ function viewInterro(s, modes) {
   const libel = { classe: "vu en classe", erreur: "déjà raté", faible: "point faible", controle: "pour le contrôle", copie: "erreur de copie" };
   corps.append(h("div", { class: "head" }, h("h3", null, (cfg.matiere || "Toutes matières") + (cfg.chapitre ? " · " + cfg.chapitre.split(":")[1] : "") + ` · ${qs.length} questions`),
     h("button", { class: "btn small", type: "button", onclick: () => majPlanning(pl => { delete pl.interros[key]; }) }, "Autres questions")),
-    Object.keys(comptes).length ? h("div", { class: "pourquoi" }, Object.entries(comptes).map(([w, n]) => h("span", { class: "chip c2" }, `${n} ${libel[w] || w}`))) : null,
+    h("div", { class: "pourquoi" }, Object.entries(comptes).map(([w, n]) => h("span", { class: "chip c2" }, `${n} ${libel[w] || w}`))),
     h("div", { class: "muted", style: "font-size:.85rem" }, qs.map((x, i) => (i ? " · " : "") + (i + 1) + ". " + (ABREV[x.matiere] || x.matiere) + (x.chapitre ? " " + x.chapitre.split(":")[1] : "")).join("")),
-    renderQuiz({ id: "adapt-" + key, competence: def.comp, contenu: { questions: qs.map(x => x.q) } }));
+    renderQuiz({ id: "adapt-" + key, competence: def.comp, contenu: { questions: qs.map(x => ({ ...x.q, matiere: x.matiere, source: sourceQuestion(x) })) } }));
   return [head, reglages, corps];
 }
 function plusFrequent(a) { const c = {}; a.forEach(x => x && (c[x] = (c[x] || 0) + 1)); return Object.entries(c).sort((x, y) => y[1] - x[1])[0]?.[0] || null; }
@@ -2717,13 +2741,13 @@ function mathTexte(s) {
       if (fin > 0) { pousse(h("span", { class: "rac", "aria-label": "racine carrée de " + dedans }, h("span", { class: "rac-s", "aria-hidden": "true" }, "√"), h("span", { class: "rac-c" }, mathNoeuds(dedans)))); i = fin; continue; }
     }
     if (s.startsWith("___", i)) { while (s[i] === "_") i++; pousse(h("span", { class: "m-trou", "aria-label": "à compléter" })); continue; }
-    if (/[a-zαπ]/.test(c) && !LANGUES.includes(S.matiere)) {
+    if (/[a-zαπ]/.test(c) && !LANGUES.includes(matiereAffichee())) {
       const lettre = x => x && /[\p{L}'’]/u.test(x) && !cExpo.includes(x);
       const m = /^(?:ax|ab|ac|ad|bc|bd|ka|kb|πr|[a-zαπ])/.exec(s.slice(i))[0], suite = s[i + m.length], mot = lettre(s[i - 1]) || lettre(suite) ? (lettre(s[i - 1]) || lettre(s[i + 1]) ? null : c) : m;
       if (mot) {
         const ap = s.slice(i + mot.length).trimStart()[0] || "", av = s.slice(0, i).trimEnd().slice(-1), unite = /\d $/.test(s.slice(0, i)) || s[i - 1] === "/" || s[i + mot.length] === "/" || (mot === "m" && /[²³]/.test(suite || " "));
         const voisin = /[+−×=÷<>≤≥≠≈)^]/.test(ap) || (ap === "(" && !(mot === "a" && /\p{L}/u.test(av))) || (cExpo + cIndi).includes(ap || "?") || /[+−×=÷(√\d]/.test(av);
-        if (!unite && (voisin || (s.length === mot.length && /Math|Phys/.test(S.matiere)))) { pousse(h("i", { class: "mv" }, mot)); i += mot.length; continue; }
+        if (!unite && (voisin || (s.length === mot.length && /Math|Phys/.test(matiereAffichee())))) { pousse(h("i", { class: "mv" }, mot)); i += mot.length; continue; }
       }
     }
     t += c; i++;
@@ -2739,10 +2763,25 @@ function mathNoeuds(s) {
 }
 function enMath(s) {
   if (!/[/√=×_⁰¹²³⁴-⁹ⁿ₀-₉]/.test(s) && s.length !== 1) return [s];
-  if (LANGUES.includes(S.matiere) && !/[\d=√]|___/.test(s)) return [s];
+  if (LANGUES.includes(matiereAffichee()) && !/[\d=√]|___/.test(s)) return [s];
   try { return mathNoeuds(lettresCapitales(s)); } catch (_) { return [s]; }
 }
-function rt(s) { return String(s ?? "").split("**").flatMap((p, i) => i % 2 ? [h("b", null, enMath(p))] : enMath(p)); }
+// Une interro mélange les matières : chaque question s'affiche avec les règles de la sienne
+let MATIERE_Q = null;
+function matiereAffichee() { return MATIERE_Q || S.matiere; }
+function avecMatiere(m, fn) { const avant = MATIERE_Q; MATIERE_Q = m || avant; try { return fn(); } finally { MATIERE_Q = avant; } }
+// Force notée F acteur/receveur : la barre n'est pas une fraction, « acteur / receveur » s'écrit en indice
+const RE_FORCE = /(?<![\p{L}\d])F ((?:___|[\p{L}'’]+)\/[\p{L}'’]+)/gu;
+function avecForces(s) {
+  const out = []; let d = 0;
+  for (const m of s.matchAll(RE_FORCE)) {
+    const [acteur, receveur] = m[1].split("/"), trou = acteur === "___";
+    out.push(...enMath(s.slice(d, m.index)), h("span", { class: "force", role: "math", "aria-label": `force exercée par ${trou ? "… (à compléter)" : acteur} sur ${receveur}` }, h("i", null, "F"), h("sub", null, trou ? h("span", { class: "m-trou" }) : acteur, " / ", receveur)));
+    d = m.index + m[0].length;
+  }
+  return d ? [...out, ...(d < s.length ? enMath(s.slice(d)) : [])] : enMath(s);
+}
+function rt(s) { return String(s ?? "").split("**").flatMap((p, i) => i % 2 ? [h("b", null, avecForces(p))] : avecForces(p)); }
 
 /* ---------- Fiche de mathématiques : formules en grand, calculs posés ligne à ligne ---------- */
 function estFormule(p) {

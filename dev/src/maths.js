@@ -72,13 +72,13 @@ function mathTexte(s) {
       if (fin > 0) { pousse(h("span", { class: "rac", "aria-label": "racine carrée de " + dedans }, h("span", { class: "rac-s", "aria-hidden": "true" }, "√"), h("span", { class: "rac-c" }, mathNoeuds(dedans)))); i = fin; continue; }
     }
     if (s.startsWith("___", i)) { while (s[i] === "_") i++; pousse(h("span", { class: "m-trou", "aria-label": "à compléter" })); continue; }
-    if (/[a-zαπ]/.test(c) && !LANGUES.includes(S.matiere)) {
+    if (/[a-zαπ]/.test(c) && !LANGUES.includes(matiereAffichee())) {
       const lettre = x => x && /[\p{L}'’]/u.test(x) && !cExpo.includes(x);
       const m = /^(?:ax|ab|ac|ad|bc|bd|ka|kb|πr|[a-zαπ])/.exec(s.slice(i))[0], suite = s[i + m.length], mot = lettre(s[i - 1]) || lettre(suite) ? (lettre(s[i - 1]) || lettre(s[i + 1]) ? null : c) : m;
       if (mot) {
         const ap = s.slice(i + mot.length).trimStart()[0] || "", av = s.slice(0, i).trimEnd().slice(-1), unite = /\d $/.test(s.slice(0, i)) || s[i - 1] === "/" || s[i + mot.length] === "/" || (mot === "m" && /[²³]/.test(suite || " "));
         const voisin = /[+−×=÷<>≤≥≠≈)^]/.test(ap) || (ap === "(" && !(mot === "a" && /\p{L}/u.test(av))) || (cExpo + cIndi).includes(ap || "?") || /[+−×=÷(√\d]/.test(av);
-        if (!unite && (voisin || (s.length === mot.length && /Math|Phys/.test(S.matiere)))) { pousse(h("i", { class: "mv" }, mot)); i += mot.length; continue; }
+        if (!unite && (voisin || (s.length === mot.length && /Math|Phys/.test(matiereAffichee())))) { pousse(h("i", { class: "mv" }, mot)); i += mot.length; continue; }
       }
     }
     t += c; i++;
@@ -94,10 +94,25 @@ function mathNoeuds(s) {
 }
 function enMath(s) {
   if (!/[/√=×_⁰¹²³⁴-⁹ⁿ₀-₉]/.test(s) && s.length !== 1) return [s];
-  if (LANGUES.includes(S.matiere) && !/[\d=√]|___/.test(s)) return [s];
+  if (LANGUES.includes(matiereAffichee()) && !/[\d=√]|___/.test(s)) return [s];
   try { return mathNoeuds(lettresCapitales(s)); } catch (_) { return [s]; }
 }
-function rt(s) { return String(s ?? "").split("**").flatMap((p, i) => i % 2 ? [h("b", null, enMath(p))] : enMath(p)); }
+// Une interro mélange les matières : chaque question s'affiche avec les règles de la sienne
+let MATIERE_Q = null;
+function matiereAffichee() { return MATIERE_Q || S.matiere; }
+function avecMatiere(m, fn) { const avant = MATIERE_Q; MATIERE_Q = m || avant; try { return fn(); } finally { MATIERE_Q = avant; } }
+// Force notée F acteur/receveur : la barre n'est pas une fraction, « acteur / receveur » s'écrit en indice
+const RE_FORCE = /(?<![\p{L}\d])F ((?:___|[\p{L}'’]+)\/[\p{L}'’]+)/gu;
+function avecForces(s) {
+  const out = []; let d = 0;
+  for (const m of s.matchAll(RE_FORCE)) {
+    const [acteur, receveur] = m[1].split("/"), trou = acteur === "___";
+    out.push(...enMath(s.slice(d, m.index)), h("span", { class: "force", role: "math", "aria-label": `force exercée par ${trou ? "… (à compléter)" : acteur} sur ${receveur}` }, h("i", null, "F"), h("sub", null, trou ? h("span", { class: "m-trou" }) : acteur, " / ", receveur)));
+    d = m.index + m[0].length;
+  }
+  return d ? [...out, ...(d < s.length ? enMath(s.slice(d)) : [])] : enMath(s);
+}
+function rt(s) { return String(s ?? "").split("**").flatMap((p, i) => i % 2 ? [h("b", null, avecForces(p))] : avecForces(p)); }
 
 /* ---------- Fiche de mathématiques : formules en grand, calculs posés ligne à ligne ---------- */
 function estFormule(p) {
