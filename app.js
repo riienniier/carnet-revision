@@ -1732,6 +1732,16 @@ function cartesSemaine(lundi) {
 }
 function ordreType(c) { return ["ctl-jour", "ctl-test", "ctl-interro", "ctl-relire", "prep", "interro", "dictee", "faible", "brevet", "prepa", "pix", "pix-interro", "pix-memo", "ia", "conv", "photos", "ctl-copie", "perso"].indexOf(c.type); }
 
+/* Ouvre une fiche, un test ou un sujet enregistré (liens des tâches du planning, 30/12/2026) */
+function ouvrirRevision(id) {
+  const r = (S.revs || []).find(x => x.id === id && x.eleveId === sid());
+  if (!r) { alert("Ce contenu n'est pas encore chargé : rouvre l'application."); return; }
+  const m = r.matiere || COMP[r.competence]?.mat || "Français";
+  S.matiere = m; try { localStorage.setItem("cr.matiere", m); } catch (_) {}
+  if (r.type === "annale") { S.revMode = "brevet"; go("reviser", r.id); return; }
+  S.revMode = "perso"; try { localStorage.setItem("cr.revmode", "perso"); } catch (_) {}
+  openRev = r.id; go("reviser", r.competence);
+}
 function ouvrirFiche(chapitre) { const [m] = chapitre.split(":"); S.matiere = m; try { localStorage.setItem("cr.matiere", m); } catch (_) {} S.revMode = "prog"; go("reviser", chapitre); }
 function actionsCarte(c) {
   const b = (t, fn, cls = "btn small") => h("button", { class: cls, type: "button", onclick: fn }, t);
@@ -1752,6 +1762,7 @@ function actionsCarte(c) {
     case "pix-memo": return [b("Fiche mémo", () => go("numerique", "memo"), "btn small primary")];
     case "recre": return [b("Jouer", () => { PARTIE = null; go("recre", c.jeu); }, "btn small primary")];
     case "conv": return [b("Commencer", () => ouvrirConversation(c.langue, c.scene), "btn small primary")];
+    case "perso": return (c.liens || []).map((l, i) => b(l.t, () => l.interro ? ouvrirInterro({ matiere: l.interro, n: l.n || 10 }) : ouvrirRevision(l.id), i ? "btn small" : "btn small primary"));
     default: return [];
   }
 }
