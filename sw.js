@@ -1,5 +1,5 @@
 // Garde l'application disponible même sans réseau. Les données (Supabase) ne passent jamais par ce cache.
-const VERSION = "carnet-v24";
+const VERSION = "carnet-v25";
 const COQUILLE = ["./", "index.html", "app.css", "app.js", "donnees/cartes.json", "vendor/supabase.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png"];
 

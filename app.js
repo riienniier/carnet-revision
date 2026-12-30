@@ -875,7 +875,7 @@ const CATS = {
   ponct: { label: "Ponctuation et majuscules", tip: "Écoute bien les signes dictés. Majuscule après un point et aux noms propres.", fiche: "F15" },
   oubli: { label: "Mots oubliés ou en trop", tip: "Relis ta dictée en suivant le texte avec ton doigt pendant la relecture : chaque mot entendu doit être écrit une fois.", fiche: "F15" }
 };
-const NIVEAUX = ["", "Découverte", "Facile", "Brevet", "Brevet +", "Expert"];
+const NIVEAUX = ["", "Découverte", "Vers le brevet", "Brevet", "Brevet +", "Expert"];
 const HOMO = [
   ["a", "à", "as"], ["et", "est", "es", "ai", "ait"], ["son", "sont"], ["on", "ont", "on n'"], ["ces", "ses", "c'est", "s'est", "sait", "sais"],
   ["ce", "se", "ceux"], ["ou", "où"], ["la", "là", "l'a", "l'as"], ["leur", "leurs"], ["quel", "quelle", "quels", "quelles", "qu'elle", "qu'elles"],
@@ -974,23 +974,40 @@ function dire(txt, vitesse = 0.85) {
 const pause = ms => new Promise(r => setTimeout(r, ms));
 function lireReglage(k, def) { try { return localStorage.getItem(k) || def; } catch (_) { return def; } }
 function ecrireReglage(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+/* Découpe en groupes de souffle : à chaque signe de ponctuation, puis, si le passage est long,
+   avant un mot qui ouvre un groupe (« qui », « dans », « et »…), jamais entre un déterminant et son nom. */
+const COUPE_FORTE = /^(et|ou|mais|car|donc|ni|comme|quand|si|puis|pour|dans|sur|sous|par|avec|sans|devant|après|avant|vers|chez|depuis|contre|lorsqu.*|puisqu.*|jusqu.*|parce|que|qu'.*|qui|dont|où)$/i;
+const COUPE_FAIBLE = /^(de|du|des|d'.*|à|au|aux|en)$/i;
+const MOT_LIE = /^(le|la|les|un|une|des|du|de|au|aux|à|en|ce|cet|cette|ces|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|nos|votre|vos|leur|leurs|et|ou|mais|que|qui|dont|où|dans|sur|sous|par|avec|sans|pour|comme|si|plus|très|tout|toute|tous|toutes|ne|se|me|te|je|tu|il|elle|on|nous|vous|ils|elles|y|a|ai|as|ont|est|sont|était|étaient|avait|avaient|quelque|chaque|aucun|aucune|parce|jusqu'à)$/i;
+function couperPassage(mots) {
+  const n = mots.length; if (n <= 8) return [mots.join(" ")];
+  const best = [0], prec = [0];
+  for (let i = 1; i <= n; i++) {
+    best[i] = Infinity;
+    for (let j = Math.max(0, i - 9); j <= i - 3; j++) {
+      if (best[j] === Infinity) continue;
+      let c = best[j] + Math.pow(i - j - 6, 2) * 0.4;
+      if (i < n) c += (COUPE_FORTE.test(mots[i]) ? 0 : COUPE_FAIBLE.test(mots[i]) ? 2 : 5) + (MOT_LIE.test(mots[i - 1]) ? 12 : 0);
+      if (c < best[i]) { best[i] = c; prec[i] = j; }
+    }
+  }
+  const out = []; for (let i = n; i > 0; i = prec[i]) out.unshift(mots.slice(prec[i], i).join(" "));
+  return out;
+}
 function groupes(texte) {
-  // Découpe en groupes de souffle : à chaque ponctuation, ou tous les 7 mots environ
-  const out = []; let cur = [];
-  const parts = normDict(texte).replace(/\s+/g, " ").trim().split(" ");
-  parts.forEach(w => {
-    cur.push(w);
-    const nbMots = cur.length, fin = /[.,;:!?]$/.test(w);
-    if (fin || nbMots >= 7) { out.push(cur.join(" ")); cur = []; }
-  });
-  if (cur.length) out.push(cur.join(" "));
-  // Évite les groupes d'un seul petit mot
-  return out.reduce((a, g) => { if (a.length && g.split(" ").length === 1 && !/[.!?]$/.test(a[a.length - 1])) a[a.length - 1] += " " + g; else a.push(g); return a; }, []);
+  const out = [], mots = normDict(texte).replace(/\s+([.,;:!?])/g, "$1").replace(/\s+/g, " ").trim().split(" "); let cur = [];
+  mots.forEach(w => { cur.push(w); if (/[.,;:!?]$/.test(w)) { out.push(...couperPassage(cur)); cur = []; } });
+  if (cur.length) out.push(...couperPassage(cur));
+  // Réunit les passages très courts d'une même phrase
+  const nb = g => g.split(" ").length;
+  return out.reduce((a, g) => { const p = a[a.length - 1]; if (p && /[,;:]$/.test(p) && (nb(g) <= 2 || nb(p) <= 2) && nb(p) + nb(g) <= 7) a[a.length - 1] = p + " " + g; else a.push(g); return a; }, []);
 }
 async function direGroupe(g, vitesse, ok = () => true) {
-  const m = g.match(/^(.*?)\s*([,;:.!?])$/), corps = m ? m[1] : g, signe = m ? m[2] : "";
-  if (!ok()) return; await dire(corps + (signe && ".!?".includes(signe) ? signe : ""), vitesse);
-  if (signe && ok()) { await pause(350); if (ok()) await dire(PONCT[signe], vitesse); }
+  for (const bout of g.split(/(?<=[,;:.!?])\s+/)) {
+    const m = bout.match(/^(.*?)\s*([,;:.!?])$/), corps = m ? m[1] : bout, signe = m ? m[2] : "";
+    if (!ok()) return; await dire(corps + (signe && ".!?".includes(signe) ? signe : ""), vitesse);
+    if (signe && ok()) { await pause(350); if (ok()) await dire(PONCT[signe], vitesse); }
+  }
 }
 function aDicter(groupe) {
   return groupe.replace(/\s*([,;:.!?])/g, (m, p) => ", " + PONCT[p] + ",").replace(/,\s*$/, "");
@@ -1079,6 +1096,7 @@ function listeDictees(prof) {
   return h("div", { class: "grid g2" }, mesDictees().map(d => h("button", { class: "card row-btn", type: "button", style: "text-align:left;display:flex;flex-direction:column;gap:6px", onclick: () => go("dictee", "d:" + d.id) },
     h("span", { class: "eyebrow" }, `Niveau ${d.niveau} · ${NIVEAUX[d.niveau]}`), h("b", null, d.titre),
     h("span", { class: "muted" }, `${d.auteur}, ${d.oeuvre}${d.annee ? " (" + d.annee + ")" : ""}`),
+    d.theme ? h("span", { class: "muted", style: "font-size:.85rem" }, `Thème du programme : ${d.theme}`) : null,
     h("span", { class: "muted", style: "font-size:.85rem" }, (d.notions || []).map(c => (CATS[c] || {}).label?.split(" (")[0]).filter(Boolean).join(" · ")),
     best[d.id] != null ? h("span", { class: "chip " + (best[d.id] >= 8 ? "c3" : best[d.id] >= 5 ? "c2" : "c0") }, `Meilleure note : ${fmt(best[d.id])} / 10`) : h("span", { class: "chip cn" }, "Pas encore faite"))));
 }
@@ -1089,7 +1107,7 @@ function seanceDictee(d, prof) {
   const etat = h("p", { class: "save muted" }, sauv && sauv.texte && !sauv.corrige ? "Tu reprends ta dictée là où tu t'étais arrêté." : "");
   let tmr = null;
   ta.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(async () => { const ok = await saveProgres("dd_" + d.id, { texte: ta.value, corrige: false }); etat.textContent = ok ? "Enregistré automatiquement" : "Hors connexion : ta dictée est gardée sur cet appareil."; }, 3000); });
-  const gs = groupes(d.texte); let idx = 0, enCours = false, run = 0;
+  const gs = Array.isArray(d.groupes) && d.groupes.length ? d.groupes : groupes(d.texte); let idx = 0, enCours = false, run = 0;
   let vitesse = Number(lireReglage("cr.vitesse", "0.9")), attente = Number(lireReglage("cr.attente", "1"));
   const debut = []; // heure de début de lecture de chaque groupe
   const pos = h("span", { class: "num" }, `Groupe 1 / ${gs.length}`);
@@ -1135,8 +1153,8 @@ function seanceDictee(d, prof) {
   // Texte pour le parent : il lit lui-même, puis cache le texte
   const texteParent = h("div", { class: "blk doc", hidden: true },
     h("span", { class: "eyebrow" }, "Texte de la dictée · pour le parent"),
-    h("p", { class: "muted", style: "font-size:.85rem" }, "Lis chaque groupe deux fois, en annonçant la ponctuation. Cache le texte avant que Raphaël écrive."),
-    h("ol", { class: "ul", style: "font-size:1.25rem;line-height:1.8" }, gs.map(g => h("li", null, g))));
+    h("p", { class: "muted", style: "font-size:.85rem" }, "Lis d'abord le texte en entier. Dicte ensuite en t'arrêtant à chaque barre bleue, deux fois par groupe, en annonçant la ponctuation. Cache le texte avant que Raphaël écrive."),
+    h("p", { class: "dict-texte" }, gs.flatMap((g, i) => (i ? [h("span", { class: "dict-barre", "aria-hidden": "true" }, " / ")] : []).concat(g.replace(/\s*([;:!?])/g, "\u00a0$1")))));
   const btnTexte = h("button", { class: "btn small", type: "button", onclick: () => {
     if (texteParent.hidden) { if (!confirm("Afficher le texte de la dictée ? Raphaël ne doit pas le voir pendant qu'il écrit.")) return; arreter(); texteParent.hidden = false; ta.hidden = true; btnTexte.textContent = "🙈 Cacher le texte"; }
     else { texteParent.hidden = true; ta.hidden = false; btnTexte.textContent = "👁 Afficher le texte (parent)"; ta.focus(); }
