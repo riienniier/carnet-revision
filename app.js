@@ -951,10 +951,16 @@ function corrigerDictee(d, tape) {
 
 /* Voix de synthèse */
 let VOIX = null;
+function voixFrListe() {
+  const vs = ((window.speechSynthesis && speechSynthesis.getVoices()) || []).filter(v => /^fr/i.test(v.lang));
+  // Les voix « naturelles » ou en ligne sont plus fluides que les voix de base
+  const score = v => (/natural|neural|online|premium|enhanced|amélioré/i.test(v.name) ? 4 : 0) + (v.lang === "fr-FR" ? 2 : 0) + (/google/i.test(v.name) ? 1 : 0) + (v.localService === false ? 1 : 0);
+  return vs.sort((a, b) => score(b) - score(a));
+}
 function voixFr() {
   if (VOIX) return VOIX;
-  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-  VOIX = vs.find(v => v.lang === "fr-FR" && /google/i.test(v.name)) || vs.find(v => v.lang === "fr-FR") || vs.find(v => /^fr/i.test(v.lang)) || null;
+  const vs = voixFrListe(); let nom = null; try { nom = localStorage.getItem("cr.voix"); } catch (_) {}
+  VOIX = (nom && vs.find(v => v.name === nom)) || vs[0] || null;
   return VOIX;
 }
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { VOIX = null; voixFr(); };
@@ -966,6 +972,8 @@ function dire(txt, vitesse = 0.85) {
   });
 }
 const pause = ms => new Promise(r => setTimeout(r, ms));
+function lireReglage(k, def) { try { return localStorage.getItem(k) || def; } catch (_) { return def; } }
+function ecrireReglage(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 function groupes(texte) {
   // Découpe en groupes de souffle : à chaque ponctuation, ou tous les 7 mots environ
   const out = []; let cur = [];
@@ -978,6 +986,11 @@ function groupes(texte) {
   if (cur.length) out.push(cur.join(" "));
   // Évite les groupes d'un seul petit mot
   return out.reduce((a, g) => { if (a.length && g.split(" ").length === 1 && !/[.!?]$/.test(a[a.length - 1])) a[a.length - 1] += " " + g; else a.push(g); return a; }, []);
+}
+async function direGroupe(g, vitesse, ok = () => true) {
+  const m = g.match(/^(.*?)\s*([,;:.!?])$/), corps = m ? m[1] : g, signe = m ? m[2] : "";
+  if (!ok()) return; await dire(corps + (signe && ".!?".includes(signe) ? signe : ""), vitesse);
+  if (signe && ok()) { await pause(350); if (ok()) await dire(PONCT[signe], vitesse); }
 }
 function aDicter(groupe) {
   return groupe.replace(/\s*([,;:.!?])/g, (m, p) => ", " + PONCT[p] + ",").replace(/,\s*$/, "");
@@ -1056,7 +1069,7 @@ function viewDictee() {
       prof.pieges.length ? h("button", { class: "btn", type: "button", onclick: () => go("dictee", "pieges") }, `Échauffement : ${prof.pieges.length} mot${prof.pieges.length > 1 ? "s" : ""} piège${prof.pieges.length > 1 ? "s" : ""}`) : null)),
     h("div", { class: "card" }, h("h3", null, "Comment ça marche"), h("ol", { class: "ul" },
       h("li", null, "Écoute d'abord le texte en entier, sans écrire."),
-      h("li", null, "Lance la dictée : chaque groupe de mots est lu deux fois, avec la ponctuation. Tu peux faire répéter."),
+      h("li", null, "Lance la dictée : chaque groupe de mots est lu deux fois, puis la ponctuation est annoncée. « ⏪ 10 s » revient en arrière, « ↺ Répéter » relit le groupe. Tu peux choisir la voix, la vitesse et le temps pour écrire."),
       h("li", null, "Écoute la relecture finale et corrige ta copie."),
       h("li", null, "Touche « Corriger » : note sur 10 comme au brevet (−0,5 par faute, −0,25 pour la ponctuation), fautes expliquées, et la prochaine dictée s'adapte à tes erreurs.")),
       h("p", { class: "muted", style: "font-size:.88rem" }, "Astuce : désactive la correction automatique du clavier de la tablette (Paramètres → Clavier), sinon elle corrige à ta place."))];
@@ -1076,34 +1089,72 @@ function seanceDictee(d, prof) {
   const etat = h("p", { class: "save muted" }, sauv && sauv.texte && !sauv.corrige ? "Tu reprends ta dictée là où tu t'étais arrêté." : "");
   let tmr = null;
   ta.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(async () => { const ok = await saveProgres("dd_" + d.id, { texte: ta.value, corrige: false }); etat.textContent = ok ? "Enregistré automatiquement" : "Hors connexion : ta dictée est gardée sur cet appareil."; }, 3000); });
-  const gs = groupes(d.texte); let idx = 0, enCours = false, vitesse = 0.8;
+  const gs = groupes(d.texte); let idx = 0, enCours = false, run = 0;
+  let vitesse = Number(lireReglage("cr.vitesse", "0.9")), attente = Number(lireReglage("cr.attente", "1"));
+  const debut = []; // heure de début de lecture de chaque groupe
   const pos = h("span", { class: "num" }, `Groupe 1 / ${gs.length}`);
   const bar = h("div", { class: "dict-fill", style: "width:0%" });
   const majPos = () => { pos.textContent = `Groupe ${Math.min(idx + 1, gs.length)} / ${gs.length}`; bar.style.width = (idx / gs.length * 100) + "%"; };
-  async function lireGroupe(i) { await dire(aDicter(gs[i]), vitesse); await pause(900); await dire(aDicter(gs[i]), vitesse); }
+  async function lireGroupe(i, ok) { debut[i] = Date.now(); await direGroupe(gs[i], vitesse, ok); if (!ok()) return; await pause(900); if (ok()) await direGroupe(gs[i], vitesse, ok); }
+  function arreter(txt = "Reprendre") { run++; enCours = false; stopVoix(); btnGo.textContent = idx >= gs.length ? "Dictée terminée" : txt; majPos(); }
   async function lancer() {
-    if (enCours) return; enCours = true; btnGo.textContent = "Pause"; ta.focus();
-    while (enCours && idx < gs.length) {
-      majPos(); await lireGroupe(idx);
-      if (!enCours) break;
-      await pause(1200 + gs[idx].split(" ").length * 1100);
-      if (enCours) idx++;
+    const mon = ++run, ok = () => mon === run; enCours = true; btnGo.textContent = "⏸ Pause"; ta.focus({ preventScroll: true });
+    while (ok() && idx < gs.length) {
+      majPos(); await lireGroupe(idx, ok);
+      if (!ok()) return;
+      await pause((1200 + gs[idx].split(" ").length * 1100) * attente);
+      if (ok()) idx++;
     }
-    enCours = false; btnGo.textContent = idx >= gs.length ? "Dictée terminée" : "Reprendre"; majPos();
+    if (ok()) { enCours = false; btnGo.textContent = "Dictée terminée"; majPos(); }
   }
-  const btnGo = h("button", { class: "btn primary", type: "button", onclick: () => { if (enCours) { enCours = false; stopVoix(); btnGo.textContent = "Reprendre"; } else { if (idx >= gs.length) idx = 0; lancer(); } } }, "Lancer la dictée");
+  function sauter(sec) {
+    const enLecture = enCours; arreter();
+    if (sec < 0) { // revenir au groupe qui était lu il y a 10 secondes
+      const cible = Date.now() + sec * 1000; let j = idx;
+      while (j > 0 && (debut[j] == null || debut[j] > cible)) j--;
+      if (j === idx && idx > 0 && (debut[idx] == null || Date.now() - debut[idx] < 3000)) j = idx - 1;
+      idx = Math.max(0, j);
+    } else idx = Math.min(gs.length - 1, idx + 1);
+    majPos(); if (enLecture || sec) lancer();
+  }
+  const btnGo = h("button", { class: "btn primary", type: "button", onclick: () => { if (enCours) arreter(); else { if (idx >= gs.length) idx = 0; lancer(); } } }, "▶ Lancer la dictée");
+  const choixVoix = h("select", { "aria-label": "Voix", onchange: e => { try { localStorage.setItem("cr.voix", e.target.value); } catch (_) {} VOIX = null; arreter(); dire("Voici la voix choisie pour la dictée.", vitesse); } });
+  const remplirVoix = () => { const vs = voixFrListe(), cur = voixFr(); choixVoix.replaceChildren(...(vs.length ? vs.map(v => h("option", { value: v.name, selected: cur && v.name === cur.name }, v.name.replace(/\s*\(.*\)$/, "") + (v.localService === false ? " (en ligne)" : ""))) : [h("option", null, "Voix de l'appareil")])); };
+  remplirVoix(); if (window.speechSynthesis) speechSynthesis.addEventListener?.("voiceschanged", remplirVoix);
   const ctrl = h("div", { class: "form-row dict-ctrl" },
-    h("button", { class: "btn", type: "button", onclick: () => { stopVoix(); enCours = false; btnGo.textContent = "Reprendre"; dire(d.texte.replace(/\s+/g, " "), 0.95); } }, "1. Écouter le texte en entier"),
+    h("button", { class: "btn", type: "button", onclick: () => { arreter(); dire(d.texte.replace(/\s+/g, " "), Math.min(1, vitesse + 0.05)); } }, "1. Écouter le texte en entier"),
+    h("button", { class: "btn", type: "button", title: "Reculer de 10 secondes (Ctrl + ←)", onclick: () => sauter(-10) }, "⏪ 10 s"),
     btnGo,
-    h("button", { class: "btn small", type: "button", onclick: () => { stopVoix(); enCours = false; btnGo.textContent = "Reprendre"; idx = Math.max(0, idx - 1); majPos(); lireGroupe(idx); } }, "⏮ Groupe précédent"),
-    h("button", { class: "btn small", type: "button", onclick: () => { stopVoix(); enCours = false; btnGo.textContent = "Reprendre"; lireGroupe(Math.min(idx, gs.length - 1)); } }, "↺ Répéter"),
-    h("button", { class: "btn small", type: "button", onclick: () => { stopVoix(); enCours = false; btnGo.textContent = "Reprendre"; idx = Math.min(gs.length - 1, idx + 1); majPos(); lireGroupe(idx); } }, "Groupe suivant ⏭"),
-    h("button", { class: "btn", type: "button", onclick: () => { stopVoix(); enCours = false; btnGo.textContent = "Reprendre"; dire(gs.map(aDicter).join(", "), 0.9); } }, "3. Relecture finale"),
-    h("select", { "aria-label": "Vitesse", onchange: e => { vitesse = Number(e.target.value); } }, [["0.7", "Lent"], ["0.8", "Normal"], ["0.95", "Rapide"]].map(([v, l]) => h("option", { value: v, selected: v === "0.8" }, l))));
+    h("button", { class: "btn", type: "button", title: "Avancer au groupe suivant (Ctrl + →)", onclick: () => sauter(10) }, "10 s ⏩"),
+    h("button", { class: "btn small", type: "button", title: "Répéter le groupe (Ctrl + ↓)", onclick: () => { arreter(); const mon = run; lireGroupe(Math.min(idx, gs.length - 1), () => mon === run); } }, "↺ Répéter"),
+    h("button", { class: "btn", type: "button", onclick: () => { arreter(); const mon = run; (async () => { for (const g of gs) { if (mon !== run) return; await direGroupe(g, Math.min(1, vitesse + 0.05), () => mon === run); await pause(250); } })(); } }, "3. Relecture finale"));
+  const reglages = h("div", { class: "form-row dict-ctrl" },
+    h("label", { class: "muted" }, "Vitesse ", h("select", { "aria-label": "Vitesse", onchange: e => { vitesse = Number(e.target.value); ecrireReglage("cr.vitesse", e.target.value); } }, [["0.75", "Lente"], ["0.9", "Normale"], ["1", "Rapide"]].map(([v, l]) => h("option", { value: v, selected: Number(v) === vitesse }, l)))),
+    h("label", { class: "muted" }, "Temps pour écrire ", h("select", { "aria-label": "Temps pour écrire", onchange: e => { attente = Number(e.target.value); ecrireReglage("cr.attente", e.target.value); } }, [["0.7", "Court"], ["1", "Normal"], ["1.5", "Long"], ["2", "Très long"]].map(([v, l]) => h("option", { value: v, selected: Number(v) === attente }, l)))),
+    h("label", { class: "muted" }, "Voix ", choixVoix));
+  // Texte pour le parent : il lit lui-même, puis cache le texte
+  const texteParent = h("div", { class: "blk doc", hidden: true },
+    h("span", { class: "eyebrow" }, "Texte de la dictée · pour le parent"),
+    h("p", { class: "muted", style: "font-size:.85rem" }, "Lis chaque groupe deux fois, en annonçant la ponctuation. Cache le texte avant que Raphaël écrive."),
+    h("ol", { class: "ul", style: "font-size:1.25rem;line-height:1.8" }, gs.map(g => h("li", null, g))));
+  const btnTexte = h("button", { class: "btn small", type: "button", onclick: () => {
+    if (texteParent.hidden) { if (!confirm("Afficher le texte de la dictée ? Raphaël ne doit pas le voir pendant qu'il écrit.")) return; arreter(); texteParent.hidden = false; ta.hidden = true; btnTexte.textContent = "🙈 Cacher le texte"; }
+    else { texteParent.hidden = true; ta.hidden = false; btnTexte.textContent = "👁 Afficher le texte (parent)"; ta.focus(); }
+  } }, "👁 Afficher le texte (parent)");
+  // Raccourcis du clavier (clavier Bluetooth)
+  const touches = e => {
+    if (!document.body.contains(ta)) { document.removeEventListener("keydown", touches); return; }
+    if (e.key === "Escape") { e.preventDefault(); btnGo.click(); }
+    else if (e.ctrlKey && !e.shiftKey && e.key === "ArrowLeft") { e.preventDefault(); sauter(-10); }
+    else if (e.ctrlKey && !e.shiftKey && e.key === "ArrowRight") { e.preventDefault(); sauter(10); }
+    else if (e.ctrlKey && e.key === "ArrowDown") { e.preventDefault(); ctrl.querySelector("button[title^='Répéter']").click(); }
+  };
+  document.addEventListener("keydown", touches);
+  const aideClavier = h("p", { class: "muted", style: "font-size:.85rem" }, "Avec un clavier : Échap = lecture / pause · Ctrl + ← = reculer de 10 s · Ctrl + → = groupe suivant · Ctrl + ↓ = répéter.");
   const resBox = h("div");
   const btnCorr = h("button", { class: "btn primary big", type: "button", onclick: async () => {
     if (tokens(ta.value).filter(t => !estPonct(t)).length < Math.min(15, gs.length)) { resBox.replaceChildren(h("p", { class: "notice err" }, "Écris d'abord toute la dictée avant de la corriger.")); return; }
-    stopVoix(); enCours = false; btnCorr.disabled = true;
+    arreter(); btnCorr.disabled = true;
     const res = corrigerDictee(d, ta.value);
     const niv = await enregistrerDictee(d, res, ta.value);
     resBox.replaceChildren(resultatDictee(d, res, niv)); resBox.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1113,7 +1164,8 @@ function seanceDictee(d, prof) {
       h("p", { class: "muted" }, `D'après ${d.auteur}, ${d.oeuvre}${d.annee ? " (" + d.annee + ")" : ""}`)),
       h("button", { class: "link", type: "button", onclick: () => go("dictee", "toutes") }, "← Toutes les dictées")),
       d.contexte ? h("p", { class: "muted" }, d.contexte) : null, (d.motsDonnes || []).length ? h("p", null, h("b", null, "Mots donnés au tableau : "), d.motsDonnes.join(", ")) : null,
-      h("div", { class: "dict-prog" }, h("div", { class: "dict-track" }, bar), pos), ctrl, ta, etat, h("div", null, btnCorr)),
+      h("div", { class: "dict-prog" }, h("div", { class: "dict-track" }, bar), pos), ctrl, reglages, aideClavier,
+      S.role === "parent" ? h("div", null, btnTexte) : null, texteParent, ta, etat, h("div", null, btnCorr)),
     resBox);
 }
 function rendreDiff(ops) {
