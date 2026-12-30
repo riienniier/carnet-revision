@@ -191,4 +191,24 @@ if ("serviceWorker" in navigator) {
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
   }).catch(() => {}));
 }
+/* Fiche courte (30/12/2026) : le gras est rendu et « 1) … 2) … » devient une liste, un point par ligne */
+function texteFiche(t) {
+  const m = String(t || "").split(/(?:^|\s+)(\d+)\)\s+/);
+  let n = 0;
+  const suite = m.length >= 5 && m.every((x, i) => i % 2 === 0 || Number(x) === ++n);
+  if (!suite) return [h("p", null, rt(t || ""))];
+  return [m[0].trim() ? h("p", null, rt(m[0])) : null, h("ol", { class: "points-fiche" }, m.filter((x, i) => i && i % 2 === 0).map(x => h("li", null, rt(x))))];
+}
+function renderFiche(f) {
+  f = f || {};
+  return h("div", { class: "fiche" },
+    f.objectif ? h("p", null, h("b", null, "Objectif : "), rt(f.objectif)) : null,
+    f.rappel ? h("p", null, rt(f.rappel)) : null,
+    (f.regles || []).map(r => h("div", { class: "rule-card" }, h("h4", null, rt(r.titre || "")), ...texteFiche(r.texte), r.exemple ? h("p", { class: "ex" }, rt(r.exemple)) : null)),
+    (f.erreurs || []).length ? h("div", { style: "display:flex;flex-direction:column;gap:8px" }, h("h4", null, "Tes erreurs, corrigées"), f.erreurs.map(e => h("div", { class: "duo" },
+      h("div", { class: "his" }, h("span", { class: "eyebrow" }, "Dans ta copie"), h("p", null, rt(e.constat || ""))), h("div", { class: "exp" }, h("span", { class: "eyebrow" }, "Ce qu'il fallait"), h("p", null, rt(e.correction || "")))))) : null,
+    (f.methode || []).length ? h("div", null, h("h4", null, "La méthode"), h("ol", { class: "points-fiche" }, f.methode.map(m => h("li", null, rt(String(m).replace(/^\d+\.\s+/, "")))))) : null,
+    f.exercice ? h("details", { class: "ex" }, h("summary", { style: "cursor:pointer" }, h("b", null, "Exercice : "), rt(f.exercice.consigne || "")), h("p", { style: "margin-top:6px" }, h("b", null, "Corrigé : "), rt(f.exercice.corrige || ""))) : null);
+}
+
 demarrer();

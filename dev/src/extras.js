@@ -28,7 +28,7 @@ function lireProgresLocal(suffixe) {
    ===================================================================== */
 const CATS = {
   accords: { label: "Accords (pluriel, féminin, sujet-verbe)", tip: "Repère le mot qui commande l'accord : le nom pour l'adjectif et le déterminant, le sujet pour le verbe. Pose la question « Qui est-ce qui… ? ».", fiche: "F4" },
-  pp: { label: "Participe passé", tip: "Avec être : accord avec le sujet. Avec avoir : accord seulement si le COD est placé avant. Remplace par « mordre / mordu » pour choisir -er ou -é.", fiche: "F4" },
+  pp: { label: "Participe passé", tip: "Avec l'auxiliaire être : accord avec le sujet. Avec l'auxiliaire avoir : accord avec le COD (complément d'objet direct), seulement s'il est placé avant le verbe. Remplace par « mordre / mordu » pour choisir -er ou -é.", fiche: "F4" },
   homo: { label: "Homophones (a/à, ces/ses, on/ont…)", tip: "Remplace le mot par un autre pour tester : a → avait, son → leur, on → il, ces → ce, ou → ou bien.", fiche: "F4" },
   conj: { label: "Conjugaison (é/er/ait, terminaisons)", tip: "Identifie le temps et la personne, puis vérifie la terminaison : -ais/-ait/-aient à l'imparfait, -ai au passé simple avec je.", fiche: "F3" },
   usage: { label: "Orthographe des mots", tip: "Ce sont des mots à mémoriser. Cherche un mot de la même famille (dent → dentiste, temps → temporel) et relis la liste de tes mots pièges.", fiche: "F5" },

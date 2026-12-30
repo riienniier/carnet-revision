@@ -481,3 +481,5 @@ sup.mx,sub.mx{font-size:.72em;line-height:0}
 @media (max-width:600px){.cah-page{padding:18px}}
 @media print{.cah-photos,.cah-nav,.cah-orig,.cah-info{display:none!important}.cah-page{box-shadow:none;padding:0;max-width:none}.cah-page.card{break-inside:auto}.cah-def,.cah-ex,.cah-tab tr{break-inside:avoid}}
 .cah-page table{border-bottom:1px solid var(--line,#d8d8e0)}
+.points-fiche{margin:4px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:7px}
+.points-fiche li{padding-left:3px;line-height:1.5}
